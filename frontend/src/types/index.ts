@@ -70,6 +70,9 @@ export interface Order {
     razorpay_order_id?: string;
     razorpay_payment_id?: string;
     razorpay_signature?: string;
+    txnid?: string;
+    mihpayid?: string;
+    method?: string;
     status?: string;
   };
   createdAt: string;
@@ -84,7 +87,7 @@ export interface Transaction {
   type: 'payment' | 'refund' | 'verification' | 'expiry' | 'cancellation';
   amount: number;
   status: 'success' | 'failed' | 'pending';
-  paymentMethod?: 'balance' | 'razorpay';
+  paymentMethod?: 'balance' | 'razorpay' | 'payu';
   description: string;
   metadata?: Record<string, any>;
   createdAt: string;

@@ -33,14 +33,16 @@ else
     echo "Database is ready!"
 fi
 
-echo "Running migrations..."
-python manage.py migrate --noinput
+if [[ "$1" == "gunicorn" ]]; then
+    echo "Running migrations..."
+    python manage.py migrate --noinput
 
-echo "Setting up superuser..."
-python manage.py setup_superuser
+    echo "Setting up superuser..."
+    python manage.py setup_superuser
 
-echo "Collecting static files..."
-python manage.py collectstatic --noinput
+    echo "Collecting static files..."
+    python manage.py collectstatic --noinput
+fi
 
 echo "Starting application..."
 exec "$@"

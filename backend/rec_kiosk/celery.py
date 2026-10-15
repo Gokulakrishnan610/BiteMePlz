@@ -18,4 +18,8 @@ app.conf.beat_schedule = {
         'task': 'api.tasks.manage_shop_hours',
         'schedule': crontab(minute='*/5'),  # Every 5 minutes
     },
+    'cleanup-and-reconcile-payu-orders': {
+        'task': 'api.tasks.cleanup_and_reconcile_pending_orders',
+        'schedule': crontab(minute='*/3'),  # Every 3 minutes
+    },
 }

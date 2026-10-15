@@ -417,9 +417,9 @@ const ProfilePage: React.FC = () => {
           onClick={() => {
             logout()
             if (user?.role === 'admin') {
-              navigate('/kisok-ac-back-office/login', { replace: true })
+              navigate('/backoffice/login', { replace: true })
             } else if (user?.role === 'shopAdmin') {
-              navigate('/kisok-sp-back-office/login', { replace: true })
+              navigate('/shopadmin/login', { replace: true })
             } else if (user?.role === 'parent') {
               navigate('/parent-login', { replace: true })
             } else {

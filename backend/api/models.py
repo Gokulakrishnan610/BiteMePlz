@@ -260,6 +260,7 @@ class Transaction(models.Model):
     PAYMENT_METHOD_CHOICES = [
         ('balance', 'Balance'),
         ('razorpay', 'Razorpay'),
+        ('payu', 'PayU'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -72,7 +72,7 @@ export default function Navbar({ className }: NavbarProps) {
                         <div className="p-4 lg:p-5">
                         <div className="flex flex-col space-y-3 lg:space-y-4 text-sm lg:text-base">
                             {user && (user.role === 'admin' || user.role === 'shopAdmin') && (
-                                <HoveredLink href={user.role === 'admin' ? '/kisok-ac-back-office' : '/kisok-sp-back-office'}>Dashboard</HoveredLink>
+                                <HoveredLink href={user.role === 'admin' ? '/backoffice' : '/shopadmin'}>Dashboard</HoveredLink>
                             )}
                             {user && user.role === 'parent' && (
                                 <HoveredLink href="/profile">Parent Dashboard</HoveredLink>
@@ -129,7 +129,7 @@ export default function Navbar({ className }: NavbarProps) {
                     <div className="space-y-2 pl-4">
                     {user && (user.role === 'admin' || user.role === 'shopAdmin') && (
                         <div className="py-2">
-                            <HoveredLink href={user.role === 'admin' ? '/kisok-ac-back-office' : '/kisok-sp-back-office'}>Dashboard</HoveredLink>
+                            <HoveredLink href={user.role === 'admin' ? '/backoffice' : '/shopadmin'}>Dashboard</HoveredLink>
                         </div>
                     )}
                     {user && user.role === 'parent' && (

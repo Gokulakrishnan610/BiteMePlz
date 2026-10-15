@@ -74,7 +74,7 @@ const CreateShopPage: React.FC = () => {
       await api.post('/api/users/shop_admin/', payload);
       
       toast.success('shop created successfully');
-      navigate('/kisok-ac-back-office/shops');
+      navigate('/backoffice/shops');
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to create shop';
       toast.error(errorMessage);
@@ -260,7 +260,7 @@ const CreateShopPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4">
             <button
               type="button"
-              onClick={() => navigate('/kisok-ac-back-office/shops')}
+              onClick={() => navigate('/backoffice/shops')}
               className="btn-secondary w-full sm:w-auto"
             >
               Cancel

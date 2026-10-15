@@ -93,7 +93,7 @@ const ShopPage: React.FC = () => {
     if (!id) return
     try {
       let allProducts: Product[] = []
-      let nextUrl: string | null = `/api/products/?shop_id=${id}`
+      let nextUrl: string | null = `/api/products/?shop_id=${id}&page_size=100`
 
       while (nextUrl) {
         const productsResponse: any = await api.get(nextUrl)
@@ -264,10 +264,10 @@ const ShopPage: React.FC = () => {
 
         // Fetch all products with pagination handling
         let allProducts: Product[] = []
-        let nextUrl: string | null = `/api/products/?shop_id=${id}`
+        let nextUrl: string | null = `/api/products/?shop_id=${id}&page_size=100`
         
         while (nextUrl) {
-          const productsResponse: any = await api.get(nextUrl)
+          const productsResponse: any = await api.get(nextUrl, { signal: controller.signal })
           const pageProducts = productsResponse.data.results || []
           allProducts = [...allProducts, ...pageProducts]
           

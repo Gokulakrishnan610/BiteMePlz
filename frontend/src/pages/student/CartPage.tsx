@@ -31,30 +31,6 @@ import { Button } from "../../components/ui/button"
 import Navbar from "../../components/Navbar"
 import { useWallet } from "../../context/WalletContext"
 
-declare global {
-  interface Window {
-    Razorpay: any
-  }
-}
-
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) {
-      resolve(true)
-      return
-    }
-    const script = document.createElement("script")
-    script.src = "https://checkout.razorpay.com/v1/checkout.js"
-    script.onload = () => {
-      resolve(true)
-    }
-    script.onerror = () => {
-      resolve(false)
-    }
-    document.body.appendChild(script)
-  })
-}
-
 const CartPage: React.FC = () => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, getTotalPrice, getItemsByShop } = useCart()
 
@@ -69,24 +45,13 @@ const CartPage: React.FC = () => {
   const { config, isOrderingAllowed } = useSiteConfig()
   const navigate = useNavigate()
   const [paymentInitiated, setPaymentInitiated] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(180) // 3 minutes in seconds
-  const [currentorder_id, setCurrentorder_id] = useState<string | null>(null)
-  const [timer, setTimer] = useState<NodeJS.Timeout | null>(null)
+  const [timeLeft] = useState(180) // 3 minutes in seconds
   const [showDisclaimer, setShowDisclaimer] = useState(false)
   const [showPaymentOptions, setShowPaymentOptions] = useState(false)
-  // Use shared wallet context balance instead of duplicating local state
-  // removed unused shopInfo state
   const [isLoading, setIsLoading] = useState(false)
+  const [redirectingToPayU, setRedirectingToPayU] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<{ product: string; shop_id: string; name: string } | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timer) {
-        clearInterval(timer)
-      }
-    }
-  }, [timer])
 
   // Debug: Log all cart items and their IDs before payment
   useEffect(() => {
@@ -106,23 +71,6 @@ const CartPage: React.FC = () => {
       return
     }
     updateQuantity(pId, sId, newQuantity)
-  }
-
-  const startPaymentTimer = () => {
-    const newTimer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(newTimer)
-          setPaymentInitiated(false)
-          setCurrentorder_id(null)
-          // toast.error("Payment time expired")
-          navigate("/")
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-    setTimer(newTimer)
   }
 
   const handleBalancePayment = async () => {
@@ -175,12 +123,12 @@ const CartPage: React.FC = () => {
     }
   }
 
-  const initiateRazorpayPayment = async () => {
+  const initiatePayUPayment = async () => {
     const shopIds = getShopIds();
-    
+
     // Filter out invalid cart items
     const validCartItems = cartItems.filter(
-      (item) => {
+      (item: any) => {
         const productId = typeof item.product_id === 'object' ? item.product_id.id : item.product_id;
         const shopId = typeof item.shop_id === 'object' ? item.shop_id.id : item.shop_id;
         return productId && shopId && /^[0-9a-fA-F-]{36}$/.test(productId) && /^[0-9a-fA-F-]{36}$/.test(shopId);
@@ -190,8 +138,7 @@ const CartPage: React.FC = () => {
       toast.error("Some cart items are invalid. Please review your cart.");
       return;
     }
-    
-    // Before payment, check for missing product_id/shop_id
+
     const hasInvalidCartItems = cartItems.some(
       (item: any) =>
         !(typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id) ||
@@ -201,13 +148,13 @@ const CartPage: React.FC = () => {
       toast.error('Your cart contains items with missing product or shop IDs. Please remove them and try again.');
       return;
     }
-    
+
     try {
       setIsLoading(true);
-      setPaymentInitiated(true);
-      
+      setRedirectingToPayU(true);
+
       const endpoint = "/api/orders/";
-      const mappedOrderItems = validCartItems.map((item) => ({
+      const mappedOrderItems = validCartItems.map((item: any) => ({
         product_id: typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id,
         quantity: item.quantity,
         shop_id: typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id,
@@ -215,124 +162,48 @@ const CartPage: React.FC = () => {
         price: item.price,
         image: item.image && item.image.trim() !== "" ? item.image : "https://via.placeholder.com/150",
       }));
-      
+
       const requestData = {
         order_items: mappedOrderItems,
         shop_id: shopIds[0],
         total_price: getTotalPrice(),
-        paymentMethod: "razorpay",
-      };
-      
-      // Create Razorpay order (no DB order created yet)
-      const razorpayResponse = await api.post(endpoint, requestData);
-      const razorpayOrderId = razorpayResponse.data.razorpay_order_id;
-      
-      setCurrentorder_id(razorpayOrderId);
-      startPaymentTimer();
-      
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_RVKFS8WX756Anx',
-        name: "Campus Kiosk",
-        description: "Payment for your order",
-        order_id: razorpayOrderId,
-        handler: async (response: any) => {
-          try {
-            if (timer) {
-              clearInterval(timer);
-            }
-
-            const token = localStorage.getItem('token');
-            if (!token || !user) {
-              toast.error("Authentication required. Please log in again.");
-              return;
-            }
-
-            // Verify payment and create order
-            const verifyResponse = await api.post('/api/orders/verify-razorpay-payment/', {
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            
-            clearCart();
-            toast.success("Order placed successfully!");
-            try { await refreshBalance(); } catch {}
-            navigate(`/order/${verifyResponse.data.order.id}`, { replace: true });
-          } catch (error: any) {
-            toast.error(error.response?.data?.error || "Payment verification failed");
-          } finally {
-            setPaymentInitiated(false);
-            setCurrentorder_id(null);
-          }
-        },
-        modal: {
-          ondismiss: async () => {
-            if (timer) {
-              clearInterval(timer);
-            }
-            setPaymentInitiated(false);
-
-            if (currentorder_id) {
-              try {
-                await api.post('/api/orders/cancel-razorpay/', {
-                  razorpay_order_id: currentorder_id
-                });
-                toast.info("Payment cancelled");
-              } catch (error) {
-                // silent catch
-              }
-              setCurrentorder_id(null);
-            }
-          },
-        },
-        prefill: {
-          name: user?.name,
-          email: user?.email,
-        },
-        theme: {
-          color: "#6a1b9a",
-        },
+        paymentMethod: "payu",
       };
 
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        toast.error("Failed to load Razorpay SDK. Please try again.");
-        setPaymentInitiated(false);
-        setCurrentorder_id(null);
-        return;
+      const response = await api.post(endpoint, requestData);
+      const { payu_url, payu_params } = response.data;
+
+      if (!payu_url || !payu_params) {
+        throw new Error("Invalid PayU response from server");
       }
-      
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
 
-      setTimeout(
-        () => {
-          if (razorpay && typeof razorpay.close === "function") {
-            razorpay.close();
-            if (currentorder_id) {
-              api
-                .post('/api/orders/cancel-razorpay/', {
-                  razorpay_order_id: currentorder_id
-                })
-                .then(() => {
-                  toast.error("Payment time expired");
-                  setPaymentInitiated(false);
-                  setCurrentorder_id(null);
-                })
-                .catch(() => {});
-            }
-          }
-        },
-        3 * 60 * 1000
-      );
+      toast.info("Connecting to PayU Secure Gateway...");
+
+      // Clear cart before redirection so duplicate orders aren't submitted
+      clearCart();
+
+      // Submit hidden HTML form to PayU gateway
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = payu_url;
+      form.style.display = "none";
+
+      Object.entries(payu_params).forEach(([key, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = String(value ?? "");
+        form.appendChild(input);
+      });
+
+      document.body.appendChild(form);
+      form.submit();
     } catch (error: any) {
-      setPaymentInitiated(false);
-      setCurrentorder_id(null);
-      toast.error(error.response?.data?.error || error.message || "Payment failed");
-    } finally {
+      toast.error(error.response?.data?.error || error.message || "Failed to initiate PayU payment");
       setIsLoading(false);
+      setRedirectingToPayU(false);
     }
-  }
+  };
 
   const handleCheckout = () => {
     // Check if ordering is enabled
@@ -594,7 +465,7 @@ const CartPage: React.FC = () => {
                       <span className="font-bold text-lg">₹{Number(balance || 0).toFixed(2)}</span>
                     </div>
                      {balance === 0 ? (
-                      <p className="text-white/80 text-sm mt-2">No balance available. Use Razorpay to pay.</p>
+                      <p className="text-white/80 text-sm mt-2">No balance available. Use PayU to pay.</p>
                     ) : (
                        balance < getTotalPrice() && (
                         <p className="text-white/80 text-sm mt-2">
@@ -722,18 +593,21 @@ const CartPage: React.FC = () => {
                   </Button>
 
                   <Button
-                    onClick={initiateRazorpayPayment}
+                    onClick={initiatePayUPayment}
                     disabled={isLoading}
                     variant="outline"
-                    className="w-full p-6 h-auto border-purple-600 text-purple-600 hover:bg-purple-50 bg-transparent flex items-center justify-between w-full"
+                    className="w-full p-6 h-auto border-emerald-600 text-emerald-700 hover:bg-emerald-50 bg-white flex items-center justify-between w-full shadow-sm hover:shadow transition-all"
                   >
                     <div className="flex items-center">
-                      <div className="bg-purple-100 p-3 rounded-full mr-4">
-                        <CreditCard size={24} className="text-purple-600" />
+                      <div className="bg-emerald-100 p-3 rounded-full mr-4">
+                        <CreditCard size={24} className="text-emerald-600" />
                       </div>
                       <div className="text-left">
-                        <p className="font-semibold text-lg">Pay with Razorpay</p>
-                        <p className="text-sm text-gray-600">Credit/Debit Card, UPI, etc.</p>
+                        <p className="font-semibold text-lg flex items-center gap-2">
+                          Pay with PayU
+                          <span className="text-xs bg-emerald-100 text-emerald-800 font-medium px-2 py-0.5 rounded-full">Secure</span>
+                        </p>
+                        <p className="text-sm text-gray-600">UPI (GPay, PhonePe, Paytm), Cards, Net Banking</p>
                       </div>
                     </div>
                   </Button>
@@ -863,6 +737,16 @@ const CartPage: React.FC = () => {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+          )}
+          {/* PayU Redirecting Overlay */}
+          {redirectingToPayU && (
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex flex-col items-center justify-center z-50 p-6 text-center text-white">
+              <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-6"></div>
+              <h2 className="text-2xl font-bold mb-2">Connecting to PayU Secure Gateway...</h2>
+              <p className="text-gray-300 max-w-md text-sm">
+                Redirecting to complete your payment securely. Please do not refresh, close, or navigate away from this page.
+              </p>
             </div>
           )}
         </div>

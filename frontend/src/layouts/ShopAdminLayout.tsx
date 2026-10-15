@@ -20,7 +20,7 @@ const ShopAdminLayout: React.FC = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/kisok-sp-back-office/login');
+    navigate('/shopadmin/login');
   };
 
   const toggleSidebar = () => {
@@ -37,8 +37,8 @@ const ShopAdminLayout: React.FC = () => {
 
   React.useEffect(() => {
     if (user?.is_sub_admin) {
-      if (location.pathname === '/kisok-sp-back-office' || location.pathname === '/kisok-sp-back-office/') {
-        navigate('/kisok-sp-back-office/products', { replace: true });
+      if (location.pathname === '/shopadmin' || location.pathname === '/shopadmin/') {
+        navigate('/shopadmin/products', { replace: true });
       }
     }
   }, [user, location.pathname, navigate]);
@@ -90,9 +90,9 @@ const ShopAdminLayout: React.FC = () => {
             {/* Only show Dashboard link for original shop admins (not sub-admins) */}
             {user && !user.is_sub_admin && (
               <Link
-                to="/kisok-sp-back-office"
+                to="/shopadmin"
                 className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                  is_active('/kisok-sp-back-office') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                  is_active('/shopadmin') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
                 }`}
                 onClick={closeSidebar}
               >
@@ -102,9 +102,9 @@ const ShopAdminLayout: React.FC = () => {
             )}
             
             <Link
-              to="/kisok-sp-back-office/products"
+              to="/shopadmin/products"
               className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                location.pathname.includes('/kisok-sp-back-office/products') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                location.pathname.includes('/shopadmin/products') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
               }`}
               onClick={closeSidebar}
             >
@@ -113,9 +113,9 @@ const ShopAdminLayout: React.FC = () => {
             </Link>
             
             <Link
-              to="/kisok-sp-back-office/orders"
+              to="/shopadmin/orders"
               className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                is_active('/kisok-sp-back-office/orders') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                is_active('/shopadmin/orders') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
               }`}
               onClick={closeSidebar}
             >
@@ -124,9 +124,9 @@ const ShopAdminLayout: React.FC = () => {
             </Link>
             
             <Link
-              to="/kisok-sp-back-office/transactions"
+              to="/shopadmin/transactions"
               className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                is_active('/kisok-sp-back-office/transactions') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                is_active('/shopadmin/transactions') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
               }`}
               onClick={closeSidebar}
             >
@@ -139,9 +139,9 @@ const ShopAdminLayout: React.FC = () => {
             {/* Order Verification link for shop admins only */}
             {user && !user.is_sub_admin && (
               <Link
-                to="/kisok-sp-back-office/order-verification"
+                to="/shopadmin/order-verification"
                 className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                  is_active('/kisok-sp-back-office/order-verification') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                  is_active('/shopadmin/order-verification') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
                 }`}
                 onClick={closeSidebar}
               >
@@ -153,9 +153,9 @@ const ShopAdminLayout: React.FC = () => {
             {/* Only show Sub-Admins link for original shop admins (not sub-admins) */}
             {user && !user.is_sub_admin && (
               <Link
-                to="/kisok-sp-back-office/sub-admins"
+                to="/shopadmin/sub-admins"
                 className={`flex items-center px-6 py-3 text-gray-600 hover:bg-gray-100 hover:text-purple-600 transition-all duration-200 border-l-4 border-transparent hover:border-purple-600 rounded-xl ${
-                  is_active('/kisok-sp-back-office/sub-admins') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
+                  is_active('/shopadmin/sub-admins') ? 'bg-gray-100 text-purple-600 border-purple-600' : ''
                 }`}
                 onClick={closeSidebar}
               >

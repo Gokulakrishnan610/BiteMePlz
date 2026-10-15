@@ -127,9 +127,9 @@ const EditProductPage: React.FC = () => {
       
       // Navigate based on user role and context
       if (user?.role === 'admin' && selectedShop) {
-        navigate('/kisok-ac-back-office/shop-admin/products');
+        navigate('/backoffice/shop-admin/products');
       } else {
-        navigate('/kisok-sp-back-office/products');
+        navigate('/shopadmin/products');
       }
     } catch (error: any) {
       console.error('Error updating product:', error);
@@ -330,7 +330,7 @@ const EditProductPage: React.FC = () => {
           <div className="flex justify-end space-x-4">
             <button
               type="button"
-              onClick={() => navigate('/kisok-sp-back-office/products')}
+              onClick={() => navigate('/shopadmin/products')}
               className="btn-secondary"
             >
               Cancel

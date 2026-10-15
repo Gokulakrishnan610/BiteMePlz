@@ -17,16 +17,16 @@ from .event_bus import shop_channel, subscribe, user_channel
 logger = logging.getLogger(__name__)
 
 
-def _get_user_from_token(token: str | None):
+def _get_user_id_from_token(token: str | None) -> str | None:
     if not token:
         return None
 
     try:
         from rest_framework_simplejwt.tokens import AccessToken
-        from api.models import User
 
         access = AccessToken(token.strip())
-        return User.objects.filter(id=access['user_id']).first()
+        user_id = access.get('user_id')
+        return str(user_id) if user_id else None
     except Exception:
         return None
 
@@ -50,6 +50,13 @@ def _event_stream(channels: list[str]):
     except Exception as exc:
         logger.error('SSE stream error: %s', exc)
         yield _sse_message('error', {'message': 'stream_error'})
+    finally:
+        try:
+            from django.db import connections
+            for conn in connections.all():
+                conn.close()
+        except Exception:
+            pass
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -68,12 +75,20 @@ class EventStreamView(View):
     channels = [shop_channel(shop_id) for shop_id in shop_ids]
 
     token = request.GET.get('token') or request.META.get('HTTP_AUTHORIZATION', '').replace('Bearer ', '')
-    user = _get_user_from_token(token)
-    if user:
-        channels.append(user_channel(str(user.id)))
+    user_id = _get_user_id_from_token(token)
+    if user_id:
+        channels.append(user_channel(user_id))
 
     if not channels:
         channels = [shop_channel('public')]
+
+    # Ensure no lingering DB connection is tied to this long-running streaming thread
+    try:
+        from django.db import connections
+        for conn in connections.all():
+            conn.close()
+    except Exception:
+        pass
 
     response = StreamingHttpResponse(
         _event_stream(channels),

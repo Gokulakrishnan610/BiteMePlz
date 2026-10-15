@@ -114,7 +114,8 @@ const HomePage: React.FC = () => {
   // Helper function to fetch all products with pagination
   const fetchAllProducts = async (params: any, signal?: AbortSignal) => {
     let allProducts: Product[] = []
-    let nextUrl: string | null = `/api/products/?${new URLSearchParams(params).toString()}`
+    const queryParams = { page_size: 50, ...params }
+    let nextUrl: string | null = `/api/products/?${new URLSearchParams(queryParams).toString()}`
     
     while (nextUrl) {
       const { data } = await api.get(nextUrl, { signal })
@@ -134,25 +135,18 @@ const HomePage: React.FC = () => {
     return allProducts
   }
 
-  // Fetch available categories from products
+  // Fetch available categories from backend directly
   const fetchAvailableCategories = async (signal?: AbortSignal) => {
     try {
-      const allProducts = await fetchAllProducts({ stock__gt: 0, is_available: true }, signal)
-      
-      if (Array.isArray(allProducts)) {
-        const categories = new Set<string>()
-        allProducts.forEach((product: Product) => {
-          if (product.is_available && product.stock > 0 && product.category) {
-            categories.add(product.category.toLowerCase())
-          }
-        })
-        const sortedCategories = Array.from(categories).sort()
-        const categoryArray = ["All", ...sortedCategories]
-        setAvailableCategories(categoryArray)
+      const { data } = await api.get('/api/products/categories/', { signal })
+      if (Array.isArray(data) && data.length > 0) {
+        setAvailableCategories(data)
+        return
       }
-         } catch (error) {
-       setAvailableCategories(["All", "beverages", "electronics", "food", "others", "snacks", "stationery"])
-     }
+    } catch {
+      // fallback
+    }
+    setAvailableCategories(["All", "beverages", "electronics", "food", "others", "snacks", "stationery"])
   }
 
   const fetchShops = async (signal?: AbortSignal) => {
@@ -204,27 +198,29 @@ const HomePage: React.FC = () => {
   }, [])
 
   useEffect(() => {
-    const filterShops = async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
       setIsFiltering(true)
       let filtered = shops
 
       // If searching for a product by name
-      if (searchQuery) {
+      if (searchQuery.trim()) {
         try {
           const products = await fetchAllProducts({
-            name: searchQuery,
+            name: searchQuery.trim(),
             is_available: true,
             stock__gt: 0,
-          })
+          }, controller.signal)
           // Extract unique shop IDs from products
           const shopIdsWithProduct = new Set(
             products.map((product: Product) => (product.shop && (product.shop as any).id) || product.shop)
           )
           // Filter shops that have the product
           filtered = shops.filter((shop) => shopIdsWithProduct.has(shop.id))
-        } catch (error) {
-          // fallback: no shops if error
-          filtered = []
+        } catch (error: any) {
+          if (error?.name !== "CanceledError" && error?.code !== "ERR_CANCELED") {
+            filtered = []
+          }
         }
       } else if (selectedCategory !== "All") {
         try {
@@ -232,7 +228,7 @@ const HomePage: React.FC = () => {
             category: selectedCategory.toLowerCase(),
             is_available: true,
             stock__gt: 0,
-          })
+          }, controller.signal)
           const shopIdsWithCategory = new Set(
             products.map((product: Product) => (product.shop && (product.shop as any).id) || product.shop)
           )
@@ -240,22 +236,28 @@ const HomePage: React.FC = () => {
           filtered = shops
             .filter((shop) => shopIdsWithCategory.has(shop.id))
             .filter((shop) => !((shop.disabled_categories || []).includes(selectedCategory.toLowerCase())))
-        } catch (error) {
-          filtered = shops.filter((shop) => {
-            return shop.category === selectedCategory || shop.category === selectedCategory.toLowerCase()
-          })
+        } catch (error: any) {
+          if (error?.name !== "CanceledError" && error?.code !== "ERR_CANCELED") {
+            filtered = shops.filter((shop) => {
+              return shop.category === selectedCategory || shop.category === selectedCategory.toLowerCase()
+            })
+          }
         }
       }
 
       // If not searching for a product, still allow filtering by shop name/description
-      if (!searchQuery && (selectedCategory === "All")) {
+      if (!searchQuery.trim() && (selectedCategory === "All")) {
         filtered = shops
       }
 
       setFilteredShops(filtered)
       setIsFiltering(false)
+    }, 250)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
     }
-    filterShops()
   }, [shops, selectedCategory, searchQuery])
 
   const deferredSearch = useDeferredValue(searchQuery)

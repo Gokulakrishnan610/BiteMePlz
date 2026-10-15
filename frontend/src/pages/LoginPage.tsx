@@ -15,14 +15,56 @@ const LoginPage: React.FC = () => {
   const [showPostLoginAnimation, setShowPostLoginAnimation] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, logout, user } = useAuth();
   const { config, loading: configLoading } = useSiteConfig();
 
   const getExpectedRole = () => {
-    if (location.pathname.startsWith('/kisok-ac-back-office/login')) return 'admin';
-    if (location.pathname.startsWith('/kisok-sp-back-office/login')) return 'shopAdmin';
+    if (location.pathname.startsWith('/backoffice/login')) return 'admin';
+    if (location.pathname.startsWith('/shopadmin/login')) return 'shopAdmin';
     return 'customer'; // Both student and staff use this login
   };
+
+  const getPostLoginPath = (role: string) => {
+    const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+    if (role === 'admin') {
+      if (from && from.startsWith('/backoffice') && !from.includes('/login')) {
+        return from;
+      }
+      return '/backoffice';
+    }
+    if (role === 'shopAdmin') {
+      if (from && from.startsWith('/shopadmin') && !from.includes('/login')) {
+        return from;
+      }
+      return '/shopadmin';
+    }
+    return '/';
+  };
+
+  useEffect(() => {
+    // Let the post-login REC animation finish before redirecting
+    if (showPostLoginAnimation) return;
+
+    const expectedRole = getExpectedRole();
+    if (!user) return;
+
+    if (expectedRole === 'admin' && user.role === 'admin') {
+      navigate(getPostLoginPath('admin'), { replace: true });
+      return;
+    }
+
+    if (expectedRole === 'shopAdmin' && user.role === 'shopAdmin') {
+      navigate(getPostLoginPath('shopAdmin'), { replace: true });
+      return;
+    }
+
+    if (expectedRole !== 'customer' && user.role !== expectedRole) {
+      logout();
+      if ((location.state as { wrongRole?: boolean } | null)?.wrongRole) {
+        toast.error('Please sign in with an authorized admin account.');
+      }
+    }
+  }, [user, location.pathname, location.state, showPostLoginAnimation]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +100,7 @@ const LoginPage: React.FC = () => {
       }
       
       setShowPostLoginAnimation(true);
+      setLoading(false);
     } catch (err: any) {
       const message = err?.message || 'Invalid email or password';
       // If account not verified, try resending OTP by email to help the user
@@ -76,13 +119,7 @@ const LoginPage: React.FC = () => {
 
   const handleAnimationComplete = () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    if (user.role === 'admin') {
-      navigate('/kisok-ac-back-office');
-    } else if (user.role === 'shopAdmin') {
-      navigate('/kisok-sp-back-office');
-    } else {
-      navigate('/');
-    }
+    navigate(getPostLoginPath(user.role));
   };
 
   const togglePasswordVisibility = () => {

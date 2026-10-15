@@ -617,6 +617,11 @@ urlpatterns = [
     path('orders/<uuid:pk>/mark-item-bought/', OrderViewSet.as_view({'patch': 'mark_item_bought'}), name='order-mark-item-bought'),
     # Manual registration for shop orders action
     path('orders/shop/', OrderViewSet.as_view({'get': 'shop'}), name='order-shop'),
+    # PayU Payment Gateway Callbacks & Webhook
+    path('orders/payu/success/', OrderViewSet.as_view({'get': 'payu_success', 'post': 'payu_success'}), name='order-payu-success'),
+    path('orders/payu/failure/', OrderViewSet.as_view({'get': 'payu_failure', 'post': 'payu_failure'}), name='order-payu-failure'),
+    path('orders/payu/webhook/', OrderViewSet.as_view({'get': 'payu_webhook', 'post': 'payu_webhook'}), name='order-payu-webhook'),
+    path('orders/<uuid:pk>/reconcile-payu/', OrderViewSet.as_view({'get': 'reconcile_payu', 'post': 'reconcile_payu'}), name='order-reconcile-payu'),
     # Manual registration for shop transactions action
     path('transactions/shop/', TransactionViewSet.as_view({'get': 'shop'}), name='transaction-shop'),
     # Real-time SSE stream (replaces WebSocket for client push)

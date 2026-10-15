@@ -18,7 +18,7 @@ const AdminLayout: React.FC = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/kisok-ac-back-office/login');
+    navigate('/backoffice/login');
   };
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
@@ -29,12 +29,12 @@ const AdminLayout: React.FC = () => {
   const handleShopChange = (shopId: string) => {
     if (shopId === '') {
       setSelectedShop(null);
-      navigate('/kisok-ac-back-office');
+      navigate('/backoffice');
     } else {
       const shop = shops.find(s => s.id === shopId);
       if (shop) {
         setSelectedShop(shop);
-        navigate('/kisok-ac-back-office/shop-admin');
+        navigate('/backoffice/shop-admin');
       }
     }
   };
@@ -116,9 +116,9 @@ const AdminLayout: React.FC = () => {
                   Main
                 </h3>
                 <div className="space-y-2">
-                  <SidebarLink to="/kisok-ac-back-office" icon={BarChart3} active={is_active('/kisok-ac-back-office')} closeSidebar={closeSidebar} label="Dashboard" />
-                  <SidebarLink to="/kisok-ac-back-office/shops" icon={Store} active={isPathActive('/kisok-ac-back-office/shops')} closeSidebar={closeSidebar} label="shops" />
-                  <SidebarLink to="/kisok-ac-back-office/users" icon={Users} active={is_active('/kisok-ac-back-office/users')} closeSidebar={closeSidebar} label="Users" />
+                  <SidebarLink to="/backoffice" icon={BarChart3} active={is_active('/backoffice')} closeSidebar={closeSidebar} label="Dashboard" />
+                  <SidebarLink to="/backoffice/shops" icon={Store} active={isPathActive('/backoffice/shops')} closeSidebar={closeSidebar} label="shops" />
+                  <SidebarLink to="/backoffice/users" icon={Users} active={is_active('/backoffice/users')} closeSidebar={closeSidebar} label="Users" />
                 </div>
               </div>
 
@@ -128,10 +128,10 @@ const AdminLayout: React.FC = () => {
                   Financial
                 </h3>
                 <div className="space-y-2">
-                  <SidebarLink to="/kisok-ac-back-office/transactions" icon={Receipt} active={is_active('/kisok-ac-back-office/transactions')} closeSidebar={closeSidebar} label="Transactions" />
+                  <SidebarLink to="/backoffice/transactions" icon={Receipt} active={is_active('/backoffice/transactions')} closeSidebar={closeSidebar} label="Transactions" />
                   {/* Removed Verify Orders from admin. Use shop mode Order Verification. */}
-                  <SidebarLink to="/kisok-ac-back-office/analytics" icon={TrendingUp} active={is_active('/kisok-ac-back-office/analytics')} closeSidebar={closeSidebar} label="Analytics" />
-                  <SidebarLink to="/kisok-ac-back-office/financial-reports" icon={DollarSign} active={is_active('/kisok-ac-back-office/financial-reports')} closeSidebar={closeSidebar} label="Reports" />
+                  <SidebarLink to="/backoffice/analytics" icon={TrendingUp} active={is_active('/backoffice/analytics')} closeSidebar={closeSidebar} label="Analytics" />
+                  <SidebarLink to="/backoffice/financial-reports" icon={DollarSign} active={is_active('/backoffice/financial-reports')} closeSidebar={closeSidebar} label="Reports" />
                 </div>
               </div>
 
@@ -141,8 +141,8 @@ const AdminLayout: React.FC = () => {
                   System
                 </h3>
                 <div className="space-y-2">
-                  <SidebarLink to="/kisok-ac-back-office/shop-logs" icon={FileText} active={isPathActive('/kisok-ac-back-office/shop-logs')} closeSidebar={closeSidebar} label="shop Logs" />
-                  <SidebarLink to="/kisok-ac-back-office/student-logs" icon={Users} active={isPathActive('/kisok-ac-back-office/student-logs')} closeSidebar={closeSidebar} label="Student Logs" />
+                  <SidebarLink to="/backoffice/shop-logs" icon={FileText} active={isPathActive('/backoffice/shop-logs')} closeSidebar={closeSidebar} label="shop Logs" />
+                  <SidebarLink to="/backoffice/student-logs" icon={Users} active={isPathActive('/backoffice/student-logs')} closeSidebar={closeSidebar} label="Student Logs" />
                 </div>
               </div>
             </>
@@ -155,13 +155,13 @@ const AdminLayout: React.FC = () => {
                   {selectedShop?.name} - Admin
                 </h3>
                 <div className="space-y-2">
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin" icon={BarChart3} active={is_active('/kisok-ac-back-office/shop-admin')} closeSidebar={closeSidebar} label="Dashboard" />
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin/products" icon={Package} active={isPathActive('/kisok-ac-back-office/shop-admin/products')} closeSidebar={closeSidebar} label="Products" />
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin/orders" icon={ShoppingBag} active={isPathActive('/kisok-ac-back-office/shop-admin/orders')} closeSidebar={closeSidebar} label="Orders" />
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin/order-verification" icon={Receipt} active={isPathActive('/kisok-ac-back-office/shop-admin/order-verification')} closeSidebar={closeSidebar} label="Order Verification" />
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin/transactions" icon={Receipt} active={isPathActive('/kisok-ac-back-office/shop-admin/transactions')} closeSidebar={closeSidebar} label="Transactions" />
+                  <SidebarLink to="/backoffice/shop-admin" icon={BarChart3} active={is_active('/backoffice/shop-admin')} closeSidebar={closeSidebar} label="Dashboard" />
+                  <SidebarLink to="/backoffice/shop-admin/products" icon={Package} active={isPathActive('/backoffice/shop-admin/products')} closeSidebar={closeSidebar} label="Products" />
+                  <SidebarLink to="/backoffice/shop-admin/orders" icon={ShoppingBag} active={isPathActive('/backoffice/shop-admin/orders')} closeSidebar={closeSidebar} label="Orders" />
+                  <SidebarLink to="/backoffice/shop-admin/order-verification" icon={Receipt} active={isPathActive('/backoffice/shop-admin/order-verification')} closeSidebar={closeSidebar} label="Order Verification" />
+                  <SidebarLink to="/backoffice/shop-admin/transactions" icon={Receipt} active={isPathActive('/backoffice/shop-admin/transactions')} closeSidebar={closeSidebar} label="Transactions" />
                   {/* Scan QR removed */}
-                  <SidebarLink to="/kisok-ac-back-office/shop-admin/sub-admins" icon={UserPlus} active={isPathActive('/kisok-ac-back-office/shop-admin/sub-admins')} closeSidebar={closeSidebar} label="Sub-Admins" />
+                  <SidebarLink to="/backoffice/shop-admin/sub-admins" icon={UserPlus} active={isPathActive('/backoffice/shop-admin/sub-admins')} closeSidebar={closeSidebar} label="Sub-Admins" />
                 </div>
               </div>
             </>

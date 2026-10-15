@@ -23,6 +23,15 @@ from .utils import convert_uuids_to_str_recursive
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from .authentication import ParentSessionAuthentication  # use dedicated module
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from django.shortcuts import redirect
+from django.conf import settings
+import logging
+from .payu import build_payu_params, verify_payu_response_hash, generate_txnid
+from .payu_verify import verify_payu_transaction
+
+payu_logger = logging.getLogger('api.payu')
 import time
 from django.db.models import Count, Avg, Sum
 from rest_framework.decorators import api_view
@@ -1016,9 +1025,16 @@ class ProductViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_permissions(self):
-        if self.action == 'list':
+        if self.action in ['list', 'categories']:
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated()]
+
+    @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
+    def categories(self, request):
+        """Return distinct active product categories instantly."""
+        cats = list(Product.objects.filter(is_available=True, stock__gt=0).values_list('category', flat=True).distinct())
+        sorted_cats = sorted([c.lower() for c in set(cats) if c])
+        return Response(["All"] + sorted_cats)
 
     def perform_create(self, serializer):
         """Log product creation"""
@@ -1331,16 +1347,153 @@ class ProductViewSet(viewsets.ModelViewSet):
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def confirm_payu_order(order, txnid, mihpayid=None, raw_payload=None, request=None):
+    """
+    Atomically confirm an order paid via PayU:
+    1. Idempotency guard: if already paid, skip double processing.
+    2. Atomically deduct stock for regular products.
+    3. Mark order is_paid=True, paid_at=now, status='pending' (ready for shop preparation).
+    4. Record Transaction model with payment_method='payu'.
+    5. Log to ShopLog and StudentLog.
+    6. Broadcast stock update and order creation event to WebSocket / SSE.
+    """
+    from django.db.models import F
+    with transaction.atomic():
+        locked_order = Order.objects.select_for_update().get(id=order.id)
+        if locked_order.is_paid:
+            payu_logger.info("Order %s (%s) already paid. Skipping duplicate confirmation.", locked_order.order_id, locked_order.id)
+            return locked_order
+
+        # Deduct stock for each item in the order
+        for item in (locked_order.order_items or []):
+            product_id = item.get('product_id')
+            quantity = int(item.get('quantity') or 0)
+            if not product_id or quantity <= 0:
+                continue
+
+            try:
+                product = Product.objects.select_for_update().get(id=product_id)
+                if product.stock_mode == 'stock':
+                    Product.objects.filter(id=product.id, stock__gte=quantity).update(stock=F('stock') - quantity)
+
+                if _channels_available:
+                    try:
+                        from .websocket_utils import broadcast_stock_update
+                        product.refresh_from_db()
+                        broadcast_stock_update(
+                            product_id=str(product.id),
+                            stock=int(product.stock),
+                            shop_id=str(locked_order.shop.id)
+                        )
+                    except Exception:
+                        pass
+            except Product.DoesNotExist:
+                payu_logger.warning("Product %s not found during stock deduction for order %s", product_id, locked_order.order_id)
+
+        # Mark order paid
+        locked_order.is_paid = True
+        locked_order.paid_at = timezone.now()
+        locked_order.status = 'pending'
+
+        pay_res = locked_order.payment_result or {}
+        if not isinstance(pay_res, dict):
+            pay_res = {}
+        pay_res.update({
+            'method': 'payu',
+            'status': 'success',
+            'txnid': txnid,
+            'mihpayid': mihpayid or pay_res.get('mihpayid', ''),
+            'verified_at': timezone.now().isoformat(),
+        })
+        if raw_payload and isinstance(raw_payload, dict):
+            safe_payload = {k: v for k, v in raw_payload.items() if k != 'hash'}
+            pay_res['payu_response'] = safe_payload
+
+        locked_order.payment_result = pay_res
+        locked_order.save()
+
+        # Create Transaction record idempotently
+        Transaction.objects.get_or_create(
+            order=locked_order,
+            type='payment',
+            defaults={
+                'user': locked_order.user,
+                'shop': locked_order.shop,
+                'amount': locked_order.total_price,
+                'type': 'payment',
+                'payment_method': 'payu',
+                'status': 'success',
+                'description': f'PayU payment for order {locked_order.order_id}',
+                'metadata': {'txnid': txnid, 'mihpayid': mihpayid or ''}
+            }
+        )
+
+        # Log order creation for shop
+        ShopLog.objects.create(
+            shop=locked_order.shop,
+            action='order_created',
+            performed_by=locked_order.user if getattr(locked_order.user, 'role', '') != 'student' else None,
+            details={
+                'order_id': locked_order.order_id,
+                'total_price': float(locked_order.total_price),
+                'payment_method': 'payu',
+                'items_count': len(locked_order.order_items or []),
+                'customer_name': getattr(locked_order.user, 'name', '')
+            }
+        )
+
+        # Log student/staff activity
+        if getattr(locked_order.user, 'role', '') in ['student', 'staff']:
+            try:
+                from .student_logger import log_student_activity
+                log_student_activity(
+                    user=locked_order.user,
+                    action='place_order',
+                    description=f'Placed order #{locked_order.order_id} for ₹{locked_order.total_price}',
+                    shop=locked_order.shop,
+                    order=locked_order,
+                    metadata={'payment_method': 'payu', 'total_price': float(locked_order.total_price)},
+                    request=request
+                )
+            except Exception as e:
+                payu_logger.warning("Failed to log student activity for order %s: %s", locked_order.order_id, e)
+
+        # Broadcast order event so shop admin dashboard & kitchen see it immediately
+        try:
+            from .event_bus import publish_order_update
+            publish_order_update(locked_order, 'created')
+        except Exception:
+            pass
+
+        payu_logger.info("Order %s confirmed successfully via PayU (txnid=%s, mihpayid=%s)", locked_order.order_id, txnid, mihpayid)
+        return locked_order
+
+
+@method_decorator(csrf_exempt, name='dispatch')
 class OrderViewSet(viewsets.ModelViewSet):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def initialize_request(self, request, *args, **kwargs):
+        req = super().initialize_request(request, *args, **kwargs)
+        if any(p in getattr(request, 'path', '') for p in ['/payu/success', '/payu/failure', '/payu/webhook']):
+            req.authenticators = ()
+        return req
+
     def get_permissions(self):
-        # Allow parent sessions to access these without JWT
-        if self.action in ['create', 'myorders', 'verify_payment']:
+        # Allow parent sessions and PayU webhooks/redirects to access without JWT
+        action = getattr(self, 'action', None)
+        if action in ['create', 'myorders', 'verify_payment', 'payu_success', 'payu_failure', 'payu_webhook']:
             return [permissions.AllowAny()]
         return super().get_permissions()
+
+    def get_authenticators(self):
+        # Bypass JWT authentication for PayU browser redirects and S2S webhooks
+        action = getattr(self, 'action', None)
+        if action in ['payu_success', 'payu_failure', 'payu_webhook']:
+            return []
+        return super().get_authenticators()
 
     def get_queryset(self):
         if getattr(self.request.user, 'role', None) in ['admin', 'shopAdmin'] and getattr(self.request.user, 'is_authenticated', False):
@@ -1383,8 +1536,12 @@ class OrderViewSet(viewsets.ModelViewSet):
         
         payment_method = request.data.get('paymentMethod', 'balance')
         
+        # For PayU, create PayU order and return PayU payment parameters
+        if payment_method == 'payu':
+            return self._create_payu_order(request, acting_user)
+
         # For Razorpay, create Razorpay order and store pending order data
-        if payment_method == 'razorpay':
+        elif payment_method == 'razorpay':
             return self._create_razorpay_order(request, acting_user)
         
         # For balance payment, process payment and create order immediately
@@ -1582,7 +1739,104 @@ class OrderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response({'error': f'Failed to create Razorpay order: {str(e)}'}, 
                           status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
+    def _create_payu_order(self, request, acting_user):
+        """Create pending order in database and return PayU payment gateway parameters."""
+        order_items_data = request.data.get('order_items', [])
+        shop_id = request.data.get('shop_id')
+        total_price = Decimal(str(request.data.get('total_price', 0)))
+
+        if not order_items_data:
+            return Response({'error': 'Order items are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate and calculate total
+        validated_items, calculated_total, shop = self._validate_order_items(order_items_data, shop_id)
+
+        if abs(calculated_total - total_price) > Decimal('0.01'):
+            return Response({'error': f'Price mismatch. Expected: {calculated_total}, Got: {total_price}'}, 
+                          status=status.HTTP_400_BAD_REQUEST)
+
+        # Generate unique order_id
+        try:
+            today = timezone.now().date()
+            last_today = Order.objects.filter(created_at__date=today).order_by('-created_at').first()
+            next_token = 1
+            if last_today and last_today.order_id:
+                import re
+                m = re.search(r"(\d{8})-(\d{3,})", str(last_today.order_id))
+                if m:
+                    try:
+                        next_token = int(m.group(2)) + 1
+                    except Exception:
+                        next_token = 1
+            order_id = f"{today.strftime('%Y%m%d')}-{next_token:04d}"
+        except Exception:
+            order_id = f"{timezone.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+
+        # Calculate expiry
+        qr_expiry = timezone.now() + timedelta(minutes=shop.qr_validity_minutes)
+        if shop.final_validity_time and qr_expiry > shop.final_validity_time:
+            expires_at = shop.final_validity_time
+        else:
+            expires_at = qr_expiry
+
+        # Prepare order items (no stock deduction yet until payment is verified)
+        processed_items = []
+        for item_data in validated_items:
+            product_id = item_data.get('product_id')
+            quantity = item_data.get('quantity')
+            product = Product.objects.get(id=product_id)
+
+            incoming_price = item_data.get('price')
+            unit_price = Decimal(str(incoming_price)) if incoming_price is not None else product.price
+
+            processed_items.append({
+                'product_id': str(product.id),
+                'name': product.name,
+                'image': product.image,
+                'is_bought': False,
+                'price': str(unit_price),
+                'quantity': quantity,
+                'shop_id': str(shop.id),
+                'shop_name': shop.name,
+            })
+
+        txnid = generate_txnid(order_id)
+
+        try:
+            # Create pending order in database
+            pending_order = Order.objects.create(
+                order_id=order_id,
+                user=acting_user,
+                shop=shop,
+                order_items=processed_items,
+                total_price=calculated_total,
+                is_paid=False,
+                payment_result={'method': 'payu', 'status': 'pending', 'txnid': txnid},
+                expires_at=expires_at,
+                status='pending'
+            )
+
+            payu_params = build_payu_params(pending_order, acting_user, txnid=txnid)
+            pending_order.payment_result['payu_params'] = payu_params
+            pending_order.save(update_fields=['payment_result'])
+
+            payu_logger.info("Created pending PayU order %s (txnid=%s) for %s amount=₹%s", 
+                             order_id, txnid, acting_user.email, calculated_total)
+
+            return Response({
+                'order_id': pending_order.order_id,
+                'id': str(pending_order.id),
+                'payu_url': settings.PAYU_BASE_URL,
+                'payu_params': payu_params,
+                'amount': float(calculated_total),
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            payu_logger.error("Failed to create PayU order: %s", e)
+            return Response({'error': f'Failed to create PayU order: {str(e)}'}, 
+                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     def _validate_order_items(self, order_items_data, shop_id):
         """Validate order items and calculate total price."""
         from .serializers import OrderItemSerializer
@@ -2168,9 +2422,29 @@ class OrderViewSet(viewsets.ModelViewSet):
                 order_data['_id'] = str(order_data['id'])
                 return Response({'message': 'Order created successfully', 'order': order_data}, status=status.HTTP_201_CREATED)
 
+            elif payment_method == 'payu':
+                txnid = generate_txnid(str(order.id))
+                payu_params = build_payu_params(order, order.user, txnid=txnid)
+
+                order.payment_result = {
+                    'method': 'payu',
+                    'status': 'pending',
+                    'txnid': txnid,
+                }
+                order.save(update_fields=['payment_result'])
+
+                order_data = self.get_serializer(order).data
+                order_data['_id'] = str(order_data['id'])
+                return Response({
+                    'message': 'PayU order initiated successfully',
+                    'order': order_data,
+                    'action': getattr(settings, 'PAYU_BASE_URL', 'https://secure.payu.in/_payment'),
+                    'params': payu_params,
+                    'order_id': order.order_id
+                }, status=status.HTTP_201_CREATED)
+
             elif payment_method == 'razorpay':
                 import razorpay
-                from django.conf import settings
                 client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
                 razorpay_order = client.order.create({
                     'amount': int(total_price * 100),
@@ -3004,7 +3278,143 @@ class OrderViewSet(viewsets.ModelViewSet):
             pass  # Already deleted or doesn't exist
         
         return Response({'message': 'Order cancelled successfully'}, status=status.HTTP_200_OK)
-    
+
+    @action(detail=False, methods=['get', 'post'], url_path='payu/success', permission_classes=[AllowAny])
+    def payu_success(self, request):
+        """Browser redirect callback after PayU success (surl)."""
+        params = request.POST.dict() if hasattr(request, 'POST') and request.POST else request.query_params.dict()
+        txnid = (params.get('txnid') or '').strip()
+        udf1 = (params.get('udf1') or '').strip()
+        mihpayid = (params.get('mihpayid') or '').strip()
+        status_val = (params.get('status') or '').strip().lower()
+
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'https://foodapp.gokulakrishnank.in').rstrip('/')
+
+        # Find order by udf1 (UUID) or txnid
+        order = None
+        if udf1:
+            try:
+                order = Order.objects.get(id=udf1)
+            except Exception:
+                order = None
+
+        if not order and txnid:
+            order = Order.objects.filter(payment_result__txnid=txnid).first()
+
+        if not order:
+            udf2 = (params.get('udf2') or '').strip()
+            if udf2:
+                order = Order.objects.filter(order_id=udf2).first()
+
+        if not order:
+            payu_logger.error("PayU success callback: Order not found for txnid=%s, udf1=%s", txnid, udf1)
+            return redirect(f"{frontend_url}/orders?payment=failed&reason=order_not_found")
+
+        # Verify hash
+        hash_valid = verify_payu_response_hash(params)
+
+        if hash_valid and status_val in ('success', 'captured'):
+            confirm_payu_order(order, txnid, mihpayid=mihpayid, raw_payload=params, request=request)
+            return redirect(f"{frontend_url}/order/{order.id}?payment=success")
+
+        # If hash check failed or status was unusual, double-check authoritatively with PayU server
+        verify_res = verify_payu_transaction(txnid)
+        if verify_res.ok and verify_res.payu_status == 'success':
+            confirm_payu_order(order, txnid, mihpayid=verify_res.mihpayid or mihpayid, raw_payload=verify_res.raw, request=request)
+            return redirect(f"{frontend_url}/order/{order.id}?payment=success")
+
+        payu_logger.warning("PayU payment unverified for order %s: status=%s, hash_valid=%s", order.order_id, status_val, hash_valid)
+        return redirect(f"{frontend_url}/order/{order.id}?payment=failed")
+
+    @action(detail=False, methods=['get', 'post'], url_path='payu/failure', permission_classes=[AllowAny])
+    def payu_failure(self, request):
+        """Browser redirect callback after PayU failure/cancellation (furl)."""
+        params = request.POST.dict() if hasattr(request, 'POST') and request.POST else request.query_params.dict()
+        txnid = (params.get('txnid') or '').strip()
+        udf1 = (params.get('udf1') or '').strip()
+
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'https://foodapp.gokulakrishnank.in').rstrip('/')
+
+        order = None
+        if udf1:
+            try:
+                order = Order.objects.get(id=udf1)
+            except Exception:
+                order = None
+        if not order and txnid:
+            order = Order.objects.filter(payment_result__txnid=txnid).first()
+
+        # Guard against false failures: check authoritative verify_payment API
+        if txnid and order:
+            verify_res = verify_payu_transaction(txnid)
+            if verify_res.ok and verify_res.payu_status == 'success':
+                confirm_payu_order(order, txnid, mihpayid=verify_res.mihpayid, raw_payload=verify_res.raw, request=request)
+                return redirect(f"{frontend_url}/order/{order.id}?payment=success")
+
+        order_dest = f"/order/{order.id}" if order else "/orders"
+        return redirect(f"{frontend_url}{order_dest}?payment=cancelled")
+
+    @action(detail=False, methods=['get', 'post'], url_path='payu/webhook', permission_classes=[AllowAny])
+    def payu_webhook(self, request):
+        """Server-to-server (S2S) webhook from PayU."""
+        if request.method == 'GET':
+            return Response({'status': 'ok', 'message': 'PayU webhook endpoint is active'})
+
+        params = request.POST.dict() if hasattr(request, 'POST') and request.POST else request.data
+        txnid = (params.get('txnid') or '').strip()
+        udf1 = (params.get('udf1') or '').strip()
+        mihpayid = (params.get('mihpayid') or '').strip()
+        status_val = (params.get('status') or '').strip().lower()
+
+        order = None
+        if udf1:
+            try:
+                order = Order.objects.get(id=udf1)
+            except Exception:
+                pass
+        if not order and txnid:
+            order = Order.objects.filter(payment_result__txnid=txnid).first()
+
+        if order and verify_payu_response_hash(params) and status_val in ('success', 'captured'):
+            confirm_payu_order(order, txnid, mihpayid=mihpayid, raw_payload=params, request=request)
+
+        return Response({'status': 'ok'}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get', 'post'], url_path='reconcile-payu')
+    def reconcile_payu(self, request, pk=None):
+        """Student or client queries to verify/reconcile payment with PayU in real time."""
+        try:
+            order = self.get_object()
+        except Exception:
+            try:
+                order = Order.objects.get(order_id=pk)
+            except Order.DoesNotExist:
+                return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        if order.is_paid:
+            return Response({'is_paid': True, 'status': order.status, 'order': OrderSerializer(order).data})
+
+        pay_res = order.payment_result or {}
+        txnid = pay_res.get('txnid') if isinstance(pay_res, dict) else None
+        if not txnid:
+            return Response({'is_paid': False, 'message': 'No PayU transaction ID for order', 'order': OrderSerializer(order).data})
+
+        verify_res = verify_payu_transaction(txnid)
+        if verify_res.ok and verify_res.payu_status == 'success':
+            confirm_payu_order(order, txnid, mihpayid=verify_res.mihpayid, raw_payload=verify_res.raw, request=request)
+            order.refresh_from_db()
+            return Response({
+                'is_paid': True,
+                'message': 'Payment confirmed successfully',
+                'order': OrderSerializer(order).data
+            })
+
+        return Response({
+            'is_paid': False,
+            'payu_status': verify_res.payu_status,
+            'order': OrderSerializer(order).data
+        })
+
     @action(detail=True, methods=['put'])
     def cancel(self, request, pk=None):
         """Cancel an order and restock items when unpaid"""

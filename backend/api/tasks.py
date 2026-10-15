@@ -161,8 +161,8 @@ def expire_orders_and_handle_refund():
                     change=float(order.total_price),
                     transaction_type='expiry_refund'
                 )
-            elif payment_method == 'razorpay' and not already_refunded:
-                # Dummy refund for Razorpay: credit the same amount to wallet, but mark as dummy
+            elif payment_method in ('razorpay', 'payu') and not already_refunded:
+                # Online payment refund: credit the same amount to wallet
                 user = order.user
                 user.balance += order.total_price
                 user.save()
@@ -174,9 +174,9 @@ def expire_orders_and_handle_refund():
                     amount=order.total_price,
                     type='credit',
                     status='success',
-                    payment_method='dummy_razorpay',
-                    description=f'Order {order.order_id} expired, dummy refund credited to wallet (Razorpay payment).',
-                    metadata={'reason': 'dummy_expiry_refund'}
+                    payment_method=f'refund_{payment_method}',
+                    description=f'Order {order.order_id} expired, refund credited to wallet ({payment_method.upper()} payment).',
+                    metadata={'reason': 'expiry_refund', 'original_payment_method': payment_method}
                 )
                 
                 # Send WebSocket update for wallet balance change
@@ -252,6 +252,50 @@ def send_wallet_update(user_id: str, balance: float, change: float = 0, transact
         broadcast_wallet_update(user_id, balance, change, transaction_type)
     except Exception as e:
         print(f"Error sending wallet update: {e}")
+
+@shared_task(name='api.tasks.cleanup_and_reconcile_pending_orders')
+def cleanup_and_reconcile_pending_orders():
+    """
+    Authoritative reconciliation & cleanup:
+    1. For pending PayU orders older than 3 minutes: query PayU server API.
+       If captured on PayU, confirm order immediately! (Zero lost payments).
+    2. For pending PayU orders older than 20 minutes that failed or never paid, clean them up.
+    """
+    from datetime import timedelta
+    from .payu_verify import verify_payu_transaction
+    from .views import confirm_payu_order
+
+    cutoff_recent = timezone.now() - timedelta(minutes=3)
+    cutoff_stale = timezone.now() - timedelta(minutes=20)
+
+    # Check PayU orders created > 3 mins ago
+    pending_payu = Order.objects.filter(
+        is_paid=False,
+        payment_result__method='payu',
+        created_at__lt=cutoff_recent
+    )
+
+    for order in pending_payu:
+        pay_res = order.payment_result or {}
+        txnid = pay_res.get('txnid') if isinstance(pay_res, dict) else None
+        if not txnid:
+            if order.created_at < cutoff_stale:
+                order.delete()
+            continue
+
+        try:
+            res = verify_payu_transaction(txnid)
+            if res.ok and res.payu_status == 'success':
+                confirm_payu_order(order, txnid, mihpayid=res.mihpayid, raw_payload=res.raw)
+                print(f"[RECONCILE] Recovered paid PayU order {order.order_id} (txnid={txnid})")
+            elif order.created_at < cutoff_stale and res.payu_status in ('failure', 'pending'):
+                order.delete()
+                print(f"[CLEANUP] Deleted stale unpaid PayU order {order.order_id}")
+        except Exception as exc:
+            print(f"[RECONCILE ERROR] Order {order.order_id}: {exc}")
+
+    # Also clean up legacy pending razorpay orders
+    cleanup_pending_razorpay_orders()
 
 @shared_task(name='api.tasks.cleanup_pending_razorpay_orders')
 def cleanup_pending_razorpay_orders():

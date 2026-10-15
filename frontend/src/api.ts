@@ -85,9 +85,13 @@ api.interceptors.response.use(
       // Only redirect if not already on login page
       if (!window.location.pathname.includes('/login')) {
         if (role === 'admin') {
-          window.location.href = '/kisok-ac-back-office/login';
+          window.location.href = '/backoffice/login';
         } else if (role === 'shopAdmin') {
-          window.location.href = '/kisok-sp-back-office/login';
+          window.location.href = '/shopadmin/login';
+        } else if (window.location.pathname.startsWith('/backoffice')) {
+          window.location.href = '/backoffice/login';
+        } else if (window.location.pathname.startsWith('/shopadmin')) {
+          window.location.href = '/shopadmin/login';
         } else {
           window.location.href = '/login';
         }

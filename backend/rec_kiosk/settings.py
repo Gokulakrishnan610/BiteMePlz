@@ -38,6 +38,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'api.middleware.DatabaseConnectionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'api.middleware.CustomCORSMiddleware',  # Enable custom CORS middleware
     'django.middleware.security.SecurityMiddleware',
@@ -122,6 +123,8 @@ elif os.environ.get('DB_HOST'):
             'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', ''),
             'PORT': os.environ.get('DB_PORT', '5432'),
+            'CONN_MAX_AGE': 0,
+            'CONN_HEALTH_CHECKS': True,
             'OPTIONS': {'sslmode': os.environ.get('DB_SSLMODE', 'require')},
         }
     }
@@ -205,10 +208,18 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 10,
+    'PAGE_SIZE': 24,
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
     ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '120/minute',
+        'user': '300/minute',
+    },
     'UNAUTHENTICATED_USER': None,
 }
 
@@ -225,6 +236,8 @@ CORS_ALLOW_HEADERS = [
 
 # Specific allowed origins including Netlify
 CORS_ALLOWED_ORIGINS = [
+    "https://foodapp.gokulakrishnank.in",
+    "https://foodappbackend.gokulakrishnank.in",
     "https://kioskrec25.netlify.app",
     "https://super-conkies-906020.netlify.app",
     "https://kisok.ghasa.xyz",
@@ -289,6 +302,19 @@ BREVO_API_KEY = config('BREVO_API_KEY', default=None)
 RAZORPAY_KEY_ID = config('RAZORPAY_KEY_ID', default='')
 RAZORPAY_KEY_SECRET = config('RAZORPAY_KEY_SECRET', default='')
 
+# PayU Payment Gateway — server callbacks (surl/furl/webhook) use PAYU_BACKEND_URL.
+PAYU_MERCHANT_KEY = config('PAYU_MERCHANT_KEY', default='')
+PAYU_MERCHANT_SALT = config('PAYU_MERCHANT_SALT', default='')
+PAYU_VERIFICATION_SALT = config('PAYU_VERIFICATION_SALT', default='')
+PAYU_ENV = config('PAYU_ENV', default='PROD')
+PAYU_BASE_URL = config('PAYU_BASE_URL', default='https://secure.payu.in/_payment')
+PAYU_BACKEND_URL = config('PAYU_BACKEND_URL', default='https://foodappbackend.gokulakrishnank.in')
+_payu_backend_base = PAYU_BACKEND_URL.rstrip('/')
+PAYU_SUCCESS_URL = config('PAYU_SUCCESS_URL', default=f'{_payu_backend_base}/api/orders/payu/success/')
+PAYU_FAILURE_URL = config('PAYU_FAILURE_URL', default=f'{_payu_backend_base}/api/orders/payu/failure/')
+PAYU_WEBHOOK_URL = config('PAYU_WEBHOOK_URL', default=f'{_payu_backend_base}/api/orders/payu/webhook/')
+FRONTEND_URL = config('FRONTEND_URL', default='https://foodapp.gokulakrishnank.in')
+
 # Celery
 CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/0')
@@ -296,3 +322,12 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'UTC'
+
+# Security Hardening
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True

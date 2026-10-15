@@ -1,8 +1,8 @@
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../api';
-import { ArrowLeft, AlertCircle, Trash2, Wallet } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Trash2, Wallet, CheckCircle, RefreshCw } from 'lucide-react';
 import { getMediaUrl } from '../../lib/utils';
 // import { toast } from 'sonner';
 import { useWallet } from '../../context/WalletContext';
@@ -38,6 +38,9 @@ interface Order {
   status: 'pending' | 'completed' | 'expired';
   payment_result?: {
     razorpay_payment_id?: string;
+    razorpay_order_id?: string;
+    txnid?: string;
+    mihpayid?: string;
     method?: string;
     status: string;
   };
@@ -51,12 +54,16 @@ interface Order {
 
 const OrderDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const paymentQuery = searchParams.get('payment');
   const navigate = useNavigate();
   const { balance, refreshBalance } = useWallet();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+  const reconciledOnce = useRef(false);
   const [billHtml, setBillHtml] = useState<string | null>(null);
   const [billOpen, setBillOpen] = useState<boolean>(false);
   const { register } = useEventStream();
@@ -95,6 +102,29 @@ const OrderDetailsPage: React.FC = () => {
     }
   }, [id]);
 
+  const handleReconcile = useCallback(async () => {
+    if (!id || reconciling) return;
+    try {
+      setReconciling(true);
+      const { data } = await api.post(`/api/orders/${id}/reconcile-payu/`);
+      if (data?.order) {
+        const normalized: Order = {
+          ...data.order,
+          _id: (data.order._id || data.order.id)?.toString?.() || '',
+          createdAt: data.order.createdAt || data.order.created_at || data.order.created_at?.toString?.() || '',
+        };
+        setOrder(normalized);
+      } else {
+        await fetchOrder();
+      }
+      refreshBalance();
+    } catch {
+      await fetchOrder();
+    } finally {
+      setReconciling(false);
+    }
+  }, [id, reconciling, fetchOrder, refreshBalance]);
+
   const shopId = (order?.shop as any)?.id || (order?.shop as any)?._id;
 
   useEventStreamSubscription(register, {
@@ -131,6 +161,14 @@ const OrderDetailsPage: React.FC = () => {
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
+
+  // If user returned with ?payment=success and order is not marked paid yet, reconcile with PayU
+  useEffect(() => {
+    if (order && !order.is_paid && paymentQuery === 'success' && !reconciledOnce.current) {
+      reconciledOnce.current = true;
+      handleReconcile();
+    }
+  }, [order, paymentQuery, handleReconcile]);
 
   useEffect(() => {
     // QR removed: no expiry tracking
@@ -239,7 +277,7 @@ const OrderDetailsPage: React.FC = () => {
       <div className="pt-20 md:pt-24">
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Header */}
-          <div className="flex justify-between items-center mb-8">
+          <div className="flex justify-between items-center mb-6">
             <button onClick={() => navigate('/orders', { replace: true })} className="flex items-center text-purple-600 hover:text-purple-700 transition-colors">
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back to Orders</span>
@@ -274,6 +312,46 @@ const OrderDetailsPage: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* Payment Status Notifications */}
+          {paymentQuery === 'success' && (
+            <div className="mb-6 bg-green-50 border-l-4 border-green-500 text-green-900 p-4 rounded shadow-sm flex items-center">
+              <CheckCircle className="text-green-600 mr-3 flex-shrink-0" size={24} />
+              <div>
+                <p className="font-bold text-green-800">Payment Completed Successfully</p>
+                <p className="text-sm text-green-700">Your PayU payment was processed. Please show your Order ID at the counter for pickup.</p>
+              </div>
+            </div>
+          )}
+          {paymentQuery === 'failed' && (
+            <div className="mb-6 bg-red-50 border-l-4 border-red-500 text-red-900 p-4 rounded shadow-sm flex items-center justify-between">
+              <div className="flex items-center">
+                <AlertCircle className="text-red-600 mr-3 flex-shrink-0" size={24} />
+                <div>
+                  <p className="font-bold text-red-800">Payment Verification Pending or Failed</p>
+                  <p className="text-sm text-red-700">If your money was debited from your bank/UPI, click Verify Payment below to sync with PayU.</p>
+                </div>
+              </div>
+              <Button
+                onClick={handleReconcile}
+                disabled={reconciling}
+                variant="outline"
+                className="bg-white border-red-300 text-red-800 hover:bg-red-100 flex items-center text-sm font-semibold"
+              >
+                <RefreshCw size={16} className={`mr-1.5 ${reconciling ? 'animate-spin' : ''}`} />
+                {reconciling ? 'Verifying...' : 'Verify Status'}
+              </Button>
+            </div>
+          )}
+          {paymentQuery === 'cancelled' && (
+            <div className="mb-6 bg-yellow-50 border-l-4 border-yellow-500 text-yellow-900 p-4 rounded shadow-sm flex items-center">
+              <AlertCircle className="text-yellow-600 mr-3 flex-shrink-0" size={24} />
+              <div>
+                <p className="font-bold text-yellow-800">Payment Cancelled</p>
+                <p className="text-sm text-yellow-700">Payment was not completed. You can re-try checkout or cancel this order.</p>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content */}
@@ -331,7 +409,17 @@ const OrderDetailsPage: React.FC = () => {
                 <CardContent>
                   <div className="space-y-2 text-sm text-gray-600">
                     <p>Placed on {new Date(order.createdAt || (order as any).created_at).toLocaleString()}</p>
-                    {/* QR removed */}
+                    {order.payment_result?.method === 'payu' && (
+                      <div className="bg-purple-50 p-3 rounded border border-purple-200 mt-2">
+                        <p className="font-bold text-purple-900">Payment Gateway: PayU Hosted Checkout</p>
+                        {order.payment_result?.txnid && (
+                          <p className="text-xs text-purple-800 font-mono mt-1">Txn ID: {order.payment_result.txnid}</p>
+                        )}
+                        {order.payment_result?.mihpayid && (
+                          <p className="text-xs text-purple-800 font-mono mt-0.5">PayU ID: {order.payment_result.mihpayid}</p>
+                        )}
+                      </div>
+                    )}
                     {order.payment_result?.razorpay_payment_id && (
                       <p>Payment ID: {order.payment_result.razorpay_payment_id}</p>
                     )}
@@ -342,16 +430,27 @@ const OrderDetailsPage: React.FC = () => {
 
               {/* Pending Order Warning */}
               {isPending && (
-                <div className="bg-orange-50 border-l-4 border-orange-500 text-orange-800 p-4 rounded">
-                  <div className="flex items-start">
-                    <AlertCircle className="mr-3 mt-0.5 flex-shrink-0" size={20} />
-                    <div>
-                      <strong className="font-semibold">Payment Pending</strong>
-                      <p className="mt-1 text-sm">
-                        This order is awaiting payment completion. If you did not complete the payment or the payment failed, 
-                        you can cancel this order using the "Cancel Order" button above. The order will be automatically 
-                        removed after 10 minutes if payment is not completed.
-                      </p>
+                <div className="bg-orange-50 border-l-4 border-orange-500 text-orange-800 p-4 rounded shadow-sm">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start">
+                      <AlertCircle className="mr-3 mt-0.5 flex-shrink-0 text-orange-600" size={20} />
+                      <div>
+                        <strong className="font-semibold text-orange-900">Payment Pending</strong>
+                        <p className="mt-1 text-sm text-orange-800">
+                          This order is awaiting payment. If you already completed payment via UPI or Net Banking, click "Verify PayU Payment" to instantly update the status.
+                        </p>
+                        {order.payment_result?.method === 'payu' && (
+                          <Button
+                            onClick={handleReconcile}
+                            disabled={reconciling}
+                            variant="outline"
+                            className="mt-3 bg-white border-orange-300 text-orange-900 hover:bg-orange-100 flex items-center text-xs font-semibold px-3 py-1.5 h-auto"
+                          >
+                            <RefreshCw size={14} className={`mr-1.5 ${reconciling ? 'animate-spin' : ''}`} />
+                            {reconciling ? 'Verifying with PayU...' : 'Verify PayU Payment'}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -400,9 +499,8 @@ const OrderDetailsPage: React.FC = () => {
                     <strong>Refund Policy:</strong><br/>
                     <span>
                       <ul className="list-disc pl-5 mt-1">
-                        <li>If you paid using <b>wallet balance</b> and your order expired without being verified, your amount is refunded automatically to your wallet.</li>
-                        <li>If you paid using <b>Razorpay</b> or other payment gateways and your order expired, <b>the amount is <u>not</u> refunded</b>.</li>
-                        <li>If your order was verified, no refund is processed for any payment method.</li>
+                        <li>If you paid using <b>wallet balance</b> or <b>PayU</b> and your order expired without being picked up, your amount is refunded automatically to your wallet.</li>
+                        <li>If your order was verified and picked up, no refund is processed.</li>
                       </ul>
                     </span>
                   </div>

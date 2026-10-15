@@ -175,7 +175,7 @@ const ShopsPage: React.FC = () => {
           <h1 className="text-2xl sm:text-3xl font-bold gradient-text">Shop Management</h1>
           <p className="text-[var(--secondary-text)] mt-2 text-sm sm:text-base">Manage all campus shops and their settings</p>
         </div>
-        <Link to="/kisok-ac-back-office/shops/create" className="btn-primary flex items-center justify-center w-full sm:w-auto">
+        <Link to="/backoffice/shops/create" className="btn-primary flex items-center justify-center w-full sm:w-auto">
           <Plus size={20} className="mr-2" />
           <span className="hidden sm:inline">Create Shop</span>
           <span className="sm:hidden">Create</span>
@@ -233,14 +233,14 @@ const ShopsPage: React.FC = () => {
                 </span>
                 <div className="flex justify-center sm:justify-end space-x-2">
                   <Link
-                    to={`/kisok-ac-back-office/shops/${shop.id}`}
+                    to={`/backoffice/shops/${shop.id}`}
                     className="p-2 text-[var(--info)] hover:bg-[var(--hover-bg)] rounded-lg transition-colors"
                     title="View Details"
                   >
                     <Eye size={16} />
                   </Link>
                   <Link
-                    to={`/kisok-ac-back-office/shops/${shop.id}/edit`}
+                    to={`/backoffice/shops/${shop.id}/edit`}
                     className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] rounded-lg transition-colors"
                     title="Edit Shop"
                   >
@@ -279,7 +279,7 @@ const ShopsPage: React.FC = () => {
             <p className="text-[var(--muted-text)] mb-4 sm:mb-6 text-sm sm:text-base">
               Get started by creating your first shop.
             </p>
-            <Link to="/kisok-ac-back-office/shops/create" className="btn-primary w-full sm:w-auto">
+            <Link to="/backoffice/shops/create" className="btn-primary w-full sm:w-auto">
               <Plus size={20} className="inline mr-2" />
               Create First Shop
             </Link>

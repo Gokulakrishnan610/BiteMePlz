@@ -87,9 +87,9 @@ const CreateProductPage: React.FC = () => {
       
       // Navigate based on user role and context
       if (user?.role === 'admin' && selectedShop) {
-        navigate('/kisok-ac-back-office/shop-admin/products');
+        navigate('/backoffice/shop-admin/products');
       } else {
-        navigate('/kisok-sp-back-office/products');
+        navigate('/shopadmin/products');
       }
     } catch (error: any) {
       console.error('Error creating product:', error);
@@ -292,9 +292,9 @@ const CreateProductPage: React.FC = () => {
               onClick={() => {
                 // Navigate based on user role and context
                 if (user?.role === 'admin' && selectedShop) {
-                  navigate('/kisok-ac-back-office/shop-admin/products');
+                  navigate('/backoffice/shop-admin/products');
                 } else {
-                  navigate('/kisok-sp-back-office/products');
+                  navigate('/shopadmin/products');
                 }
               }}
               className="btn-secondary"

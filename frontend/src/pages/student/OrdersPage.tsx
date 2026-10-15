@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useState, useCallback, useMemo } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import api from "../../api"
 import { Package, AlertCircle, Trash2, ArrowLeft, Clock, CheckCircle, XCircle } from "lucide-react"
 import { getMediaUrl } from "../../lib/utils"
@@ -40,6 +40,8 @@ interface Order {
 
 const OrdersPage: React.FC = () => {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const paymentQuery = searchParams.get('payment')
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -124,20 +126,20 @@ const OrdersPage: React.FC = () => {
     if (!window.confirm("Are you sure you want to cancel this pending order?")) {
       return
     }
+    const orderIdToDel = order._id || order.id;
     try {
-      // For pending Razorpay orders, use the cancel endpoint
+      // For pending Razorpay orders, use the cancel endpoint if order ID exists
       if (order.payment_result?.method === 'razorpay' && order.payment_result?.razorpay_order_id) {
         await api.post('/api/orders/cancel-razorpay/', {
           razorpay_order_id: order.payment_result.razorpay_order_id
         });
       } else {
-        // For other pending orders, just delete
-        await api.delete(`/api/orders/${order._id}/`);
+        // For PayU and other orders, delete the unpaid pending order
+        await api.delete(`/api/orders/${orderIdToDel}/`);
       }
-      // toast removed
-      setOrders(orders.filter((o) => o._id !== order._id))
+      setOrders((prev) => prev.filter((o) => (o._id || o.id) !== orderIdToDel))
     } catch (error: any) {
-      // toast removed
+      // ignore or alert
     }
   }
 
@@ -262,7 +264,7 @@ const OrdersPage: React.FC = () => {
       <div className="pt-20 md:pt-32">
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Header */}
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-6">
             <button onClick={() => navigate('/')} className="flex items-center text-purple-600 hover:text-purple-700 transition-colors">
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back to Home</span>
@@ -274,6 +276,26 @@ const OrdersPage: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {/* Payment query notification banners */}
+          {paymentQuery === 'cancelled' && (
+            <div className="mb-6 bg-yellow-50 border-l-4 border-yellow-500 text-yellow-900 p-4 rounded shadow-sm flex items-center">
+              <AlertCircle className="text-yellow-600 mr-3 flex-shrink-0" size={24} />
+              <div>
+                <p className="font-bold text-yellow-800">Payment Cancelled</p>
+                <p className="text-sm text-yellow-700">Your PayU payment was cancelled. Any pending order can be checked or cancelled below.</p>
+              </div>
+            </div>
+          )}
+          {paymentQuery === 'failed' && (
+            <div className="mb-6 bg-red-50 border-l-4 border-red-500 text-red-900 p-4 rounded shadow-sm flex items-center">
+              <AlertCircle className="text-red-600 mr-3 flex-shrink-0" size={24} />
+              <div>
+                <p className="font-bold text-red-800">Payment Incomplete or Failed</p>
+                <p className="text-sm text-red-700">If your money was debited, open your order details to verify payment status with PayU.</p>
+              </div>
+            </div>
+          )}
 
           {/* Orders Grid */}
           <div className="space-y-6">
@@ -324,13 +346,19 @@ const OrdersPage: React.FC = () => {
                   {/* Pending Payment Warning */}
                   {!order.is_paid && order.status === "pending" && (
                     <div className="bg-orange-50 border-l-4 border-orange-500 text-orange-800 p-3 rounded mb-4 text-sm">
-                      <div className="flex items-start">
-                        <AlertCircle className="mr-2 mt-0.5 flex-shrink-0" size={16} />
-                        <div>
-                          <strong className="font-semibold">Payment Pending</strong>
-                          <p className="mt-0.5">
-                            This order is awaiting payment. Cancel it if payment was not completed.
-                          </p>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start">
+                          <AlertCircle className="mr-2 mt-0.5 flex-shrink-0 text-orange-600" size={16} />
+                          <div>
+                            <strong className="font-semibold text-orange-900">
+                              {order.payment_result?.method === 'payu' ? 'PayU Payment Pending' : 'Payment Pending'}
+                            </strong>
+                            <p className="mt-0.5 text-orange-800">
+                              {order.payment_result?.method === 'payu'
+                                ? 'Payment is awaiting confirmation. Click "View Order Details" to sync and verify PayU status.'
+                                : 'This order is awaiting payment. Cancel it if payment was not completed.'}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -152,8 +152,8 @@ const ProductsPage: React.FC = () => {
         <Link
           to={
             user?.role === "admin" && selectedShop
-              ? "/kisok-ac-back-office/shop-admin/products/create"
-              : "/kisok-sp-back-office/products/create"
+              ? "/backoffice/shop-admin/products/create"
+              : "/shopadmin/products/create"
           }
           className="btn-primary flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
         >
@@ -255,8 +255,8 @@ const ProductsPage: React.FC = () => {
                       <Link
                         to={
                           user?.role === "admin" && selectedShop
-                            ? `/kisok-ac-back-office/shop-admin/products/edit/${product.id || product._id}`
-                            : `/kisok-sp-back-office/products/edit/${product.id || product._id}`
+                            ? `/backoffice/shop-admin/products/edit/${product.id || product._id}`
+                            : `/shopadmin/products/edit/${product.id || product._id}`
                         }
                         className="p-2 text-[var(--primary)] hover:bg-blue-50 rounded-md transition-colors"
                       >
@@ -333,8 +333,8 @@ const ProductsPage: React.FC = () => {
                   <Link
                     to={
                       user?.role === "admin" && selectedShop
-                        ? `/kisok-ac-back-office/shop-admin/products/edit/${product.id || product._id}`
-                        : `/kisok-sp-back-office/products/edit/${product.id || product._id}`
+                        ? `/backoffice/shop-admin/products/edit/${product.id || product._id}`
+                        : `/shopadmin/products/edit/${product.id || product._id}`
                     }
                     className="flex items-center justify-center px-3 py-2 text-[var(--primary)] bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
                   >
@@ -364,8 +364,8 @@ const ProductsPage: React.FC = () => {
             <Link
               to={
                 user?.role === "admin" && selectedShop
-                  ? "/kisok-ac-back-office/shop-admin/products/create"
-                  : "/kisok-sp-back-office/products/create"
+                  ? "/backoffice/shop-admin/products/create"
+                  : "/shopadmin/products/create"
               }
               className="btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-lg font-medium"
             >

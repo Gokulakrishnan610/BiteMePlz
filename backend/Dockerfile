@@ -10,8 +10,6 @@ RUN apt-get update && apt-get install -y \
     postgresql-client \
     gcc \
     libpq-dev \
-    redis-server \
-    supervisor \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
@@ -21,11 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY . .
 
-# Create necessary directories
-RUN mkdir -p /var/log/supervisor
 
-# Copy supervisor configuration
-COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Copy and setup entrypoint script
 COPY docker-entrypoint.sh /docker-entrypoint.sh
@@ -35,5 +29,5 @@ EXPOSE 8000
 
 # Use entrypoint for setup, CMD for the actual process
 ENTRYPOINT ["/docker-entrypoint.sh"]
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+CMD ["gunicorn", "rec_kiosk.asgi:application", "-k", "uvicorn.workers.UvicornWorker", "-w", "8", "-b", "0.0.0.0:8000", "--timeout", "120", "--graceful-timeout", "30", "--keep-alive", "5"]
 

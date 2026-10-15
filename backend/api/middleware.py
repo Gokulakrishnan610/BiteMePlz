@@ -1,5 +1,15 @@
 from django.utils.deprecation import MiddlewareMixin
 from django.http import HttpResponse
+from django.db import close_old_connections
+
+class DatabaseConnectionMiddleware(MiddlewareMixin):
+    """Ensure database connections do not leak in async/threaded worker pools."""
+    def process_request(self, request):
+        close_old_connections()
+
+    def process_response(self, request, response):
+        close_old_connections()
+        return response
 
 class CustomCORSMiddleware(MiddlewareMixin):
     def process_response(self, request, response):
@@ -9,6 +19,8 @@ class CustomCORSMiddleware(MiddlewareMixin):
             if origin:
                 # Check if origin is in allowed origins
                 allowed_origins = [
+                    "https://foodapp.gokulakrishnank.in",
+                    "https://foodappbackend.gokulakrishnank.in",
                     "http://localhost:5173",
                     "http://localhost:3000",
                     "http://127.0.0.1:5173",
@@ -26,6 +38,7 @@ class CustomCORSMiddleware(MiddlewareMixin):
                     r"^https?://localhost:\d+$",
                     r"^https?://rec-kiosk-1\.onrender\.com$",
                     r"^https?://.*\.netlify\.app$",
+                    r"^https?://.*\.gokulakrishnank\.in$",
                 ]
                 
                 is_allowed = origin in allowed_origins
@@ -69,6 +82,8 @@ class CustomCORSMiddleware(MiddlewareMixin):
             if origin:
                 # Check if origin is allowed (same logic as above)
                 allowed_origins = [
+                    "https://foodapp.gokulakrishnank.in",
+                    "https://foodappbackend.gokulakrishnank.in",
                     "http://localhost:5173",
                     "http://localhost:3000",
                     "http://127.0.0.1:5173",
@@ -85,6 +100,7 @@ class CustomCORSMiddleware(MiddlewareMixin):
                     r"^https?://localhost:\d+$",
                     r"^https?://rec-kiosk-1\.onrender\.com$",
                     r"^https?://.*\.netlify\.app$",
+                    r"^https?://.*\.gokulakrishnank\.in$",
                 ]
                 
                 is_allowed = origin in allowed_origins

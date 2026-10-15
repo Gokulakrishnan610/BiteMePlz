@@ -93,8 +93,8 @@ function App() {
             <Route path="shop/:id" element={<ShopPage />} />
             <Route path="product/:id" element={<ProductPage />} />
             
-            <Route path="kisok-ac-back-office/login" element={<LoginPage />} />
-            <Route path="kisok-sp-back-office/login" element={<LoginPage />} />
+            <Route path="backoffice/login" element={<LoginPage />} />
+            <Route path="shopadmin/login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="login" element={<LoginPage />} />
@@ -129,7 +129,7 @@ function App() {
           
           {/* Admin Routes */}
           <Route 
-            path="/kisok-ac-back-office" 
+            path="/backoffice" 
             element={
               <ProtectedRoute requiredRole="admin">
                 <AdminLayout />
@@ -167,7 +167,7 @@ function App() {
           
           {/* shop Admin Routes */}
           <Route 
-            path="/kisok-sp-back-office" 
+            path="/shopadmin" 
             element={
               <ProtectedRoute requiredRole="shopAdmin">
                 <ShopAdminLayout />
