@@ -38,6 +38,7 @@ interface EventStreamContextValue {
 const EventStreamContext = createContext<EventStreamContextValue | undefined>(undefined);
 
 const DEFAULT_POLL_INTERVAL_MS = 12000;
+const MIN_POLL_GAP_MS = 3000;
 const SSE_ERROR_THRESHOLD = 3;
 
 function buildStreamUrl(shopIds: string[], token: string | null): string {
@@ -63,13 +64,15 @@ export const EventStreamProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const sseErrorCountRef = useRef(0);
   const [subscriptionVersion, setSubscriptionVersion] = useState(0);
 
-  const mergedShopIds = useMemo(() => {
+  // Same shops -> same string -> the stream is NOT reconnected on every (re)subscription.
+  const mergedShopKey = useMemo(() => {
     const ids = new Set<string>();
     subscriptionsRef.current.forEach((sub) => {
       sub.shopIds.forEach((shopId) => ids.add(shopId));
     });
-    return Array.from(ids).sort();
+    return Array.from(ids).sort().join(',');
   }, [subscriptionVersion, token]);
+  const mergedShopIds = useMemo(() => (mergedShopKey ? mergedShopKey.split(',') : []), [mergedShopKey]);
 
   const dispatchEvent = useCallback((eventType: RealtimeEventType, data: RealtimeEventPayload) => {
     subscriptionsRef.current.forEach((sub) => {
@@ -84,7 +87,23 @@ export const EventStreamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, []);
 
-  const runPolling = useCallback(async () => {
+  const lastPollRef = useRef(0);
+  const pollingInFlightRef = useRef(false);
+
+  const runPolling = useCallback(async (force = false) => {
+    // Never refresh more than once every 3 s, and never twice at the same time.
+    const now = Date.now();
+    if (pollingInFlightRef.current || (!force && now - lastPollRef.current < MIN_POLL_GAP_MS)) return;
+    lastPollRef.current = now;
+    pollingInFlightRef.current = true;
+    try {
+      await runPollingNow();
+    } finally {
+      pollingInFlightRef.current = false;
+    }
+  }, []);
+
+  const runPollingNow = async () => {
     const seenFetchers = new Set<() => void | Promise<void>>();
     subscriptionsRef.current.forEach((sub) => {
       if (sub.polling?.enabled === false || !sub.polling?.fetcher) return;
@@ -99,7 +118,7 @@ export const EventStreamProvider: React.FC<{ children: React.ReactNode }> = ({ c
         // Continue polling other fetchers
       }
     }
-  }, []);
+  };
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
@@ -118,7 +137,7 @@ export const EventStreamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const intervalMs = intervals.length > 0 ? Math.min(...intervals) : DEFAULT_POLL_INTERVAL_MS;
 
     runPolling();
-    pollTimerRef.current = window.setInterval(runPolling, intervalMs);
+    pollTimerRef.current = window.setInterval(() => { runPolling(); }, intervalMs);
   }, [runPolling, stopPolling]);
 
   const closeEventSource = useCallback(() => {

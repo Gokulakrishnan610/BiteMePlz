@@ -19,6 +19,10 @@ interface UseEventStreamSubscriptionOptions {
  * Subscribe to multiplexed SSE events (with polling fallback) for the given shops.
  * Cleans up automatically on unmount.
  */
+const EVENT_TYPES: RealtimeEventType[] = [
+  'stock_update', 'order_update', 'order_verification', 'product_update', 'notification', 'wallet_update',
+];
+
 export function useEventStreamSubscription(
   register: (subscription: {
     shopIds: string[];
@@ -27,32 +31,37 @@ export function useEventStreamSubscription(
   }) => () => void,
   options: UseEventStreamSubscriptionOptions,
 ) {
+  // Handlers and the fetcher are read through a ref, so a page re-render (which
+  // creates new function objects) does NOT re-subscribe. Re-subscribing used to
+  // reconnect the stream and re-fetch immediately -> new render -> endless loop
+  // (tens of thousands of requests per phone).
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
-  useEffect(() => {
-    const current = optionsRef.current;
-    const shopIds = (current.shopIds || []).filter(Boolean);
+  const shopKey = JSON.stringify((options.shopIds || []).filter(Boolean));
+  const eventKey = EVENT_TYPES.filter((t) => Boolean(options.events?.[t])).join(',');
+  const hasFetcher = Boolean(options.polling?.fetcher);
+  const pollingEnabled = options.polling?.enabled;
+  const pollingInterval = options.polling?.intervalMs;
 
-    return register({
-      shopIds,
-      events: current.events || {},
-      polling: current.polling,
+  useEffect(() => {
+    const events: EventHandlers = {};
+    eventKey.split(',').filter(Boolean).forEach((t) => {
+      const type = t as RealtimeEventType;
+      events[type] = (data) => optionsRef.current.events?.[type]?.(data);
     });
-    // Re-register when shop ids or handler identities change
-  }, [
-    register,
-    JSON.stringify(options.shopIds || []),
-    options.events?.stock_update,
-    options.events?.order_verification,
-    options.events?.order_update,
-    options.events?.product_update,
-    options.events?.wallet_update,
-    options.events?.notification,
-    options.polling?.enabled,
-    options.polling?.intervalMs,
-    options.polling?.fetcher,
-  ]);
+    return register({
+      shopIds: JSON.parse(shopKey) as string[],
+      events,
+      polling: hasFetcher
+        ? {
+            enabled: pollingEnabled,
+            intervalMs: pollingInterval,
+            fetcher: () => optionsRef.current.polling?.fetcher(),
+          }
+        : undefined,
+    });
+  }, [register, shopKey, eventKey, hasFetcher, pollingEnabled, pollingInterval]);
 }
 
 /**
