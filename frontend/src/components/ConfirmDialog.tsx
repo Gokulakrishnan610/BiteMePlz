@@ -1,5 +1,3 @@
-import { Button } from './ui/button';
-import { Card } from './ui/card';
 import { AlertTriangle, X } from 'lucide-react';
 import React from 'react';
 
@@ -57,7 +55,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <Card className="bg-white rounded-lg max-w-md w-full">
+      <div className="bg-white rounded-lg max-w-md w-full">
         <div className="p-6">
           <div className="flex items-start">
             <div className={`flex-shrink-0 ${styles.icon}`}>
@@ -71,32 +69,32 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 {message}
               </div>
               <div className="flex justify-end space-x-3">
-                <Button variant="ghost"
+                <button
                   onClick={onCancel}
                   disabled={disabled}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {cancelText}
-                </Button>
-                <Button variant="ghost"
+                </button>
+                <button
                   onClick={onConfirm}
                   disabled={disabled}
                   className={`px-4 py-2 text-sm font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed ${styles.button}`}
                 >
                   {confirmText}
-                </Button>
+                </button>
               </div>
             </div>
-            <Button variant="ghost"
+            <button
               onClick={onCancel}
               disabled={disabled}
               className="flex-shrink-0 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <X size={20} />
-            </Button>
+            </button>
           </div>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };

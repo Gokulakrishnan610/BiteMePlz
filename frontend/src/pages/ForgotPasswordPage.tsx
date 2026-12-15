@@ -1,9 +1,6 @@
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Card } from '../components/ui/card';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowLeft, Shield, Key, CheckCircle, Store } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, Shield, Key, CheckCircle } from 'lucide-react';
 import api from '../api';
 import { toast } from 'sonner';
 
@@ -98,20 +95,19 @@ const ForgotPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Card */}
-        <Card className="bg-white rounded-lg shadow-sm p-8 border border-zinc-100">
-          {/* Header */}
+        <div className="bg-white rounded-2xl shadow-xl p-8 border border-purple-100">
+          {/* Logo */}
           <div className="text-center mb-8">
-            <Link to="/" className="inline-flex items-center space-x-1.5 mb-4 group">
-              <span className="text-3xl font-semibold tracking-tight text-gray-900 group-hover:text-zinc-600 transition-colors">
-                KIOSK
-              </span>
-              <span className="w-2 h-2 rounded-full bg-zinc-600"></span>
-            </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900">Reset password</h1>
-            <p className="text-sm text-gray-500 mt-1">Enter your email to receive an OTP</p>
+            <div className="flex justify-center mb-6">
+              <img
+                src="/images/rec college.png"
+                alt="REC College Logo"
+                className="h-20 w-auto object-contain"
+              />
+            </div>
           </div>
 
           {step === 'email' && (
@@ -121,23 +117,23 @@ const ForgotPasswordPage: React.FC = () => {
                   <Mail size={16} className="inline mr-2" />
                   Email Address
                 </label>
-                <Input
+                <input
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
                   placeholder="Enter your registered email"
                   required
                 />
                 <p className="text-xs text-gray-500">We'll send you a 6-digit OTP to reset your password</p>
               </div>
 
-              <Button variant="default"
+              <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform  disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center">
@@ -150,7 +146,7 @@ const ForgotPasswordPage: React.FC = () => {
                     Send Reset OTP
                   </>
                 )}
-              </Button>
+              </button>
             </form>
           )}
 
@@ -161,13 +157,13 @@ const ForgotPasswordPage: React.FC = () => {
                   <Key size={16} className="inline mr-2" />
                   Enter OTP
                 </label>
-                <Input
+                <input
                   type="text"
                   id="otp"
                   name="otp"
                   value={formData.otp}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 text-center text-xl tracking-widest border border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors"
+                  className="w-full px-4 py-3 text-center text-xl tracking-widest border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
                   placeholder="000000"
                   maxLength={6}
                   required
@@ -175,10 +171,10 @@ const ForgotPasswordPage: React.FC = () => {
                 <p className="text-xs text-gray-500 text-center">Please enter the 6-digit OTP sent to {formData.email}</p>
               </div>
 
-              <Button variant="default"
+              <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform  disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center">
@@ -191,16 +187,16 @@ const ForgotPasswordPage: React.FC = () => {
                     Verify OTP
                   </>
                 )}
-              </Button>
+              </button>
 
-              <Button variant="ghost"
+              <button
                 type="button"
                 onClick={handleResendOTP}
-                className="w-full border border-gray-300 hover:border-zinc-500 hover:bg-zinc-50 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors"
+                className="w-full border border-gray-300 hover:border-purple-500 hover:bg-purple-50 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors"
               >
                 <Mail size={20} className="inline mr-2" />
                 Resend OTP
-              </Button>
+              </button>
             </form>
           )}
 
@@ -211,13 +207,13 @@ const ForgotPasswordPage: React.FC = () => {
                   <Lock size={16} className="inline mr-2" />
                   New Password
                 </label>
-                <Input
+                <input
                   type="password"
                   id="newPassword"
                   name="newPassword"
                   value={formData.newPassword}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
                   placeholder="Enter new password"
                   minLength={6}
                   required
@@ -230,23 +226,23 @@ const ForgotPasswordPage: React.FC = () => {
                   <CheckCircle size={16} className="inline mr-2" />
                   Confirm New Password
                 </label>
-                <Input
+                <input
                   type="password"
                   id="confirmPassword"
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
                   placeholder="Confirm new password"
                   minLength={6}
                   required
                 />
               </div>
 
-              <Button variant="default"
+              <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform  disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center">
@@ -259,24 +255,24 @@ const ForgotPasswordPage: React.FC = () => {
                     Reset Password
                   </>
                 )}
-              </Button>
+              </button>
             </form>
           )}
 
           <div className="text-center mt-6">
             <Link
               to="/login"
-              className="flex items-center justify-center text-zinc-600 hover:text-zinc-700 transition-colors group"
+              className="flex items-center justify-center text-purple-600 hover:text-purple-700 transition-colors group"
             >
               <ArrowLeft size={16} className="mr-1 group-hover:-translate-x-1 transition-transform" />
               Back to Login
             </Link>
           </div>
-        </Card>
+        </div>
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-gray-500 text-sm">© {new Date().getFullYear()} Campus Kiosk. All rights reserved.</p>
+          <p className="text-gray-500 text-sm">© 2024 REC College. All rights reserved.</p>
         </div>
       </div>
     </div>

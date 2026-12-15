@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
@@ -96,13 +93,13 @@ const CreateShopPage: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold mb-4 sm:mb-6">Create New Shop</h1>
+      <h1 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Create New Shop</h1>
 
-      <Card className="min-w-0">
-        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 sm:space-y-6">
+      <div className="card">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
           <div className="space-y-4">
-            <h2 className="text-base leading-6 font-semibold flex items-center">
-              <Store size={24} className="mr-2 text-primary" />
+            <h2 className="text-xl font-semibold flex items-center">
+              <Store size={24} className="mr-2 text-[var(--primary)]" />
               shop Details
             </h2>
             
@@ -110,7 +107,7 @@ const CreateShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 shop Name *
               </label>
-              <Input
+              <input
                 type="text"
                 name="shopName"
                 value={formData.shopName}
@@ -140,7 +137,7 @@ const CreateShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 Location *
               </label>
-              <Input
+              <input
                 type="text"
                 name="shopLocation"
                 value={formData.shopLocation}
@@ -170,7 +167,7 @@ const CreateShopPage: React.FC = () => {
                   <Clock size={16} className="inline mr-1" />
                   Final Validity Time *
                 </label>
-                <Input
+                <input
                   type="time"
                   name="final_validity_time"
                   value={formData.final_validity_time}
@@ -187,7 +184,7 @@ const CreateShopPage: React.FC = () => {
                 <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                   QR Validity (minutes) *
                 </label>
-                <Input
+                <input
                   type="number"
                   name="qr_validity_minutes"
                   value={formData.qr_validity_minutes}
@@ -205,8 +202,8 @@ const CreateShopPage: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            <h2 className="text-base leading-6 font-semibold flex items-center">
-              <Store size={24} className="mr-2 text-primary" />
+            <h2 className="text-xl font-semibold flex items-center">
+              <Store size={24} className="mr-2 text-[var(--primary)]" />
               shop Admin Details
             </h2>
             
@@ -214,7 +211,7 @@ const CreateShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 Admin Name *
               </label>
-              <Input
+              <input
                 type="text"
                 name="name"
                 value={formData.name}
@@ -229,7 +226,7 @@ const CreateShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 Admin Email *
               </label>
-              <Input
+              <input
                 type="email"
                 name="email"
                 value={formData.email}
@@ -244,7 +241,7 @@ const CreateShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 Admin Password *
               </label>
-              <Input
+              <input
                 type="password"
                 name="password"
                 value={formData.password}
@@ -261,14 +258,14 @@ const CreateShopPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4">
-            <Button variant="ghost"
+            <button
               type="button"
               onClick={() => navigate('/backoffice/shops')}
               className="btn-secondary w-full sm:w-auto"
             >
               Cancel
-            </Button>
-            <Button variant="default"
+            </button>
+            <button
               type="submit"
               disabled={loading}
               className="btn-primary w-full sm:w-auto"
@@ -281,10 +278,10 @@ const CreateShopPage: React.FC = () => {
               ) : (
                 'Create Shop'
               )}
-            </Button>
+            </button>
           </div>
         </form>
-      </Card>
+      </div>
     </div>
   );
 };

@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../api';
@@ -213,17 +210,17 @@ const EditShopPage: React.FC = () => {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center mb-4 sm:mb-6 space-y-2 sm:space-y-0">
-        <Button variant="ghost"
+        <button
           onClick={() => navigate('/admin/shops')}
-          className="flex items-center text-primary hover:underline mr-0 sm:mr-4 w-fit"
+          className="flex items-center text-[var(--primary)] hover:underline mr-0 sm:mr-4 w-fit"
         >
           <ArrowLeft size={20} className="mr-2" />
           <span className="hidden sm:inline">Back to shops</span>
           <span className="sm:hidden">Back</span>
-        </Button>
-        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Edit Shop</h1>
+        </button>
+        <h1 className="text-xl sm:text-2xl font-bold">Edit Shop</h1>
         <div className="ml-auto">
-          <Button variant="ghost"
+          <button
             onClick={handleChangePasswordClick}
             className="btn-secondary flex items-center px-3 py-2 text-sm"
             title="Change Shop Admin Password"
@@ -231,15 +228,15 @@ const EditShopPage: React.FC = () => {
             <Key size={16} className="mr-2" />
             <span className="hidden sm:inline">Change Password</span>
             <span className="sm:hidden">Password</span>
-          </Button>
+          </button>
         </div>
       </div>
 
-      <Card className="min-w-0">
-        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 sm:space-y-6">
+      <div className="card">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
           <div className="space-y-4">
-            <h2 className="text-base leading-6 font-semibold flex items-center">
-              <Store size={24} className="mr-2 text-primary" />
+            <h2 className="text-xl font-semibold flex items-center">
+              <Store size={24} className="mr-2 text-[var(--primary)]" />
               shop Details
             </h2>
             
@@ -247,7 +244,7 @@ const EditShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 shop Name *
               </label>
-              <Input
+              <input
                 type="text"
                 name="name"
                 value={formData.name}
@@ -277,7 +274,7 @@ const EditShopPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                 Location *
               </label>
-              <Input
+              <input
                 type="text"
                 name="location"
                 value={formData.location}
@@ -307,7 +304,7 @@ const EditShopPage: React.FC = () => {
                   <Clock size={16} className="inline mr-1" />
                   Final Validity Time *
                 </label>
-                <Input
+                <input
                   type="time"
                   name="final_validity_time"
                   value={formData.final_validity_time}
@@ -324,7 +321,7 @@ const EditShopPage: React.FC = () => {
                 <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
                   QR Validity (minutes) *
                 </label>
-                <Input
+                <input
                   type="number"
                   name="qr_validity_minutes"
                   value={formData.qr_validity_minutes}
@@ -341,7 +338,7 @@ const EditShopPage: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-sm leading-5 font-medium">shop Status</h3>
+              <h3 className="text-lg font-semibold">shop Status</h3>
               
               <div className="flex items-center">
                 <input
@@ -349,7 +346,7 @@ const EditShopPage: React.FC = () => {
                   name="is_active"
                   checked={formData.is_active}
                   onChange={handleChange}
-                  className="h-4 w-4 text-primary border-[var(--gray-300)] rounded"
+                  className="h-4 w-4 text-[var(--primary)] border-[var(--gray-300)] rounded"
                 />
                 <label className="ml-2 text-sm text-[var(--gray-700)]">
                   shop is active
@@ -362,7 +359,7 @@ const EditShopPage: React.FC = () => {
                   name="is_open"
                   checked={formData.is_open}
                   onChange={handleChange}
-                  className="h-4 w-4 text-primary border-[var(--gray-300)] rounded"
+                  className="h-4 w-4 text-[var(--primary)] border-[var(--gray-300)] rounded"
                 />
                 <label className="ml-2 text-sm text-[var(--gray-700)]">
                   shop is currently open
@@ -372,14 +369,14 @@ const EditShopPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4">
-            <Button variant="ghost"
+            <button
               type="button"
               onClick={() => navigate('/admin/shops')}
               className="btn-secondary w-full sm:w-auto"
             >
               Cancel
-            </Button>
-            <Button variant="default"
+            </button>
+            <button
               type="submit"
               disabled={saving}
               className="btn-primary w-full sm:w-auto"
@@ -392,10 +389,10 @@ const EditShopPage: React.FC = () => {
               ) : (
                 'Update Shop'
               )}
-            </Button>
+            </button>
           </div>
         </form>
-      </Card>
+      </div>
 
       <ConfirmDialog
         is_open={changePasswordDialog.is_open}
@@ -417,13 +414,13 @@ const EditShopPage: React.FC = () => {
                   minLength={6}
                   required
                 />
-                <Button variant="ghost"
+                <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
                 >
                   {showPassword ? "👁️" : "👁️‍🗨️"}
-                </Button>
+                </button>
               </div>
               <p className="text-sm text-gray-500 mt-1">
                 Minimum 6 characters required

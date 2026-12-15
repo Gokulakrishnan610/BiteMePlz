@@ -256,21 +256,21 @@ const CartPage: React.FC = () => {
         <div className="pt-20 md:pt-32">
           <div className="max-w-7xl mx-auto px-4 py-8">
             <div className="flex items-center mb-8">
-              <Button variant="ghost"
+              <button
                 onClick={() => navigate(-1)}
-                className="flex items-center text-zinc-600 hover:text-zinc-700 transition-colors mr-4"
+                className="flex items-center text-purple-600 hover:text-purple-700 transition-colors mr-4"
               >
                 <ArrowLeft size={20} className="mr-2" />
                 <span className="font-medium">Back</span>
-              </Button>
+              </button>
               <h1 className="text-3xl font-bold text-gray-900">Shopping Cart</h1>
             </div>
 
             <div className="text-center py-20">
               <Card className="max-w-md mx-auto">
                 <CardContent className="p-12 text-center">
-                  <div className="w-24 h-24 mx-auto bg-zinc-100 rounded-full flex items-center justify-center mb-6">
-                    <ShoppingBag size={48} className="text-zinc-600" />
+                  <div className="w-24 h-24 mx-auto bg-purple-100 rounded-full flex items-center justify-center mb-6">
+                    <ShoppingBag size={48} className="text-purple-600" />
                   </div>
                   <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Cart is Empty</h2>
                   <p className="text-gray-600 mb-8">
@@ -278,7 +278,7 @@ const CartPage: React.FC = () => {
                     products!
                   </p>
                   <Link to="/">
-                    <Button className="bg-zinc-600 hover:bg-zinc-700 text-white px-8 py-3">
+                    <Button className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3">
                       <ShoppingBag size={20} className="mr-2" />
                       Start Shopping
                     </Button>
@@ -303,13 +303,13 @@ const CartPage: React.FC = () => {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
             <div className="flex items-center">
-              <Button variant="ghost"
+              <button
                 onClick={() => navigate(-1)}
-                className="flex items-center text-zinc-600 hover:text-zinc-700 transition-colors mr-4"
+                className="flex items-center text-purple-600 hover:text-purple-700 transition-colors mr-4"
               >
                 <ArrowLeft size={20} className="mr-2" />
                 <span className="font-medium">Back</span>
-              </Button>
+              </button>
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">Shopping Cart</h1>
                 <p className="text-gray-600 mt-1">
@@ -336,7 +336,7 @@ const CartPage: React.FC = () => {
               {Object.entries(getItemsByShop()).map(([shop_id, shopData]) => (
                 <Card key={shop_id} className="overflow-hidden">
                   {/* Shop Header */}
-                  <CardHeader className="bg-zinc-600 text-white p-4 sm:p-6">
+                  <CardHeader className="bg-purple-600 text-white p-4 sm:p-6">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
                         <div className="bg-white/20 p-2 rounded-full mr-3">
@@ -377,7 +377,7 @@ const CartPage: React.FC = () => {
                                 }}
                               />
                               {item.quantity > 1 && (
-                                <Badge className="absolute -top-2 -right-2 bg-zinc-600 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center p-0">
+                                <Badge className="absolute -top-2 -right-2 bg-purple-600 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center p-0">
                                   {item.quantity}
                                 </Badge>
                               )}
@@ -385,7 +385,7 @@ const CartPage: React.FC = () => {
 
                             <div className="ml-4 flex-1 min-w-0">
                               <h4 className="font-semibold text-gray-900 text-base truncate">{item.name}</h4>
-                              <p className="text-zinc-600 font-semibold text-lg">₹{item.price}</p>
+                              <p className="text-purple-600 font-semibold text-lg">₹{item.price}</p>
                               <p className="text-gray-500 text-sm">
                                 {item.stock_mode === 'live_stock' ? 'Livestock' : `Stock: ${item.stock} available`}
                               </p>
@@ -395,7 +395,7 @@ const CartPage: React.FC = () => {
                           <div className="flex items-center space-x-2 sm:space-x-4 sm:flex-shrink-0">
                             {/* Quantity Controls */}
                             <div className="flex items-center bg-gray-100 rounded-lg border border-gray-200">
-                              <Button variant="ghost"
+                              <button
                                 onClick={() => {
                                   const newQuantity = item.quantity - 1
                                   handleQuantityChange(item.product_id, item.shop_id, newQuantity)
@@ -405,11 +405,11 @@ const CartPage: React.FC = () => {
                                 disabled={item.quantity <= 1}
                               >
                                 <Minus size={16} className="text-gray-600" />
-                              </Button>
+                              </button>
                               <span className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-900 font-semibold min-w-[2.5rem] sm:min-w-[3rem] text-center bg-white border-x border-gray-200 text-sm sm:text-base">
                                 {item.quantity}
                               </span>
-                              <Button variant="ghost"
+                              <button
                                 onClick={() => {
                                   const newQuantity = item.quantity + 1
                                   handleQuantityChange(item.product_id, item.shop_id, newQuantity)
@@ -419,7 +419,7 @@ const CartPage: React.FC = () => {
                                 disabled={item.stock_mode === 'stock' && item.quantity >= item.stock}
                               >
                                 <Plus size={16} className="text-gray-600" />
-                              </Button>
+                              </button>
                             </div>
 
                             <div className="hidden sm:block text-right min-w-[80px]">
@@ -450,13 +450,13 @@ const CartPage: React.FC = () => {
               <Card className="lg:sticky lg:top-8">
                 <CardHeader>
                   <CardTitle className="flex items-center text-xl">
-                    <Package className="text-zinc-600 mr-3" size={24} />
+                    <Package className="text-purple-600 mr-3" size={24} />
                     Order Summary
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Wallet Balance */}
-                   <div className="bg-zinc-600 rounded-lg p-4 text-white">
+                   <div className="bg-purple-600 rounded-lg p-4 text-white">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
                         <Wallet className="mr-3" size={20} />
@@ -498,7 +498,7 @@ const CartPage: React.FC = () => {
                     <hr className="border-gray-200" />
                     <div className="flex justify-between text-lg font-bold text-gray-900">
                       <span>Total</span>
-                      <span className="text-zinc-600">₹{getTotalPrice()}</span>
+                      <span className="text-purple-600">₹{getTotalPrice()}</span>
                     </div>
                   </div>
 
@@ -518,7 +518,7 @@ const CartPage: React.FC = () => {
                   <Button
                     onClick={handleCheckout}
                     disabled={paymentInitiated || isLoading || (config && (!config.ordering_enabled || !isOrderingAllowed(user?.year, user?.department)))}
-                    className="w-full bg-zinc-600 hover:bg-zinc-700 text-white py-3 text-lg"
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 text-lg"
                   >
                     {isLoading ? (
                       <div className="flex items-center justify-center">
@@ -564,14 +564,14 @@ const CartPage: React.FC = () => {
                     variant="outline"
                     className={`w-full p-6 h-auto ${
                       balance >= getTotalPrice() && !isLoading
-                        ? "border-zinc-600 text-zinc-600 hover:bg-zinc-50"
+                        ? "border-purple-600 text-purple-600 hover:bg-purple-50"
                         : "opacity-50 cursor-not-allowed"
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center">
-                        <div className="bg-zinc-100 p-3 rounded-full mr-4">
-                          <Wallet size={24} className="text-zinc-600" />
+                        <div className="bg-purple-100 p-3 rounded-full mr-4">
+                          <Wallet size={24} className="text-purple-600" />
                         </div>
                         <div className="text-left">
                           <p className="font-semibold text-lg">Use Balance</p>
@@ -596,11 +596,11 @@ const CartPage: React.FC = () => {
                     onClick={initiatePayUPayment}
                     disabled={isLoading}
                     variant="outline"
-                    className="w-full p-6 h-auto border-zinc-600 text-zinc-600 hover:bg-zinc-50 bg-transparent flex items-center justify-between w-full"
+                    className="w-full p-6 h-auto border-emerald-600 text-emerald-700 hover:bg-emerald-50 bg-white flex items-center justify-between w-full shadow-sm hover:shadow transition-all"
                   >
                     <div className="flex items-center">
-                      <div className="bg-zinc-100 p-3 rounded-full mr-4">
-                        <CreditCard size={24} className="text-zinc-600" />
+                      <div className="bg-emerald-100 p-3 rounded-full mr-4">
+                        <CreditCard size={24} className="text-emerald-600" />
                       </div>
                       <div className="text-left">
                         <p className="font-semibold text-lg flex items-center gap-2">
@@ -623,7 +623,7 @@ const CartPage: React.FC = () => {
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <div className="flex items-center">
-                      <div className="bg-zinc-100 p-3 rounded-full mr-4">
+                      <div className="bg-purple-100 p-3 rounded-full mr-4">
                         <AlertCircle className="text-red-600" size={24} />
                     </div>
                     <CardTitle className="text-2xl text-red-600">Important Information</CardTitle>
@@ -694,7 +694,7 @@ const CartPage: React.FC = () => {
                         setShowDisclaimer(false)
                         setShowPaymentOptions(true)
                       }}
-                      className="bg-zinc-600 hover:bg-zinc-700"
+                      className="bg-purple-600 hover:bg-purple-700"
                     >
                       Accept & Continue
                     </Button>

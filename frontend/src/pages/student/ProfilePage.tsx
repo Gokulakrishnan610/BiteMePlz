@@ -288,7 +288,7 @@ const ProfilePage: React.FC = () => {
                 <CardContent className="p-8 text-center">
                   <AlertCircle className="mx-auto text-red-500 mb-4" size={48} />
                   <p className="text-red-600 mb-4 text-lg">{error}</p>
-                  <Button onClick={() => window.location.reload()} className="bg-zinc-600 hover:bg-zinc-700">
+                  <Button onClick={() => window.location.reload()} className="bg-purple-600 hover:bg-purple-700">
                     Retry
                   </Button>
                 </CardContent>
@@ -308,13 +308,13 @@ const ProfilePage: React.FC = () => {
       <div className="bg-white shadow-sm pt-20 md:pt-32">
         <div className="px-4 sm:px-8 md:px-20 lg:px-52 py-5">
           <div className="flex flex-row items-center gap-3 mb-8 flex-wrap">
-            <Button variant="ghost"
+            <button
               onClick={() => navigate(-1)}
-              className="flex items-center text-zinc-600 hover:text-zinc-700 transition-colors"
+              className="flex items-center text-purple-600 hover:text-purple-700 transition-colors"
             >
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back</span>
-            </Button>
+            </button>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Settings</h1>
               <p className="text-gray-500 text-sm">Manage your profile and preferences</p>
@@ -326,7 +326,7 @@ const ProfilePage: React.FC = () => {
       {/* Minimal shadcn card with Name, Email, Role */}
       <div className="max-w-3xl mx-auto w-full px-4 py-8 flex-1">
         <Card className="overflow-hidden">
-          <div className="bg-background px-6 py-10 text-center">
+          <div className="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-10 text-center">
             <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm mx-auto mb-3">
               <User size={28} className="text-white" />
             </div>
@@ -354,24 +354,24 @@ const ProfilePage: React.FC = () => {
       {/* Stats: Wallet + Spending Summary */}
       <div className="max-w-7xl mx-auto px-4 py-4 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="bg-white rounded-lg shadow-sm border overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
             <div className="p-6 text-center sm:text-left">
               <div className="flex flex-col sm:flex-row items-center sm:items-start sm:space-x-3 mb-4">
-                <div className="w-12 h-12 bg-zinc-100 rounded-full flex items-center justify-center">
-                  <Wallet size={24} className="text-zinc-600" />
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Wallet size={24} className="text-purple-600" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Wallet Balance</h3>
                   <p className="text-gray-500 text-sm">Available for payments</p>
                 </div>
               </div>
-              <Card className="bg-primary rounded-xl p-6 text-primary-foreground">
+              <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 text-white">
                 <div className="text-center">
-                  <p className="text-zinc-100 text-sm mb-2">Current Balance</p>
+                  <p className="text-purple-100 text-sm mb-2">Current Balance</p>
                   <p className="text-4xl font-bold">₹{(Number(balance) || 0).toFixed(2)}</p>
-                  <p className="text-zinc-100 text-sm mt-2">Use for quick payments</p>
+                  <p className="text-purple-100 text-sm mt-2">Use for quick payments</p>
                 </div>
-              </Card>
+              </div>
               <div className="mt-6">
                 <h4 className="text-sm font-medium text-gray-900 mb-3">Spending</h4>
                 <details className="bg-gray-50 rounded-xl group">
@@ -380,17 +380,17 @@ const ProfilePage: React.FC = () => {
                     <span className="text-2xl font-bold text-gray-900">₹{spending.total.toFixed(2)}</span>
                   </summary>
                   <div className="px-4 pb-4">
-                    <Card className="p-3 rounded-lg bg-white border">
+                    <div className="p-3 rounded-lg bg-white border">
                       <p className="text-sm text-gray-500 mb-1">This Month</p>
                       <p className="text-xl font-semibold text-gray-900">₹{spending.thisMonth.toFixed(2)}</p>
-                    </Card>
+                    </div>
                   </div>
                 </details>
               </div>
             </div>
-          </Card>
+          </div>
 
-          <Card className="bg-white rounded-lg shadow-sm border overflow-hidden lg:col-span-2">
+          <div className="bg-white rounded-2xl shadow-sm border overflow-hidden lg:col-span-2">
             <div className="p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Top items share</h3>
               <div className="h-64 border rounded-xl p-3">
@@ -407,7 +407,7 @@ const ProfilePage: React.FC = () => {
                 </ResponsiveContainer>
               </div>
             </div>
-          </Card>
+          </div>
         </div>
       </div>
 

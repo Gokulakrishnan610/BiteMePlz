@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import { 
@@ -333,27 +330,27 @@ const StudentAnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Student Behavior Analytics</h1>
+        <h1 className="text-2xl font-bold">Student Behavior Analytics</h1>
         <div className="flex gap-2">
-          <Button variant="ghost"
+          <button
             onClick={handleRefresh}
             className="btn-secondary flex items-center"
           >
             <RefreshCw size={20} className="mr-2" />
             Refresh
-          </Button>
-          <Button variant="default"
+          </button>
+          <button
             onClick={exportAnalytics}
             className="btn-primary flex items-center"
           >
             <Download size={20} className="mr-2" />
             Export CSV
-          </Button>
+          </button>
         </div>
       </div>
 
       {/* Filters */}
-      <Card className="min-w-0 p-4">
+      <div className="card p-4">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div>
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
@@ -396,7 +393,7 @@ const StudentAnalyticsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               Start Date
             </label>
-            <Input
+            <input
               type="date"
               value={dateRange.startDate}
               onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
@@ -408,7 +405,7 @@ const StudentAnalyticsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               End Date
             </label>
-            <Input
+            <input
               type="date"
               value={dateRange.endDate}
               onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
@@ -420,7 +417,7 @@ const StudentAnalyticsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               User ID
             </label>
-            <Input
+            <input
               type="text"
               value={filters.userId}
               onChange={(e) => setFilters({ ...filters, userId: e.target.value })}
@@ -429,7 +426,7 @@ const StudentAnalyticsPage: React.FC = () => {
             />
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Tab Navigation */}
       <div className="border-b border-[var(--border-color)]">
@@ -440,7 +437,7 @@ const StudentAnalyticsPage: React.FC = () => {
             { id: 'patterns', label: 'Activity Patterns', icon: BarChart3 },
             { id: 'engagement', label: 'Engagement', icon: Activity }
           ].map(({ id, label, icon: Icon }) => (
-            <Button variant="ghost"
+            <button
               key={id}
               onClick={() => setActiveTab(id as any)}
               className={`flex items-center py-2 px-1 border-b-2 font-medium text-sm ${
@@ -451,7 +448,7 @@ const StudentAnalyticsPage: React.FC = () => {
             >
               <Icon size={20} className="mr-2" />
               {label}
-            </Button>
+            </button>
           ))}
         </nav>
       </div>
@@ -466,76 +463,76 @@ const StudentAnalyticsPage: React.FC = () => {
           {activeTab === 'behavior' && behaviorData && (
             <div className="space-y-6">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-                <Card className="min-w-0 bg-card text-card-foreground">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
                   <div className="p-6 flex items-center">
-                    <Users size={20} className="mr-4" />
+                    <Users size={40} className="mr-4" />
                     <div>
-                      <p className="text-sm font-medium">Total Sessions</p>
-                      <p className="text-2xl font-semibold tabular-nums">{behaviorData.userJourneys?.length || 0}</p>
+                      <p className="text-lg font-semibold">Total Sessions</p>
+                      <p className="text-3xl font-bold">{behaviorData.userJourneys?.length || 0}</p>
                     </div>
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 bg-card text-card-foreground">
+                <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
                   <div className="p-6 flex items-center">
-                    <Eye size={20} className="mr-4" />
+                    <Eye size={40} className="mr-4" />
                     <div>
-                      <p className="text-sm font-medium">Product Views</p>
-                      <p className="text-2xl font-semibold tabular-nums">
+                      <p className="text-lg font-semibold">Product Views</p>
+                      <p className="text-3xl font-bold">
                         {behaviorData.popularProducts?.reduce((sum, p) => sum + p.views, 0) || 0}
                       </p>
                     </div>
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 bg-card text-card-foreground">
+                <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
                   <div className="p-6 flex items-center">
-                    <ShoppingCart size={20} className="mr-4" />
+                    <ShoppingCart size={40} className="mr-4" />
                     <div>
-                      <p className="text-sm font-medium">Cart Additions</p>
-                      <p className="text-2xl font-semibold tabular-nums">
+                      <p className="text-lg font-semibold">Cart Additions</p>
+                      <p className="text-3xl font-bold">
                         {behaviorData.popularProducts?.reduce((sum, p) => sum + p.addToCarts, 0) || 0}
                       </p>
                     </div>
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 bg-card text-card-foreground">
+                <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
                   <div className="p-6 flex items-center">
-                    <TrendingUp size={20} className="mr-4" />
+                    <TrendingUp size={40} className="mr-4" />
                     <div>
-                      <p className="text-sm font-medium">Avg Conversion</p>
-                      <p className="text-2xl font-semibold tabular-nums">
+                      <p className="text-lg font-semibold">Avg Conversion</p>
+                      <p className="text-3xl font-bold">
                         {behaviorData.popularProducts?.length > 0 
                           ? (behaviorData.popularProducts.reduce((sum, p) => sum + p.conversionRate, 0) / behaviorData.popularProducts.length).toFixed(1)
                           : 0}%
                       </p>
                     </div>
                   </div>
-                </Card>
+                </div>
               </div>
 
               {/* Charts */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Conversion Funnel</h3>
+                <div className="card p-6">
+                  <h3 className="text-xl font-semibold mb-4">Conversion Funnel</h3>
                   <div className="h-[300px]">
                     <Bar data={conversionFunnelData} options={{ maintainAspectRatio: false }} />
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Activity Patterns by Hour</h3>
+                <div className="card p-6">
+                  <h3 className="text-xl font-semibold mb-4">Activity Patterns by Hour</h3>
                   <div className="h-[300px]">
                     <Bar data={activityPatternsData} options={{ maintainAspectRatio: false }} />
                   </div>
-                </Card>
+                </div>
               </div>
 
               {/* User Journeys Table */}
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Recent User Journeys</h3>
+              <div className="card p-6">
+                <h3 className="text-xl font-semibold mb-4">Recent User Journeys</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -560,7 +557,7 @@ const StudentAnalyticsPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </Card>
+              </div>
             </div>
           )}
 
@@ -568,33 +565,33 @@ const StudentAnalyticsPage: React.FC = () => {
           {activeTab === 'insights' && advancedInsights && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Customer Segmentation</h3>
+                <div className="card p-6">
+                  <h3 className="text-xl font-semibold mb-4">Customer Segmentation</h3>
                   <div className="h-[300px]">
                     <Doughnut data={customerSegmentationData} options={{ maintainAspectRatio: false }} />
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Abandonment Analysis</h3>
+                <div className="card p-6">
+                  <h3 className="text-xl font-semibold mb-4">Abandonment Analysis</h3>
                   {advancedInsights.abandonmentAnalysis?.map((analysis, index) => (
                     <div key={index} className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="p-3 bg-blue-50 rounded">
                           <p className="text-sm text-blue-600">Total Sessions</p>
-                          <p className="text-2xl font-semibold tabular-nums text-blue-800">{analysis.totalSessions}</p>
+                          <p className="text-2xl font-bold text-blue-800">{analysis.totalSessions}</p>
                         </div>
                         <div className="p-3 bg-green-50 rounded">
                           <p className="text-sm text-green-600">Cart Additions</p>
-                          <p className="text-2xl font-semibold tabular-nums text-green-800">{analysis.cartAddSessions}</p>
+                          <p className="text-2xl font-bold text-green-800">{analysis.cartAddSessions}</p>
                         </div>
                         <div className="p-3 bg-yellow-50 rounded">
                           <p className="text-sm text-yellow-600">Checkout Started</p>
-                          <p className="text-2xl font-semibold tabular-nums text-yellow-800">{analysis.checkoutStartSessions}</p>
+                          <p className="text-2xl font-bold text-yellow-800">{analysis.checkoutStartSessions}</p>
                         </div>
-                        <div className="p-3 bg-zinc-50 rounded">
-                          <p className="text-sm text-zinc-600">Orders Placed</p>
-                          <p className="text-2xl font-semibold tabular-nums text-zinc-800">{analysis.orderPlacedSessions}</p>
+                        <div className="p-3 bg-purple-50 rounded">
+                          <p className="text-sm text-purple-600">Orders Placed</p>
+                          <p className="text-2xl font-bold text-purple-800">{analysis.orderPlacedSessions}</p>
                         </div>
                       </div>
                       <div className="mt-4">
@@ -606,11 +603,11 @@ const StudentAnalyticsPage: React.FC = () => {
                       </div>
                     </div>
                   ))}
-                </Card>
+                </div>
               </div>
 
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Customer Segment Details</h3>
+              <div className="card p-6">
+                <h3 className="text-xl font-semibold mb-4">Customer Segment Details</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -633,23 +630,23 @@ const StudentAnalyticsPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </Card>
+              </div>
             </div>
           )}
 
           {/* Activity Patterns Tab */}
           {activeTab === 'patterns' && behaviorData && (
             <div className="space-y-6">
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Hourly Activity Distribution</h3>
+              <div className="card p-6">
+                <h3 className="text-xl font-semibold mb-4">Hourly Activity Distribution</h3>
                 <div className="h-[400px]">
                   <Bar data={activityPatternsData} options={{ maintainAspectRatio: false }} />
                 </div>
-              </Card>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Peak Activity Hours</h3>
+                <div className="card p-6">
+                  <h3 className="text-lg font-semibold mb-4">Peak Activity Hours</h3>
                   <div className="space-y-3">
                     {Array.from({ length: 24 }, (_, hour) => {
                       const hourActivity = behaviorData.activityPatterns?.filter(p => p._id.hour === hour);
@@ -665,10 +662,10 @@ const StudentAnalyticsPage: React.FC = () => {
                         </div>
                       ))}
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Most Popular Products</h3>
+                <div className="card p-6">
+                  <h3 className="text-lg font-semibold mb-4">Most Popular Products</h3>
                   <div className="space-y-3">
                     {behaviorData.popularProducts?.slice(0, 5).map((product, index) => (
                       <div key={index} className="flex justify-between items-center">
@@ -677,10 +674,10 @@ const StudentAnalyticsPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Conversion Rates</h3>
+                <div className="card p-6">
+                  <h3 className="text-lg font-semibold mb-4">Conversion Rates</h3>
                   <div className="space-y-3">
                     {behaviorData.popularProducts?.slice(0, 5).map((product, index) => (
                       <div key={index} className="flex justify-between items-center">
@@ -689,7 +686,7 @@ const StudentAnalyticsPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </Card>
+                </div>
               </div>
             </div>
           )}
@@ -697,8 +694,8 @@ const StudentAnalyticsPage: React.FC = () => {
           {/* Engagement Tab */}
           {activeTab === 'engagement' && behaviorData && (
             <div className="space-y-6">
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">User Engagement Metrics</h3>
+              <div className="card p-6">
+                <h3 className="text-xl font-semibold mb-4">User Engagement Metrics</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -723,31 +720,31 @@ const StudentAnalyticsPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </Card>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-blue-600 mb-2">
+                <div className="card p-6 text-center">
+                  <div className="text-3xl font-bold text-blue-600 mb-2">
                     {behaviorData.engagementMetrics?.length || 0}
                   </div>
                   <div className="text-sm text-gray-600">Active Users</div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-green-600 mb-2">
+                <div className="card p-6 text-center">
+                  <div className="text-3xl font-bold text-green-600 mb-2">
                     {behaviorData.engagementMetrics?.reduce((sum, m) => sum + m.totalActivities, 0) || 0}
                   </div>
                   <div className="text-sm text-gray-600">Total Activities</div>
-                </Card>
+                </div>
 
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-zinc-600 mb-2">
+                <div className="card p-6 text-center">
+                  <div className="text-3xl font-bold text-purple-600 mb-2">
                     {behaviorData.engagementMetrics?.length > 0 
                       ? (behaviorData.engagementMetrics.reduce((sum, m) => sum + m.avgActivitiesPerSession, 0) / behaviorData.engagementMetrics.length).toFixed(1)
                       : 0}
                   </div>
                   <div className="text-sm text-gray-600">Avg Activities/Session</div>
-                </Card>
+                </div>
               </div>
             </div>
           )}
@@ -757,7 +754,7 @@ const StudentAnalyticsPage: React.FC = () => {
       {!loading && !behaviorData && (
         <div className="text-center py-12">
           <Users size={48} className="text-[var(--muted-text)] mx-auto mb-4" />
-          <h2 className="text-base leading-6 font-semibold text-[var(--secondary-text)] mb-2">
+          <h2 className="text-xl font-semibold text-[var(--secondary-text)] mb-2">
             No Analytics Data Found
           </h2>
           <p className="text-[var(--muted-text)]">

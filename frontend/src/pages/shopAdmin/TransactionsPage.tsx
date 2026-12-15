@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
 "use client"
 
 import type React from "react"
@@ -511,9 +508,9 @@ const TransactionsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Real-time Transaction Management</h1>
+        <h1 className="text-xl sm:text-2xl font-bold">Real-time Transaction Management</h1>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Button variant="ghost"
+          <button
             onClick={() => {
               fetchTransactions()
               if (activeTab === "analytics") {
@@ -524,11 +521,11 @@ const TransactionsPage: React.FC = () => {
           >
             <RefreshCw size={20} className="mr-2" />
             Refresh Data
-          </Button>
-          <Button variant="default" onClick={exportTransactions} className="btn-primary flex items-center justify-center">
+          </button>
+          <button onClick={exportTransactions} className="btn-primary flex items-center justify-center">
             <Download size={20} className="mr-2" />
             Export Real-time Report
-          </Button>
+          </button>
         </div>
       </div>
 
@@ -539,7 +536,7 @@ const TransactionsPage: React.FC = () => {
             { id: "transactions", label: "Live Transactions", icon: Receipt },
             { id: "analytics", label: "Real-time Analytics", icon: BarChart3 },
           ].map(({ id, label, icon: Icon }) => (
-            <Button variant="ghost"
+            <button
               key={id}
               onClick={() => setActiveTab(id as any)}
               className={`flex items-center py-2 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
@@ -551,58 +548,58 @@ const TransactionsPage: React.FC = () => {
               <Icon size={20} className="mr-2" />
               <span className="hidden sm:inline">{label}</span>
               <span className="sm:hidden">{label.split(" ")[0]}</span>
-            </Button>
+            </button>
           ))}
         </nav>
       </div>
 
              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                 <Card className="min-w-0 bg-card text-card-foreground">
+                 <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
            <div className="p-4 flex items-center">
-             <Receipt size={20} className="mr-3 flex-shrink-0" />
+             <Receipt size={40} className="mr-3 flex-shrink-0" />
              <div>
                <p className="text-sm font-semibold">Total</p>
-               <p className="text-2xl font-semibold tabular-nums">{stats.totalTransactions}</p>
+               <p className="text-2xl font-bold">{stats.totalTransactions}</p>
              </div>
            </div>
-         </Card>
+         </div>
 
-         <Card className="min-w-0 bg-card text-card-foreground">
+         <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
            <div className="p-4 flex items-center">
-             <DollarSign size={20} className="mr-3 flex-shrink-0" />
+             <DollarSign size={40} className="mr-3 flex-shrink-0" />
              <div>
                <p className="text-sm font-semibold">Amount</p>
-               <p className="text-2xl font-semibold tabular-nums">₹{stats.totalAmount.toFixed(0)}</p>
+               <p className="text-2xl font-bold">₹{stats.totalAmount.toFixed(0)}</p>
              </div>
            </div>
-         </Card>
+         </div>
 
-         <Card className="min-w-0 bg-card text-card-foreground">
+         <div className="card bg-gradient-to-br from-emerald-500 to-emerald-600 text-white">
            <div className="p-4 flex items-center">
-             <TrendingUp size={20} className="mr-3 flex-shrink-0" />
+             <TrendingUp size={40} className="mr-3 flex-shrink-0" />
              <div>
                <p className="text-sm font-semibold">Success</p>
-               <p className="text-2xl font-semibold tabular-nums">{stats.successfulTransactions}</p>
+               <p className="text-2xl font-bold">{stats.successfulTransactions}</p>
              </div>
            </div>
-         </Card>
+         </div>
 
-         <Card className="min-w-0 bg-card text-card-foreground">
+         <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white">
            <div className="p-4 flex items-center">
-             <TrendingDown size={20} className="mr-3 flex-shrink-0" />
+             <TrendingDown size={40} className="mr-3 flex-shrink-0" />
              <div>
                <p className="text-sm font-semibold">Failed</p>
-               <p className="text-2xl font-semibold tabular-nums">{stats.failedTransactions}</p>
+               <p className="text-2xl font-bold">{stats.failedTransactions}</p>
              </div>
            </div>
-         </Card>
+         </div>
 
 
       </div>
 
       {activeTab === "transactions" && (
         <>
-                     <Card className="min-w-0 p-4 lg:p-6">
+                     <div className="card p-4 lg:p-6">
              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 items-end">
               <div>
                 <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">Type</label>
@@ -636,7 +633,7 @@ const TransactionsPage: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">Start Date</label>
-                <Input
+                <input
                   type="date"
                   value={filters.startDate}
                   onChange={(e) => setFilters({ ...filters, startDate: e.target.value, page: 1 })}
@@ -646,7 +643,7 @@ const TransactionsPage: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">End Date</label>
-                <Input
+                <input
                   type="date"
                   value={filters.endDate}
                   onChange={(e) => setFilters({ ...filters, endDate: e.target.value, page: 1 })}
@@ -657,7 +654,7 @@ const TransactionsPage: React.FC = () => {
                              <div className="sm:col-span-2 lg:col-span-1 xl:col-span-1 flex flex-col sm:flex-row gap-2">
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">Search User</label>
-                  <Input
+                  <input
                     type="text"
                     value={filters.search}
                     onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })}
@@ -665,15 +662,15 @@ const TransactionsPage: React.FC = () => {
                     className="input w-full"
                   />
                 </div>
-                <Button variant="ghost" onClick={resetFilters} className="btn-secondary mt-auto whitespace-nowrap">
+                <button onClick={resetFilters} className="btn-secondary mt-auto whitespace-nowrap">
                   Reset Filters
-                </Button>
+                </button>
               </div>
             </div>
-          </Card>
+          </div>
 
           {/* Transactions Table */}
-          <Card className="min-w-0">
+          <div className="card">
             {loading ? (
               <div className="flex items-center justify-center h-64">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--accent-purple)]"></div>
@@ -685,20 +682,20 @@ const TransactionsPage: React.FC = () => {
                    <table className="w-full">
                      <thead>
                        <tr className="border-b border-[var(--border-color)]">
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Date</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Type</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Amount</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Status</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Verified By</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">User</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Order</th>
-                         <th className="text-left py-3 px-4 font-semibold text-sm">Actions</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Date</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Type</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Amount</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Status</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Verified By</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">User</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Order</th>
+                         <th className="text-left py-4 px-4 font-semibold text-sm">Actions</th>
                        </tr>
                      </thead>
                     <tbody>
                                              {transactions.map((transaction) => (
                          <tr key={transaction._id} className="border-b border-[var(--border-color)] hover:bg-[var(--hover-bg)] transition-colors">
-                           <td className="py-3 px-4 text-sm">{new Date(transaction.createdAt).toLocaleString()}</td>
+                           <td className="py-4 px-4 text-sm">{new Date(transaction.createdAt).toLocaleString()}</td>
                           <td>
                             <span
                               className={`badge ${
@@ -716,8 +713,8 @@ const TransactionsPage: React.FC = () => {
                               {transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
                             </span>
                           </td>
-                                                     <td className="py-3 px-4 text-sm font-medium">₹{transaction.amount}</td>
-                           <td className="py-3 px-4">
+                                                     <td className="py-4 px-4 text-sm font-medium">₹{transaction.amount}</td>
+                           <td className="py-4 px-4">
                              <span
                                className={`badge ${
                                  transaction.status === "success"
@@ -730,7 +727,7 @@ const TransactionsPage: React.FC = () => {
                                {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
                              </span>
                            </td>
-                           <td className="py-3 px-4 text-[var(--secondary-text)] text-sm">
+                           <td className="py-4 px-4 text-[var(--secondary-text)] text-sm">
                             {transaction.type === "verification" && (transaction as any).metadata?.verified_by ? (
                               <>
                                 {(transaction as any).metadata.verified_by.name || "Unknown"}
@@ -745,20 +742,20 @@ const TransactionsPage: React.FC = () => {
                               "-"
                             )}
                           </td>
-                                                     <td className="py-3 px-4">
+                                                     <td className="py-4 px-4">
                              <div>
                                <p className="font-medium text-sm">{transaction.user?.name || "Unknown User"}</p>
                                <p className="text-xs text-[var(--muted-text)]">{transaction.user?.rollNo || "N/A"}</p>
                              </div>
                            </td>
-                           <td className="py-3 px-4 text-sm">{transaction.order?.order_id || "-"}</td>
-                           <td className="py-3 px-4">
-                                                         <Button variant="ghost"
+                           <td className="py-4 px-4 text-sm">{transaction.order?.order_id || "-"}</td>
+                           <td className="py-4 px-4">
+                                                         <button
                                onClick={() => handleTransactionClick(transaction)}
-                               className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200 size-9 shrink-0"
+                               className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200"
                              >
                                <Eye size={20} />
-                             </Button>
+                             </button>
                           </td>
                         </tr>
                       ))}
@@ -802,16 +799,16 @@ const TransactionsPage: React.FC = () => {
                               {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
                             </span>
                           </div>
-                          <p className="text-xl sm:text-2xl font-semibold tabular-nums text-[var(--primary-text)]">
+                          <p className="text-xl sm:text-2xl font-bold text-[var(--primary-text)]">
                             ₹{transaction.amount}
                           </p>
                         </div>
-                        <Button variant="ghost"
+                        <button
                           onClick={() => handleTransactionClick(transaction)}
-                          className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200 flex-shrink-0 size-9 shrink-0"
+                          className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200 flex-shrink-0"
                         >
                           <Eye size={18} />
-                        </Button>
+                        </button>
                       </div>
 
                       <div className="space-y-2 text-sm">
@@ -863,23 +860,23 @@ const TransactionsPage: React.FC = () => {
                        transactions
                      </div>
                      <div className="flex gap-3">
-                       <Button variant="ghost"
+                       <button
                          onClick={() => handlePageChange(pagination.currentPage - 1)}
                          disabled={pagination.currentPage === 1}
                          className="btn-secondary px-4 py-2 text-sm lg:text-base disabled:opacity-50"
                        >
                          Previous
-                       </Button>
+                       </button>
                        <span className="px-4 py-2 bg-[var(--card-bg)] rounded border border-[var(--border-color)] text-sm lg:text-base">
                          {pagination.currentPage} of {pagination.totalPages}
                        </span>
-                       <Button variant="ghost"
+                       <button
                          onClick={() => handlePageChange(pagination.currentPage + 1)}
                          disabled={pagination.currentPage === pagination.totalPages}
                          className="btn-secondary px-4 py-2 text-sm lg:text-base disabled:opacity-50"
                        >
                          Next
-                       </Button>
+                       </button>
                      </div>
                    </div>
                  )}
@@ -889,33 +886,33 @@ const TransactionsPage: React.FC = () => {
                          {!loading && transactions.length === 0 && (
                <div className="text-center py-16 lg:py-20">
                  <Receipt size={64} className="text-[var(--muted-text)] mx-auto mb-6" />
-                 <h2 className="text-base leading-6 font-semibold text-[var(--secondary-text)] mb-3">No Transactions Found</h2>
+                 <h2 className="text-2xl lg:text-3xl font-semibold text-[var(--secondary-text)] mb-3">No Transactions Found</h2>
                  <p className="text-lg text-[var(--muted-text)]">Try adjusting your filters to see more results.</p>
                </div>
              )}
-          </Card>
+          </div>
         </>
       )}
 
              {activeTab === "analytics" && analytics && (
          <div className="space-y-6 lg:space-y-8">
            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
-             <Card className="min-w-0 p-6 lg:p-8">
-               <h3 className="text-sm leading-5 font-semibold mb-6">Real-time Hourly Distribution</h3>
+             <div className="card p-6 lg:p-8">
+               <h3 className="text-xl lg:text-2xl font-semibold mb-6">Real-time Hourly Distribution</h3>
                <div className="h-[300px] lg:h-[400px]">
                  <Bar data={hourlyChartData} options={{ maintainAspectRatio: false }} />
                </div>
-             </Card>
+             </div>
 
-             <Card className="min-w-0 p-6 lg:p-8">
-               <h3 className="text-sm leading-5 font-semibold mb-6">Live Transaction Type Breakdown</h3>
+             <div className="card p-6 lg:p-8">
+               <h3 className="text-xl lg:text-2xl font-semibold mb-6">Live Transaction Type Breakdown</h3>
                <div className="h-[300px] lg:h-[400px]">
                  <Doughnut data={typeBreakdownData} options={{ maintainAspectRatio: false }} />
                </div>
-             </Card>
+             </div>
 
-             <Card className="min-w-0 p-6 lg:p-8 xl:col-span-2">
-               <h3 className="text-sm leading-5 font-semibold mb-6">Real-time Daily Trends (Last 7 Days)</h3>
+             <div className="card p-6 lg:p-8 xl:col-span-2">
+               <h3 className="text-xl lg:text-2xl font-semibold mb-6">Real-time Daily Trends (Last 7 Days)</h3>
                <div className="h-[400px] lg:h-[500px]">
                  <Line
                    data={dailyTrendsData}
@@ -947,12 +944,12 @@ const TransactionsPage: React.FC = () => {
                    }}
                  />
                </div>
-             </Card>
+             </div>
            </div>
 
                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-             <Card className="min-w-0 p-6 lg:p-8">
-               <h3 className="text-sm leading-5 font-semibold mb-6">Top Customers (Real-time)</h3>
+             <div className="card p-6 lg:p-8">
+               <h3 className="text-lg lg:text-xl font-semibold mb-6">Top Customers (Real-time)</h3>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
@@ -980,10 +977,10 @@ const TransactionsPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
 
-                         <Card className="min-w-0 p-6 lg:p-8">
-               <h3 className="text-sm leading-5 font-semibold mb-6">Payment Method Statistics (Live)</h3>
+                         <div className="card p-6 lg:p-8">
+               <h3 className="text-lg lg:text-xl font-semibold mb-6">Payment Method Statistics (Live)</h3>
               <div className="space-y-3 sm:space-y-4">
                 {analytics.paymentMethodStats.map((method, index) => (
                   <div key={index} className="flex justify-between items-center p-3 bg-[var(--hover-bg)] rounded">
@@ -998,15 +995,15 @@ const TransactionsPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </Card>
+            </div>
           </div>
 
-                     <Card className="min-w-0 p-6 lg:p-8">
-             <h3 className="text-sm leading-5 font-semibold mb-6">Real-time Peak Hours Analysis</h3>
+                     <div className="card p-6 lg:p-8">
+             <h3 className="text-lg lg:text-xl font-semibold mb-6">Real-time Peak Hours Analysis</h3>
              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
                              <div className="p-4 lg:p-6 bg-blue-50 rounded-lg">
                  <h4 className="font-medium text-blue-800 text-base lg:text-lg mb-2">Busiest Hour (Live)</h4>
-                 <p className="text-2xl lg:text-2xl font-semibold tabular-nums text-blue-600 mb-1">
+                 <p className="text-2xl lg:text-3xl font-bold text-blue-600 mb-1">
                    {analytics.hourlyDistribution.reduce((max, hour) => (hour.count > max.count ? hour : max)).hour}:00
                  </p>
                  <p className="text-sm lg:text-base text-blue-600">
@@ -1017,7 +1014,7 @@ const TransactionsPage: React.FC = () => {
 
                <div className="p-4 lg:p-6 bg-green-50 rounded-lg">
                  <h4 className="font-medium text-green-800 text-base lg:text-lg mb-2">Highest Revenue Hour (Live)</h4>
-                 <p className="text-2xl lg:text-2xl font-semibold tabular-nums text-green-600 mb-1">
+                 <p className="text-2xl lg:text-3xl font-bold text-green-600 mb-1">
                    {analytics.hourlyDistribution.reduce((max, hour) => (hour.amount > max.amount ? hour : max)).hour}:00
                  </p>
                  <p className="text-sm lg:text-base text-green-600">
@@ -1028,15 +1025,15 @@ const TransactionsPage: React.FC = () => {
                  </p>
                </div>
 
-               <div className="p-4 lg:p-6 bg-zinc-50 rounded-lg">
-                 <h4 className="font-medium text-zinc-800 text-base lg:text-lg mb-2">Average per Hour (Live)</h4>
-                 <p className="text-2xl lg:text-2xl font-semibold tabular-nums text-zinc-600 mb-1">
+               <div className="p-4 lg:p-6 bg-purple-50 rounded-lg">
+                 <h4 className="font-medium text-purple-800 text-base lg:text-lg mb-2">Average per Hour (Live)</h4>
+                 <p className="text-2xl lg:text-3xl font-bold text-purple-600 mb-1">
                    {(analytics.hourlyDistribution.reduce((sum, hour) => sum + hour.count, 0) / 24).toFixed(1)}
                  </p>
-                 <p className="text-sm lg:text-base text-zinc-600">transactions/hour</p>
+                 <p className="text-sm lg:text-base text-purple-600">transactions/hour</p>
                </div>
             </div>
-          </Card>
+          </div>
         </div>
       )}
 
@@ -1045,13 +1042,13 @@ const TransactionsPage: React.FC = () => {
            <div className="bg-[var(--card-bg)] rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-[var(--border-color)]">
              <div className="p-6 lg:p-8">
                <div className="flex justify-between items-center mb-6 lg:mb-8">
-                 <h3 className="text-sm leading-5 font-semibold text-[var(--primary-text)]">Transaction Details</h3>
-                 <Button variant="ghost"
+                 <h3 className="text-xl lg:text-2xl font-semibold text-[var(--primary-text)]">Transaction Details</h3>
+                 <button
                    onClick={() => setSelectedTransaction(null)}
-                   className="text-[var(--muted-text)] hover:text-[var(--accent-purple)] transition-colors p-2 size-9 shrink-0"
+                   className="text-[var(--muted-text)] hover:text-[var(--accent-purple)] transition-colors p-2"
                  >
                    <X size={28} />
-                 </Button>
+                 </button>
                </div>
 
                              <div className="space-y-6 lg:space-y-8">

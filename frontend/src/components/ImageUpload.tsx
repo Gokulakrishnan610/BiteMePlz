@@ -1,5 +1,3 @@
-import { Input } from './ui/input';
-import { Button } from './ui/button';
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, AlertTriangle, Link as LinkIcon, FileImage } from 'lucide-react';
 import api from '../api';
@@ -113,9 +111,10 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
       const formData = new FormData();
       formData.append('image', file);
       const { data } = await api.post('/api/upload/single/', formData, { timeout: 30000 });
-      const imageUrl = getMediaUrl(data.filePath);
-      setPreview(imageUrl);
-      onImageUpload(imageUrl);
+      // Backend returns full URL (blob storage) or relative path (local) — getMediaUrl handles both
+      const uploadedUrl = data.filePath;
+      setPreview(uploadedUrl);
+      onImageUpload(uploadedUrl);
       toast.success('Image uploaded successfully! 🎉', {
         style: { background: '#F0FDF4', border: '1px solid #BBF7D0', color: '#166534' },
       });
@@ -193,7 +192,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
 
       {/* Mode Toggle */}
       <div className="flex bg-gray-100 rounded-lg p-1">
-        <Button variant="ghost"
+        <button
           type="button"
           onClick={switchToFileMode}
           className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
@@ -202,8 +201,8 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
         >
           <FileImage size={16} />
           Upload File
-        </Button>
-        <Button variant="ghost"
+        </button>
+        <button
           type="button"
           onClick={switchToUrlMode}
           className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
@@ -212,40 +211,34 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
         >
           <LinkIcon size={16} />
           Image URL
-        </Button>
+        </button>
       </div>
 
       {preview ? (
         <div className="relative group">
-          <div className="relative overflow-hidden rounded-xl border-2 border-gray-200 shadow-sm">
-            <img src={
-              preview
-                ? preview.startsWith('http')
-                  ? preview
-                  : getMediaUrl(preview)
-                : ""
-            } alt="Preview" className="w-full h-48 object-cover transition-transform duration-300 " />
+          <div className="relative overflow-hidden rounded-xl border-2 border-gray-200 shadow-lg">
+            <img src={getMediaUrl(preview)} alt="Preview" className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105" />
             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300" />
           </div>
 
           {!uploading && !urlValidating && (
             <div className="absolute top-3 right-3 flex gap-2">
-              <Button variant="default"
+              <button
                 type="button"
                 onClick={handleRemoveImage}
-                className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-sm"
+                className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-lg"
                 title="Remove image"
               >
                 <X size={16} />
-              </Button>
-              <Button variant="ghost"
+              </button>
+              <button
                 type="button"
                 onClick={uploadMode === 'file' ? handleClick : () => setUploadMode('url')}
-                className="p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors shadow-sm"
+                className="p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors shadow-lg"
                 title={uploadMode === 'file' ? 'Change image' : 'Change URL'}
               >
                 {uploadMode === 'file' ? <Upload size={16} /> : <LinkIcon size={16} />}
-              </Button>
+              </button>
             </div>
           )}
 
@@ -294,7 +287,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
           ) : (
             <div className="space-y-3">
               <div className="flex gap-2">
-                <Input
+                <input
                   type="url"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
@@ -302,14 +295,14 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   disabled={urlValidating}
                 />
-                <Button variant="default"
+                <button
                   type="button"
                   onClick={handleUrlSubmit}
                   disabled={!imageUrl.trim() || urlValidating}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {urlValidating ? 'Validating...' : 'Add URL'}
-                </Button>
+                </button>
               </div>
               <div className="text-sm text-gray-500 text-center">Enter a direct link to an image (JPG, PNG, GIF, WebP)</div>
             </div>

@@ -1,8 +1,7 @@
-import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
-import { Users, Store, RefreshCw, DollarSign, ShoppingBag, ArrowLeft, TrendingUp, Activity } from 'lucide-react';
+import { Users, Store, RefreshCw, DollarSign, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -300,10 +299,9 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setMaintenanceMode }) => 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent"></div>
-          <p className="text-sm text-muted-foreground">Loading dashboard…</p>
+      <div className="min-h-screen bg-[var(--background)] p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--primary)]"></div>
         </div>
       </div>
     );
@@ -311,263 +309,216 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setMaintenanceMode }) => 
 
   if (!stats) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <p className="text-destructive font-medium mb-2">Failed to load dashboard data</p>
-          <Button variant="outline" size="sm" onClick={handleRefresh}>Try again</Button>
-        </div>
+      <div className="min-h-screen bg-[var(--background)] p-6">
+        <p className="text-[var(--error)] mb-4">Failed to load dashboard data</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/')}
-              className="h-8 w-8 shrink-0"
-              title="Go back"
-            >
-              <ArrowLeft size={16} />
-            </Button>
-            <h1 className="page-title">Overview</h1>
-          </div>
-          <p className="page-subtitle ml-10">
-            Monitor system performance and user activity
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="shrink-0 gap-2"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          {refreshing ? 'Refreshing…' : 'Refresh'}
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="stat-card">
-          <div className="flex items-center gap-4">
-            <div className="stat-card-icon stat-card-icon--blue">
-              <Users size={18} />
+    <div className="min-h-screen bg-[var(--background)] p-3 sm:p-4 lg:p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start space-y-4 sm:space-y-0 mb-6 sm:mb-8">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center mb-3 sm:mb-4">
+              <button
+                onClick={() => navigate('/')}
+                className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-200 mr-2"
+                title="Go back"
+              >
+                <ArrowLeft size={20} className="text-gray-700 dark:text-gray-300" />
+              </button>
+              <h1 className="text-xl sm:text-2xl font-bold truncate">Real-time Admin Dashboard</h1>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-muted-foreground">Total Users</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.totalUsers}</p>
-            </div>
+            <p className="text-[var(--secondary-text)] mt-2 text-sm sm:text-base">
+              Monitor system performance and user activity
+            </p>
           </div>
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg hover:bg-[var(--primary-hover)] disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+            <span className="sm:hidden">{refreshing ? '...' : 'Refresh'}</span>
+          </button>
         </div>
 
-        <div className="stat-card">
-          <div className="flex items-center gap-4">
-            <div className="stat-card-icon stat-card-icon--violet">
-              <Store size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-muted-foreground">Total Shops</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.totalshops}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="flex items-center gap-4">
-            <div className="stat-card-icon stat-card-icon--amber">
-              <ShoppingBag size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-muted-foreground">Total Orders</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.totalOrders}</p>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[var(--secondary-text)] text-xs sm:text-sm truncate">Total Users</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-[var(--primary-text)] truncate">{stats.totalUsers}</p>
+              </div>
+              <Users className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--primary)] flex-shrink-0" />
             </div>
           </div>
-        </div>
 
-        <div className="stat-card">
-          <div className="flex items-center gap-4">
-            <div className="stat-card-icon stat-card-icon--emerald">
-              <TrendingUp size={18} />
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[var(--secondary-text)] text-xs sm:text-sm truncate">Total Shops</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-[var(--primary-text)] truncate">{stats.totalshops}</p>
+              </div>
+              <Store className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--primary)] flex-shrink-0" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-muted-foreground">Total Revenue</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">₹{stats.totalRevenue.toFixed(2)}</p>
+          </div>
+
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[var(--secondary-text)] text-xs sm:text-sm truncate">Total Orders</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-[var(--primary-text)] truncate">{stats.totalOrders}</p>
+              </div>
+              <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--primary)] flex-shrink-0" />
+            </div>
+          </div>
+
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[var(--secondary-text)] text-xs sm:text-sm truncate">Total Revenue</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-[var(--primary-text)] truncate">₹{stats.totalRevenue.toFixed(2)}</p>
+              </div>
+              <DollarSign className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--primary)] flex-shrink-0" />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Daily Stats Chart */}
-        <div className="bg-card border border-border p-5 rounded-xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-foreground">Daily Activity</h3>
-            <Activity size={16} className="text-muted-foreground" />
-          </div>
-          <div className="relative h-60 sm:h-72 min-w-0">
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          {/* Daily Stats Chart */}
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Daily Activity</h3>
             <Line
               data={{
-                labels: stats.dailyStats.map(stat => {
-                  const d = new Date(stat.date);
-                  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-                }),
+                labels: stats.dailyStats.map(stat => stat.date),
                 datasets: [
                   {
                     label: 'Orders',
                     data: stats.dailyStats.map(stat => stat.orders),
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    pointHoverRadius: 4,
-                    tension: 0.4,
-                    fill: true
+                    borderColor: 'rgb(59, 130, 246)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.1
                   },
                   {
                     label: 'Revenue',
                     data: stats.dailyStats.map(stat => stat.revenue),
-                    borderColor: '#059669',
-                    backgroundColor: 'rgba(5, 150, 105, 0.08)',
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    pointHoverRadius: 4,
-                    tension: 0.4,
-                    fill: true
+                    borderColor: 'rgb(34, 197, 94)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    tension: 0.1
                   }
                 ]
               }}
               options={{
                 responsive: true,
-                maintainAspectRatio: false,
                 plugins: {
                   legend: {
-                    position: 'top',
-                    labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } }
+                    position: 'top' as const,
+                  },
+                  title: {
+                    display: false,
                   },
                 },
                 scales: {
-                  x: {
-                    grid: { display: false },
-                    ticks: { font: { size: 10 }, maxTicksLimit: 8 }
-                  },
                   y: {
                     beginAtZero: true,
-                    grid: { color: 'rgba(0,0,0,0.04)' },
-                    ticks: { font: { size: 10 } }
                   },
                 },
               }}
             />
           </div>
-        </div>
 
-        {/* Transaction Types Chart */}
-        <div className="bg-card border border-border p-5 rounded-xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-foreground">Transaction Types</h3>
-            <DollarSign size={16} className="text-muted-foreground" />
-          </div>
-          <div className="relative h-60 sm:h-72 min-w-0">
+          {/* Transaction Types Chart */}
+          <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+            <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Transaction Types</h3>
             <Doughnut
               data={{
-                labels: stats.transactionTypes.map(t => t.type.charAt(0).toUpperCase() + t.type.slice(1)),
+                labels: stats.transactionTypes.map(t => t.type),
                 datasets: [
                   {
                     data: stats.transactionTypes.map(t => t.count),
                     backgroundColor: [
-                      '#3b82f6',
-                      '#059669',
-                      '#d97706',
-                      '#dc2626',
-                      '#7c3aed',
-                      '#0891b2'
+                      '#3B82F6',
+                      '#10B981',
+                      '#F59E0B',
+                      '#EF4444',
+                      '#8B5CF6',
+                      '#06B6D4'
                     ],
-                    borderWidth: 0,
-                    hoverOffset: 4
                   },
                 ],
               }}
               options={{
                 responsive: true,
-                maintainAspectRatio: false,
-                cutout: '65%',
                 plugins: {
                   legend: {
-                    position: 'bottom',
-                    labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } }
+                    position: 'bottom' as const,
                   },
                 },
               }}
             />
           </div>
         </div>
-      </div>
 
-      {/* Shop Performance */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-border">
-          <h3 className="text-sm font-semibold text-foreground">Shop Performance</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Shop</th>
-                <th className="text-right py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Orders</th>
-                <th className="text-right py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Revenue</th>
-                <th className="text-right py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Avg Order</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.shopPerformance.map((shop, index) => (
-                <tr key={index} className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors">
-                  <td className="py-3 px-5 text-sm font-medium text-foreground">{shop.shopName}</td>
-                  <td className="text-right py-3 px-5 text-sm tabular-nums text-muted-foreground">{shop.orders}</td>
-                  <td className="text-right py-3 px-5 text-sm tabular-nums font-medium text-foreground">₹{shop.revenue.toFixed(2)}</td>
-                  <td className="text-right py-3 px-5 text-sm tabular-nums text-muted-foreground">₹{shop.avgOrderValue.toFixed(2)}</td>
+        {/* shop Performance */}
+        <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm mb-6 sm:mb-8">
+          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Shop Performance</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-full">
+              <thead>
+                <tr className="border-b border-[var(--border)]">
+                  <th className="text-left py-2 px-2 text-sm">Shop</th>
+                  <th className="text-right py-2 px-2 text-sm">Orders</th>
+                  <th className="text-right py-2 px-2 text-sm">Revenue</th>
+                  <th className="text-right py-2 px-2 text-sm">Avg Order</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {stats.shopPerformance.map((shop, index) => (
+                  <tr key={index} className="border-b border-[var(--border)]">
+                    <td className="py-2 px-2 text-sm truncate max-w-24">{shop.shopName}</td>
+                    <td className="text-right py-2 px-2 text-sm">{shop.orders}</td>
+                    <td className="text-right py-2 px-2 text-sm">₹{shop.revenue.toFixed(2)}</td>
+                    <td className="text-right py-2 px-2 text-sm">₹{shop.avgOrderValue.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      {/* Recent Orders */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-border">
-          <h3 className="text-sm font-semibold text-foreground">Recent Orders</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Order ID</th>
-                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Shop</th>
-                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Customer</th>
-                <th className="text-right py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Amount</th>
-                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.recentOrders.map((order) => (
-                <tr key={order._id} className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors">
-                  <td className="py-3 px-5 text-sm font-mono text-muted-foreground">{order._id.slice(-8)}</td>
-                  <td className="py-3 px-5 text-sm text-foreground">{order.shop?.name || 'Unknown'}</td>
-                  <td className="py-3 px-5 text-sm text-foreground">{order.user?.name || 'Unknown'}</td>
-                  <td className="text-right py-3 px-5 text-sm font-medium tabular-nums text-foreground">₹{order.totalPrice?.toFixed(2) || '0.00'}</td>
-                  <td className="py-3 px-5 text-sm text-muted-foreground">{new Date(order.createdAt).toLocaleDateString()}</td>
+        {/* Recent Orders */}
+        <div className="bg-[var(--card)] p-3 sm:p-4 lg:p-6 rounded-lg shadow-sm">
+          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Recent Orders</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-full">
+              <thead>
+                <tr className="border-b border-[var(--border)]">
+                  <th className="text-left py-2 px-2 text-sm">Order ID</th>
+                  <th className="text-left py-2 px-2 text-sm">Shop</th>
+                  <th className="text-left py-2 px-2 text-sm">Customer</th>
+                  <th className="text-right py-2 px-2 text-sm">Amount</th>
+                  <th className="text-left py-2 px-2 text-sm">Date</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {stats.recentOrders.map((order) => (
+                  <tr key={order._id} className="border-b border-[var(--border)]">
+                    <td className="py-2 px-2 text-sm font-mono">{order._id.slice(-8)}</td>
+                    <td className="py-2 px-2 text-sm truncate max-w-20">{order.shop?.name || 'Unknown'}</td>
+                    <td className="py-2 px-2 text-sm truncate max-w-24">{order.user?.name || 'Unknown'}</td>
+                    <td className="text-right py-2 px-2 text-sm">₹{order.totalPrice?.toFixed(2) || '0.00'}</td>
+                    <td className="py-2 px-2 text-sm">{new Date(order.createdAt).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

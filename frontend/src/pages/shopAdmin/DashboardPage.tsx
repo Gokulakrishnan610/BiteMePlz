@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
@@ -103,14 +100,14 @@ const DashboardPage: React.FC = () => {
           setLoading(false);
           return;
         }
-
+        
         const shopRes = await api.get(`/api/shops/${effectiveShopId}/`);
-
+        
         // Fetch analytics from backend endpoint
         const analyticsRes = await api.get(`/api/shops/${effectiveShopId}/analytics/`);
         setAnalytics(analyticsRes.data);
         setshop(shopRes.data);
-
+        
         // Handle final validity time
         if (shopRes.data.final_validity_time) {
           const d = new Date(shopRes.data.final_validity_time);
@@ -120,14 +117,14 @@ const DashboardPage: React.FC = () => {
         } else {
           setfinal_validity('17:00');
         }
-
+        
         // Handle QR validity minutes
         if (shopRes.data.qr_validity_minutes) {
           setQrValidityMinutes(shopRes.data.qr_validity_minutes.toString());
         } else {
           setQrValidityMinutes('20');
         }
-
+        
         setLoading(false);
       } catch (err) {
         console.error('Error fetching shop data:', err);
@@ -233,21 +230,18 @@ const DashboardPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent"></div>
-          <p className="text-sm text-muted-foreground">Loading dashboard…</p>
-        </div>
+      <div className="flex items-center justify-center h-full">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <AlertCircle className="mx-auto text-destructive mb-3" size={40} />
-          <p className="text-destructive font-medium">{error}</p>
+          <AlertCircle className="mx-auto text-[var(--error)] mb-4" size={48} />
+          <p className="text-[var(--error)]">{error}</p>
         </div>
       </div>
     );
@@ -261,13 +255,9 @@ const DashboardPage: React.FC = () => {
       {
         label: 'Monthly Sales',
         data: analytics?.monthlySales.map(sale => sale.total) || [],
-        borderColor: '#059669',
-        backgroundColor: 'rgba(5, 150, 105, 0.08)',
-        borderWidth: 2,
-        pointRadius: 0,
-        pointHoverRadius: 4,
-        tension: 0.4,
-        fill: true
+        borderColor: 'rgb(75, 192, 192)',
+        tension: 0.1,
+        fill: false
       }
     ]
   };
@@ -278,286 +268,251 @@ const DashboardPage: React.FC = () => {
       {
         label: 'Units Sold',
         data: analytics?.topProducts.map(product => product.totalSold) || [],
-        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-        borderColor: '#3b82f6',
-        borderWidth: 1,
-        borderRadius: 4
+        backgroundColor: 'rgba(75, 192, 192, 0.5)',
+        borderColor: 'rgb(75, 192, 192)',
+        borderWidth: 1
       }
     ]
   };
 
   return (
-    <div className="space-y-6 fade-in">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost"
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center mb-4">
+          <button
             onClick={() => navigate('/')}
-            className="h-8 w-8 shrink-0 p-0"
+            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-200 mr-2"
             title="Go to Home"
           >
-            <ArrowLeft size={16} />
-          </Button>
+            <ArrowLeft size={20} className="text-gray-700 dark:text-gray-300" />
+          </button>
           <div>
-            <h1 className="page-title">Shop Dashboard</h1>
+            <h1 className="text-2xl font-bold">Shop Admin Dashboard</h1>
             {shop && (
-              <p className="page-subtitle">
+              <p className="text-sm text-[var(--secondary-text)] mt-1">
                 {shop.name} • {shop.location}
               </p>
             )}
           </div>
         </div>
-
-        {/* Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+        <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
           {/* Final Validity Time Control */}
-          <Card className="min-w-0 p-3.5 flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--amber shrink-0 w-8 h-8">
-              <Clock size={14} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                Validity Time
-              </label>
+          <div className="card p-4 flex items-center gap-3 min-w-[280px]">
+            <Clock size={20} className="text-[var(--accent-purple)] flex-shrink-0" />
+            <div className="flex-1">
+              <label className="form-label text-xs mb-1 block">Final Validity Time</label>
               <div className="flex items-center gap-2">
-                <Input
+                <input
                   type="time"
                   value={final_validity}
                   onChange={(e) => setfinal_validity(e.target.value)}
-                  className="h-8 text-sm px-2 min-w-[90px]"
+                  className="form-control text-sm py-1 px-2 min-w-[100px]"
                 />
-                <Button variant="default"
+                <button
                   onClick={updatefinal_validity}
                   disabled={updating}
-                  size="sm"
-                  className="h-8 text-xs px-3"
+                  className="btn-primary py-1 px-3 text-sm whitespace-nowrap"
                 >
-                  {updating ? '…' : 'Save'}
-                </Button>
+                  {updating ? 'Saving...' : 'Save'}
+                </button>
               </div>
             </div>
-          </Card>
+          </div>
 
           {/* QR Validity Control */}
-          <Card className="min-w-0 p-3.5 flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--violet shrink-0 w-8 h-8">
-              <QrCode size={14} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                QR Validity (min)
-              </label>
+          <div className="card p-4 flex items-center gap-3 min-w-[250px]">
+            <QrCode size={20} className="text-[var(--accent-purple)] flex-shrink-0" />
+            <div className="flex-1">
+              <label className="form-label text-xs mb-1 block">QR Validity (minutes)</label>
               <div className="flex items-center gap-2">
-                <Input
+                <input
                   type="number"
                   value={qrValidityMinutes}
                   onChange={(e) => setQrValidityMinutes(e.target.value)}
                   min="1"
                   max="60"
-                  className="h-8 text-sm px-2 w-16"
+                  className="form-control text-sm py-1 px-2 w-16"
                 />
-                <Button variant="default"
+                <button
                   onClick={updateQRValidity}
                   disabled={updatingQR}
-                  size="sm"
-                  className="h-8 text-xs px-3"
+                  className="btn-primary py-1 px-3 text-sm whitespace-nowrap"
                 >
-                  {updatingQR ? '…' : 'Save'}
-                </Button>
+                  {updatingQR ? 'Saving...' : 'Save'}
+                </button>
               </div>
             </div>
-          </Card>
+          </div>
 
-          {/* Shop Toggle */}
-          <Button variant="default"
+          {/* shop Toggle */}
+          <button
             onClick={handleToggleshop}
             disabled={closing}
-            className={`flex items-center gap-2 px-5 h-auto py-3 rounded-xl font-medium transition-all duration-200 text-sm ${
-              shop?.is_open
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : 'bg-emerald-600 text-white hover:bg-emerald-700'
+            className={`card p-4 flex items-center gap-3 transition-all duration-200 hover:scale-105 ${
+              shop?.is_open 
+                ? 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700' 
+                : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
             }`}
           >
-            <Power size={16} />
-            <span>
-              {closing ? (shop?.is_open ? 'Closing…' : 'Opening…') : (shop?.is_open ? 'Close Shop' : 'Open Shop')}
+            <Power size={20} />
+            <span className="font-medium">
+              {closing ? (shop?.is_open ? 'Closing...' : 'Opening...') : (shop?.is_open ? 'Close shop' : 'Open shop')}
             </span>
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="stat-card">
-          <div className="flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--blue">
-              <Package size={18} />
-            </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+          <div className="p-6 flex items-center">
+            <Package size={40} className="mr-4" />
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Products</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{analytics?.totalProducts || 0}</p>
+              <p className="text-lg font-semibold">Total Products</p>
+              <p className="text-3xl font-bold">{analytics?.totalProducts || 0}</p>
             </div>
           </div>
         </div>
 
-        <div className="stat-card">
-          <div className="flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--amber">
-              <ShoppingBag size={18} />
-            </div>
+        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+          <div className="p-6 flex items-center">
+            <ShoppingBag size={40} className="mr-4" />
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Total Orders</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{analytics?.orderStats.totalOrders || 0}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className="text-lg font-semibold">Total Orders</p>
+              <p className="text-3xl font-bold">{analytics?.orderStats.totalOrders || 0}</p>
+              <p className="text-sm opacity-80">
                 {analytics?.orderStats.totalPaidOrders || 0} Paid • {analytics?.orderStats.totalVerifiedOrders || 0} Verified
               </p>
             </div>
           </div>
         </div>
 
-        <div className="stat-card">
-          <div className="flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--emerald">
-              <TrendingUp size={18} />
-            </div>
+        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+          <div className="p-6 flex items-center">
+            <TrendingUp size={40} className="mr-4" />
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Revenue</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">₹{analytics?.orderStats.totalRevenue || 0}</p>
+              <p className="text-lg font-semibold">Total Revenue</p>
+              <p className="text-3xl font-bold">₹{analytics?.orderStats.totalRevenue || 0}</p>
             </div>
           </div>
         </div>
 
-        <div className="stat-card">
-          <div className="flex items-center gap-3">
-            <div className="stat-card-icon stat-card-icon--rose">
-              <AlertCircle size={18} />
-            </div>
+        <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white">
+          <div className="p-6 flex items-center">
+            <AlertCircle size={40} className="mr-4" />
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Expired</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{analytics?.orderStats.totalExpiredOrders || 0}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                {analytics?.outOfStock || 0} Out of Stock
+              <p className="text-lg font-semibold">Expired Orders</p>
+              <p className="text-3xl font-bold">{analytics?.orderStats.totalExpiredOrders || 0}</p>
+              <p className="text-sm opacity-80">
+                {analytics?.outOfStock || 0} Products Out of Stock
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="min-w-0 p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Monthly Sales</h2>
-          <div className="h-[280px]">
-            <Line data={salesData} options={{
-              maintainAspectRatio: false,
-              plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } } },
-              scales: {
-                x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 10 } } }
-              }
-            }} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="card p-6">
+          <h2 className="text-xl font-semibold mb-4 text-[var(--primary-text)]">Monthly Sales</h2>
+          <div className="h-[300px]">
+            <Line data={salesData} options={{ maintainAspectRatio: false }} />
           </div>
-        </Card>
+        </div>
 
-        <Card className="min-w-0 p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Top Products</h2>
-          <div className="h-[280px]">
-            <Bar
-              data={topProductsData}
-              options={{
+        <div className="card p-6">
+          <h2 className="text-xl font-semibold mb-4 text-[var(--primary-text)]">Top Products</h2>
+          <div className="h-[300px]">
+            <Bar 
+              data={topProductsData} 
+              options={{ 
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
                 scales: {
-                  x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-                  y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 10 } } }
+                  y: {
+                    beginAtZero: true
+                  }
                 }
-              }}
+              }} 
             />
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* Daily Order Stats */}
-      <Card className="min-w-0 overflow-hidden">
-        <div className="px-5 py-4 border-b border-border">
-          <h3 className="text-sm font-semibold text-foreground">Daily Order Statistics</h3>
+      <div className="card mt-6">
+        <div className="card-header">
+          <h3 className="text-xl font-semibold text-[var(--primary-text)]">Daily Order Statistics</h3>
         </div>
-        <div className="p-5">
-          <div className="h-72">
+        <div className="card-body">
+          <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <RechartsBarChart data={analytics?.dailyStats || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
-                <XAxis
-                  dataKey="_id.date"
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis 
+                  dataKey="_id.date" 
                   tickFormatter={(date: string) => new Date(date).toLocaleDateString('en-IN', { weekday: 'short' })}
-                  tick={{ fontSize: 10 }}
                 />
-                <YAxis tick={{ fontSize: 10 }} />
+                <YAxis />
                 <RechartsTooltip />
-                <RechartsLegend wrapperStyle={{ fontSize: 11 }} />
-                <RechartsBar dataKey="totalOrders" name="Total Orders" fill="#3b82f6" radius={[3, 3, 0, 0]} />
-                <RechartsBar dataKey="paidOrders" name="Paid Orders" fill="#059669" radius={[3, 3, 0, 0]} />
-                <RechartsBar dataKey="verifiedOrders" name="Verified Orders" fill="#7c3aed" radius={[3, 3, 0, 0]} />
-                <RechartsBar dataKey="expiredOrders" name="Expired Orders" fill="#dc2626" radius={[3, 3, 0, 0]} />
+                <RechartsLegend />
+                <RechartsBar dataKey="totalOrders" name="Total Orders" fill="#3B82F6" />
+                <RechartsBar dataKey="paidOrders" name="Paid Orders" fill="#10B981" />
+                <RechartsBar dataKey="verifiedOrders" name="Verified Orders" fill="#8B5CF6" />
+                <RechartsBar dataKey="expiredOrders" name="Expired Orders" fill="#EF4444" />
               </RechartsBarChart>
             </ResponsiveContainer>
           </div>
         </div>
-      </Card>
+      </div>
 
-      {/* Monthly Revenue & Top Selling */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="min-w-0 overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <h3 className="text-sm font-semibold text-foreground">Monthly Revenue</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-xl font-semibold text-[var(--primary-text)]">Monthly Revenue</h3>
           </div>
-          <div className="p-5">
-            <div className="h-72">
+          <div className="card-body">
+            <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsBarChart data={analytics?.monthlySales || []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
-                  <XAxis
-                    dataKey="_id.month"
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis 
+                    dataKey="_id.month" 
                     tickFormatter={(month: number) => new Date(2024, month - 1).toLocaleString('default', { month: 'short' })}
-                    tick={{ fontSize: 10 }}
                   />
-                  <YAxis tick={{ fontSize: 10 }} />
+                  <YAxis />
                   <RechartsTooltip />
-                  <RechartsLegend wrapperStyle={{ fontSize: 11 }} />
-                  <RechartsBar dataKey="total" name="Revenue" fill="#7c3aed" radius={[3, 3, 0, 0]} />
+                  <RechartsLegend />
+                  <RechartsBar dataKey="total" name="Revenue" fill="#8B5CF6" />
                 </RechartsBarChart>
               </ResponsiveContainer>
             </div>
           </div>
-        </Card>
+        </div>
 
-        <Card className="min-w-0 overflow-hidden">
-          <div className="px-5 py-4 border-b border-border">
-            <h3 className="text-sm font-semibold text-foreground">Top Selling Products</h3>
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-xl font-semibold text-[var(--primary-text)]">Top Selling Products</h3>
           </div>
-          <div className="p-5">
-            <div className="overflow-x-auto">
+          <div className="card-body">
+            <div className="enhanced-table overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Product</th>
-                    <th className="text-right py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Units Sold</th>
-                    <th className="text-right py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Revenue</th>
+                  <tr>
+                    <th className="text-left">Product</th>
+                    <th className="text-right">Units Sold</th>
+                    <th className="text-right">Revenue</th>
                   </tr>
                 </thead>
                 <tbody>
                   {analytics?.topProducts.map((product, index) => (
-                    <tr key={index} className="border-b border-border last:border-b-0">
-                      <td className="py-2.5 text-sm font-medium text-foreground">{product.name}</td>
-                      <td className="text-right py-2.5 text-sm tabular-nums text-muted-foreground">{product.totalSold}</td>
-                      <td className="text-right py-2.5 text-sm tabular-nums font-medium text-foreground">₹{product.totalRevenue}</td>
+                    <tr key={index}>
+                      <td className="font-medium text-[var(--primary-text)]">{product.name}</td>
+                      <td className="text-right text-[var(--secondary-text)]">{product.totalSold}</td>
+                      <td className="text-right text-[var(--accent-purple)] font-medium">₹{product.totalRevenue}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

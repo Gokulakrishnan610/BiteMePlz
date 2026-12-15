@@ -1,6 +1,3 @@
-import { Card } from '../../components/ui/card';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
 import React, { useCallback, useEffect, useState } from "react";
 import api from "../../api";
 import { useAuth } from "../../context/AuthContext";
@@ -130,33 +127,33 @@ const OrderVerificationPage: React.FC = () => {
   if (loading) return <Loader />;
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-5">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Order Verification</h1>
+        <h1 className="text-xl sm:text-2xl font-bold">Order Verification</h1>
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Input
+          <input
             type="text"
             placeholder="Search by Order # (e.g., 20250827-0005)"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="flex-1 sm:flex-initial px-3 py-2 border rounded-md text-sm"
           />
-          <Button variant="default"
+          <button
             onClick={fetchOrders}
-            className="px-3 py-2 text-sm rounded-md bg-zinc-600 text-white hover:bg-zinc-700 disabled:opacity-60"
+            className="px-3 py-2 text-sm rounded-md bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60"
             disabled={loading}
           >
             {loading ? 'Refreshing…' : 'Refresh'}
-          </Button>
+          </button>
         </div>
       </div>
       {orders.length === 0 ? (
         <div className="text-center py-8 sm:py-12 px-4">
-          <h2 className="text-base leading-6 font-semibold text-gray-600 mb-2">No Orders to Verify</h2>
-          <p className="text-sm text-gray-500">All paid orders have been verified or rejected.</p>
+          <h2 className="text-lg sm:text-xl font-semibold text-gray-600 mb-2">No Orders to Verify</h2>
+          <p className="text-sm sm:text-base text-gray-500">All paid orders have been verified or rejected.</p>
         </div>
       ) : (
-        <Card className="min-w-0">
+        <div className="card">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -192,20 +189,20 @@ const OrderVerificationPage: React.FC = () => {
                     <td className="p-3 text-sm">{new Date(order.created_at).toLocaleDateString()}</td>
                     <td className="p-3">
                       <div className="flex gap-2 items-center">
-                        <Button variant="default"
+                        <button
                           className="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs"
                           onClick={() => handleAccept(order._id)}
                         >
                           Accept
-                        </Button>
-                        <Button variant="default"
+                        </button>
+                        <button
                           className="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-xs"
                           onClick={() => handleReject(order._id)}
                         >
                           Reject
-                        </Button>
+                        </button>
                         <div className="flex items-center gap-1">
-                          <Input
+                          <input
                             type="number"
                             min={1}
                             placeholder="+min"
@@ -234,7 +231,7 @@ const OrderVerificationPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );

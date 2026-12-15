@@ -1,69 +1,245 @@
-import { useNavigate } from 'react-router-dom';
-import { BarChart3, Store, Users, Receipt, TrendingUp, FileText, Package, ShoppingBag, UserPlus, ArrowLeft } from 'lucide-react';
+// ✂️ Top Imports (No changes)
+import React, { useState } from 'react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAdminShop } from '../context/AdminShopContext';
-import BackOfficeShell from '../components/BackOfficeShell';
-import { Button } from '../components/ui/button';
+import {
+  BarChart3, Store, Users, LogOut, Menu, X,
+  Receipt, TrendingUp, DollarSign,
+  FileText, Package, ShoppingBag, Building, UserPlus
+} from 'lucide-react';
 
-export default function AdminLayout() {
+const AdminLayout: React.FC = () => {
   const { logout, user } = useAuth();
   const { selectedShop, setSelectedShop, shops, loading } = useAdminShop();
+  const location = useLocation();
   const navigate = useNavigate();
-  const base = '/backoffice';
-  const changeShop = (id: string) => {
-    const shop = shops.find(shop => String(shop.id) === id) || null;
-    setSelectedShop(shop);
-    navigate(shop ? `${base}/shop-admin` : base);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/backoffice/login');
   };
-  const shopBase = `${base}/shop-admin`;
-  const groups = selectedShop ? [{ label: selectedShop.name, items: [
-    { label: 'Overview', to: shopBase, icon: BarChart3, exact: true },
-    { label: 'Products', to: `${shopBase}/products`, icon: Package },
-    { label: 'Orders', to: `${shopBase}/orders`, icon: ShoppingBag },
-    { label: 'Order verification', to: `${shopBase}/order-verification`, icon: Receipt },
-    { label: 'Transactions', to: `${shopBase}/transactions`, icon: Receipt },
-    { label: 'Sub-admins', to: `${shopBase}/sub-admins`, icon: UserPlus },
-  ] }] : [
-    { label: 'Manage', items: [
-      { label: 'Overview', to: base, icon: BarChart3, exact: true },
-      { label: 'Shops', to: `${base}/shops`, icon: Store },
-      { label: 'Users', to: `${base}/users`, icon: Users },
-    ] },
-    { label: 'Finance', items: [
-      { label: 'Transactions', to: `${base}/transactions`, icon: Receipt },
-      { label: 'Analytics', to: `${base}/analytics`, icon: TrendingUp },
-      { label: 'Financial reports', to: `${base}/financial-reports`, icon: FileText },
-    ] },
-    { label: 'Activity', items: [
-      { label: 'Shop logs', to: `${base}/shop-logs`, icon: FileText },
-      { label: 'Student logs', to: `${base}/student-logs`, icon: Users },
-      { label: 'Student analytics', to: `${base}/student-analytics`, icon: TrendingUp },
-    ] },
-  ];
-  return <BackOfficeShell title={selectedShop ? 'Shop administration' : 'Administration'} name={user?.name} groups={groups}
-    onLogout={() => { logout(); navigate(`${base}/login`); }}
-    selector={user?.role === 'admin' && (
-      <div className="space-y-1.5">
-        <label htmlFor="workspace-shop" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-          Workspace
-        </label>
-        <select
-          id="workspace-shop"
-          value={selectedShop?.id || ''}
-          onChange={event => changeShop(event.target.value)}
-          disabled={loading}
-          className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+
+  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+  const closeSidebar = () => setIsSidebarOpen(false);
+  const is_active = (path: string) => location.pathname === path;
+  const isPathActive = (path: string) => location.pathname.includes(path);
+
+  const handleShopChange = (shopId: string) => {
+    if (shopId === '') {
+      setSelectedShop(null);
+      navigate('/backoffice');
+    } else {
+      const shop = shops.find(s => s.id === shopId);
+      if (shop) {
+        setSelectedShop(shop);
+        navigate('/backoffice/shop-admin');
+      }
+    }
+  };
+
+  const isShopAdminMode = selectedShop !== null;
+
+  return (
+    <div className="flex h-screen bg-gradient-to-br from-[var(--primary-bg)] via-[var(--secondary-bg)] to-[var(--primary-bg)]">
+      
+      {/* Mobile Sidebar Toggle */}
+      <div className="lg:hidden fixed top-4 left-4 z-30">
+        <button
+          onClick={toggleSidebar}
+          className="p-3 rounded-xl bg-white border border-gray-200 shadow-md hover:bg-gray-50 transition"
         >
-          <option value="">{loading ? 'Loading shops…' : 'All shops'}</option>
-          {shops.map(shop => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
-        </select>
+          {isSidebarOpen ? <X size={24} className="text-gray-900" /> : <Menu size={24} className="text-gray-900" />}
+        </button>
       </div>
-    )}
-    action={selectedShop && (
-      <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={() => changeShop('')}>
-        <ArrowLeft size={14} />
-        All shops
-      </Button>
-    )}
-  />;
-}
+
+      {/* Sidebar Overlay for Mobile */}
+      {isSidebarOpen && (
+        <div className="fixed inset-0 bg-gray-900 z-10 lg:hidden" onClick={closeSidebar}></div>
+      )}
+
+      {/* Sidebar */}
+      <aside className={`w-72 sm:w-80 bg-white fixed inset-y-0 left-0 z-20 transform transition-transform duration-300 ease-in-out lg:translate-x-0 shadow-xl ${
+        isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}>
+
+        {/* Logo */}
+        <div className="p-6 border-b border-gray-200">
+          <div className="flex items-center space-x-3">
+            <img
+              src="https://students.rajalakshmi.org/images/rec_logo.png"
+              alt="REC KIOSK Logo"
+              className="h-10 w-auto"
+            />
+          </div>
+        </div>
+
+        {/* Shop Selector for Admin */}
+        {user?.role === 'admin' && (
+          <div className="p-4 border-b border-gray-200">
+            <label className="block text-sm font-medium text-gray-600 mb-2">
+              Access Shop Admin
+            </label>
+            <select
+              value={selectedShop?.id || ''}
+              onChange={(e) => handleShopChange(e.target.value)}
+              className="w-full p-2 text-sm border border-gray-200 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              disabled={loading}
+            >
+              <option value="">Select a shop...</option>
+              {shops.map((shop) => (
+                <option key={shop.id} value={shop.id}>
+                  {shop.name}
+                </option>
+              ))}
+            </select>
+            {selectedShop && (
+              <div className="mt-2 p-2 bg-purple-50 rounded-lg border border-purple-200">
+                <p className="text-xs text-purple-700 font-medium">
+                  Accessing: {selectedShop.name}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Navigation */}
+        <nav className="mt-6 px-3 pb-28 space-y-8 overflow-y-auto">
+          
+          {!isShopAdminMode ? (
+            // Admin Navigation
+            <>
+              {/* Section: Main */}
+              <div>
+                <h3 className="text-xs text-gray-500 uppercase font-semibold px-3 mb-2 tracking-wide">
+                  Main
+                </h3>
+                <div className="space-y-2">
+                  <SidebarLink to="/backoffice" icon={BarChart3} active={is_active('/backoffice')} closeSidebar={closeSidebar} label="Dashboard" />
+                  <SidebarLink to="/backoffice/shops" icon={Store} active={isPathActive('/backoffice/shops')} closeSidebar={closeSidebar} label="shops" />
+                  <SidebarLink to="/backoffice/users" icon={Users} active={is_active('/backoffice/users')} closeSidebar={closeSidebar} label="Users" />
+                </div>
+              </div>
+
+              {/* Section: Financial Management */}
+              <div>
+                <h3 className="text-xs text-gray-500 uppercase font-semibold px-3 mb-2 tracking-wide">
+                  Financial
+                </h3>
+                <div className="space-y-2">
+                  <SidebarLink to="/backoffice/transactions" icon={Receipt} active={is_active('/backoffice/transactions')} closeSidebar={closeSidebar} label="Transactions" />
+                  {/* Removed Verify Orders from admin. Use shop mode Order Verification. */}
+                  <SidebarLink to="/backoffice/analytics" icon={TrendingUp} active={is_active('/backoffice/analytics')} closeSidebar={closeSidebar} label="Analytics" />
+                  <SidebarLink to="/backoffice/financial-reports" icon={DollarSign} active={is_active('/backoffice/financial-reports')} closeSidebar={closeSidebar} label="Reports" />
+                </div>
+              </div>
+
+              {/* Section: System */}
+              <div>
+                <h3 className="text-xs text-gray-500 uppercase font-semibold px-3 mb-2 tracking-wide">
+                  System
+                </h3>
+                <div className="space-y-2">
+                  <SidebarLink to="/backoffice/shop-logs" icon={FileText} active={isPathActive('/backoffice/shop-logs')} closeSidebar={closeSidebar} label="shop Logs" />
+                  <SidebarLink to="/backoffice/student-logs" icon={Users} active={isPathActive('/backoffice/student-logs')} closeSidebar={closeSidebar} label="Student Logs" />
+                </div>
+              </div>
+            </>
+          ) : (
+            // Shop Admin Navigation
+            <>
+              {/* Section: Shop Admin */}
+              <div>
+                <h3 className="text-xs text-gray-500 uppercase font-semibold px-3 mb-2 tracking-wide">
+                  {selectedShop?.name} - Admin
+                </h3>
+                <div className="space-y-2">
+                  <SidebarLink to="/backoffice/shop-admin" icon={BarChart3} active={is_active('/backoffice/shop-admin')} closeSidebar={closeSidebar} label="Dashboard" />
+                  <SidebarLink to="/backoffice/shop-admin/products" icon={Package} active={isPathActive('/backoffice/shop-admin/products')} closeSidebar={closeSidebar} label="Products" />
+                  <SidebarLink to="/backoffice/shop-admin/orders" icon={ShoppingBag} active={isPathActive('/backoffice/shop-admin/orders')} closeSidebar={closeSidebar} label="Orders" />
+                  <SidebarLink to="/backoffice/shop-admin/order-verification" icon={Receipt} active={isPathActive('/backoffice/shop-admin/order-verification')} closeSidebar={closeSidebar} label="Order Verification" />
+                  <SidebarLink to="/backoffice/shop-admin/transactions" icon={Receipt} active={isPathActive('/backoffice/shop-admin/transactions')} closeSidebar={closeSidebar} label="Transactions" />
+                  {/* Scan QR removed */}
+                  <SidebarLink to="/backoffice/shop-admin/sub-admins" icon={UserPlus} active={isPathActive('/backoffice/shop-admin/sub-admins')} closeSidebar={closeSidebar} label="Sub-Admins" />
+                </div>
+              </div>
+            </>
+          )}
+        </nav>
+
+        {/* Logout */}
+        <div className="absolute bottom-0 w-full p-4 border-t border-gray-200 bg-white">
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center p-3 text-sm font-medium rounded-xl text-red-600 hover:bg-red-50 hover:border-red-200 transition"
+          >
+            <LogOut size={20} className="mr-3" />
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col lg:ml-72 xl:ml-80">
+        <header className="z-10 shadow bg-white px-4 sm:px-6 py-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 truncate">
+                {isShopAdminMode ? `${selectedShop?.name} - Shop Admin` : 'Admin Dashboard'}
+              </h2>
+              <p className="text-sm text-gray-600 truncate">
+                {isShopAdminMode ? 'Managing shop operations' : 'Manage your campus kiosk system'}
+              </p>
+            </div>
+            {isShopAdminMode && (
+              <button
+                onClick={() => handleShopChange('')}
+                className="w-full sm:w-auto flex items-center justify-center px-3 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              >
+                <Building size={16} className="mr-2" />
+                <span className="hidden sm:inline">Exit Shop Mode</span>
+                <span className="sm:hidden">Exit</span>
+              </button>
+            )}
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 xl:p-8">
+          <div className="fade-in max-w-full">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+// Reusable Sidebar Link Component
+const SidebarLink = ({
+  to,
+  icon: Icon,
+  label,
+  active,
+  closeSidebar
+}: {
+  to: string;
+  icon: React.ElementType;
+  label: string;
+  active: boolean;
+  closeSidebar: () => void;
+}) => (
+  <Link
+    to={to}
+    onClick={closeSidebar}
+    className={`flex items-center px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+      active
+        ? 'bg-purple-600 text-white shadow-md'
+        : 'text-gray-700 hover:bg-gray-100'
+    }`}
+  >
+    <Icon size={20} className="mr-3" />
+    {label}
+  </Link>
+);
+
+export default AdminLayout;

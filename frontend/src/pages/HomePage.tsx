@@ -329,7 +329,7 @@ const HomePage: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading shops...</p>
         </div>
       </div>
@@ -339,12 +339,12 @@ const HomePage: React.FC = () => {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="text-center bg-white p-8 rounded-lg shadow-sm max-w-md">
+        <div className="text-center bg-white p-8 rounded-lg shadow-md max-w-md">
           <p className="text-red-600 mb-4 text-lg">{error}</p>
-          <Button onClick={() => window.location.reload()} className="bg-zinc-600 hover:bg-zinc-700">
+          <Button onClick={() => window.location.reload()} className="bg-purple-600 hover:bg-purple-700">
             Retry
           </Button>
-        </Card>
+        </div>
       </div>
     )
   }
@@ -358,12 +358,11 @@ const HomePage: React.FC = () => {
       <div className="hidden md:block">
         {/* Header with fade-in animation */}
         <div
-          className={`pt-20 md:pt-24 bg-white border-b border-gray-200 transition-opacity duration-500 ${
+          className={`pt-32 md:pt-40 bg-white border-b border-gray-200 transition-opacity duration-500 ${
             componentsLoaded >= 1 ? "opacity-100" : "opacity-0"
           }`}
         >
           <div className="max-w-7xl mx-auto px-4 py-4">
-            <div className="mb-5"><p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">Your campus, on hand</p><h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">What do you need today?</h1><p className="mt-2 text-sm text-muted-foreground">Browse campus shops and order for pickup.</p></div>
             {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
@@ -372,7 +371,7 @@ const HomePage: React.FC = () => {
                 placeholder="Search shops and items"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-4 py-3 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-transparent bg-white text-gray-900 placeholder-gray-500"
+                className="pl-10 pr-4 py-3 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white text-gray-900 placeholder-gray-500"
               />
             </div>
           </div>
@@ -415,7 +414,7 @@ const HomePage: React.FC = () => {
         >
           {isFiltering ? (
             <div className="text-center py-16">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600 mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600 mx-auto mb-4"></div>
               <p className="text-gray-600">Finding shops with {getCategoryLabel(selectedCategory)}...</p>
             </div>
           ) : displayedShops.length === 0 ? (
@@ -461,7 +460,7 @@ const HomePage: React.FC = () => {
                       } ${componentsLoaded >= 4 ? "opacity-100" : "opacity-0"}`}
                       style={{ transitionDelay: `${cardDelay}ms` }}
                     >
-                      <Card className="overflow-hidden border border-gray-200 hover:shadow-sm transition-shadow duration-200 bg-white font-sans h-full flex flex-col">
+                      <Card className="overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-200 bg-white font-sans h-full flex flex-col">
                         <div className="relative aspect-[4/3] overflow-hidden flex-shrink-0">
                           <img
                             src={
@@ -470,12 +469,12 @@ const HomePage: React.FC = () => {
                                 : "https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg"
                             }
                             alt={shop.name}
-                            className="w-full h-full object-cover  transition-transform duration-200"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                           />
                         </div>
-                        <CardContent className="p-3 flex-1 flex flex-col min-h-[140px]">
+                        <CardContent className="p-3 flex-1 flex flex-col h-[140px]">
                           <div className="flex items-start justify-between mb-1">
-                            <h3 className="font-semibold text-gray-900 text-sm leading-tight group-hover:text-zinc-600 transition-colors line-clamp-2 min-h-[2.5rem]">
+                            <h3 className="font-semibold text-gray-900 text-sm leading-tight group-hover:text-purple-600 transition-colors line-clamp-2 min-h-[2.5rem] max-h-[2.5rem]">
                               {shop.name}
                             </h3>
                             <Badge
@@ -489,7 +488,7 @@ const HomePage: React.FC = () => {
                               {isOpen ? "Open" : "Closed"}
                             </Badge>
                           </div>
-                          <p className="text-xs text-gray-600 mb-2 line-clamp-2 min-h-[2rem] overflow-hidden">
+                          <p className="text-xs text-gray-600 mb-2 line-clamp-2 min-h-[2rem] max-h-[2rem] overflow-hidden">
                             {shop.description.length > 80 ? `${shop.description.substring(0, 80)}...` : shop.description}
                           </p>
                           <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
@@ -538,7 +537,7 @@ const HomePage: React.FC = () => {
                 placeholder="Search shops and items"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-4 py-3 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-transparent bg-white text-gray-900 placeholder-gray-500"
+                className="pl-10 pr-4 py-3 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white text-gray-900 placeholder-gray-500"
               />
             </div>
           </div>
@@ -571,7 +570,7 @@ const HomePage: React.FC = () => {
           <div className="px-4 py-4">
             {isFiltering ? (
               <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600 mx-auto mb-4"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600 mx-auto mb-4"></div>
                 <p className="text-gray-600">Finding shops with {getCategoryLabel(selectedCategory)}...</p>
               </div>
             ) : displayedShops.length === 0 ? (
@@ -611,7 +610,7 @@ const HomePage: React.FC = () => {
                           onClick={() => isOpen && handleShopClick(shop.id)}
                           className={`${isOpen ? "" : "pointer-events-none opacity-60"} h-full block`}
                         >
-                          <Card className="overflow-hidden hover:shadow-sm transition-all duration-200 border-0 shadow-sm h-full">
+                          <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 border-0 shadow-md h-full">
                             <div className="flex h-full">
                               <div className="relative w-32 flex-shrink-0 h-full">
                                 <img
@@ -690,7 +689,7 @@ const HomePage: React.FC = () => {
                             isOpen ? "" : "pointer-events-none opacity-60"
                           }`}
                         >
-                          <Card className="overflow-hidden border border-gray-200 hover:shadow-sm transition-shadow duration-200 bg-white h-full flex flex-col">
+                          <Card className="overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-200 bg-white h-full flex flex-col">
                             <div className="relative aspect-square overflow-hidden flex-shrink-0">
                               <img
                                 src={
@@ -699,17 +698,17 @@ const HomePage: React.FC = () => {
                                     : "https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg"
                                 }
                                 alt={shop.name}
-                                className="w-full h-full object-cover  transition-transform duration-200"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                               />
                               <div className="absolute top-2 right-2">
-                                <div className="bg-white rounded-full p-1.5 shadow-sm">
+                                <div className="bg-white rounded-full p-1.5 shadow-md">
                                   <Heart className="h-3 w-3 text-gray-400" />
                                 </div>
                               </div>
                             </div>
                             <CardContent className="p-3 flex-1 flex flex-col h-[120px]">
                               <div className="flex items-start justify-between mb-1">
-                                <h3 className="font-semibold text-gray-900 text-sm leading-tight group-hover:text-zinc-600 transition-colors line-clamp-1 min-h-[1.25rem] max-h-[1.25rem]">
+                                <h3 className="font-semibold text-gray-900 text-sm leading-tight group-hover:text-purple-600 transition-colors line-clamp-1 min-h-[1.25rem] max-h-[1.25rem]">
                                   {shop.name}
                                 </h3>
                                 <Badge
@@ -723,7 +722,7 @@ const HomePage: React.FC = () => {
                                   {isOpen ? "Open" : "Closed"}
                                 </Badge>
                               </div>
-                              <p className="text-xs text-gray-600 mb-2 line-clamp-2 min-h-[2rem] overflow-hidden">
+                              <p className="text-xs text-gray-600 mb-2 line-clamp-2 min-h-[2rem] max-h-[2rem] overflow-hidden">
                                 {shop.description.length > 60 ? `${shop.description.substring(0, 60)}...` : shop.description}
                               </p>
                               <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
