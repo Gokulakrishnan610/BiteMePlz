@@ -69,6 +69,12 @@ class EventStreamView(View):
   """
 
   def get(self, request):
+    from django.conf import settings
+    from django.http import HttpResponse
+    if not settings.DEBUG:
+      # In production nginx sends this path to rec_kiosk/sse_app.py (async). Never hold
+      # a gunicorn thread open for a stream here.
+      return HttpResponse('live updates are served by the SSE server', status=503)
     shop_ids_param = request.GET.get('shop_ids', '')
     shop_ids = [shop_id.strip() for shop_id in shop_ids_param.split(',') if shop_id.strip()]
 

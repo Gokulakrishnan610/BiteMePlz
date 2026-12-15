@@ -144,3 +144,18 @@ def _subscribe_memory(channels: list[str]) -> Iterator[Dict[str, Any]]:
                 subscribers = _memory_subscribers.get(channel)
                 if subscribers:
                     subscribers.discard(event_queue)
+
+
+def publish_order_update(order, action: str = 'updated') -> None:
+    """Tell the shop's open dashboards (and the student) that an order changed."""
+    payload = {
+        'order_id': order.order_id,
+        'id': str(order.id),
+        'status': order.status,
+        'is_paid': order.is_paid,
+        'is_verified': order.is_verified,
+        'action': action,
+        'shop_id': str(order.shop_id),
+    }
+    publish_event(shop_channel(str(order.shop_id)), 'order_update', payload)
+    publish_event(user_channel(str(order.user_id)), 'order_update', payload)

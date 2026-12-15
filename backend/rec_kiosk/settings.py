@@ -1,27 +1,32 @@
+"""
+BiteMePlz (REC-KIOSK) settings.
+
+Everything that differs between a laptop and the server comes from the
+environment / backend/.env (see .env.example). With DEBUG off, a missing
+SECRET_KEY or JWT_SECRET stops the app instead of silently using a
+well-known default.
+"""
 import os
+from datetime import timedelta
 from pathlib import Path
-from decouple import config
+
 import dj_database_url
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECURITY
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-your-secret-key-here')
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-# Render dynamically assigns host
-ALLOWED_HOSTS = [
-    "kisokrec.onrender.com", "kioskrec.onrender.com", "kisok-e3w0.onrender.com",
-    "rec-kiosk-1.onrender.com", "rec-kiosk.onrender.com",
-    "rec-kiosk-api-31875.azurewebsites.net",
-    "rec-kiosk-web-15852.azurewebsites.net",
-    "foodapp.gokulakrishnank.in",
-    "foodappbackend.gokulakrishnank.in",
-    "localhost", "127.0.0.1",
-]
+SECRET_KEY = config('SECRET_KEY', default='')
+JWT_SECRET = config('JWT_SECRET', default='')
+if not DEBUG and (len(SECRET_KEY) < 32 or len(JWT_SECRET) < 32):
+    raise RuntimeError('SECRET_KEY and JWT_SECRET (32+ chars each) must be set when DEBUG is off')
+if DEBUG:
+    SECRET_KEY = SECRET_KEY or 'dev-only-not-secret-' + 'x' * 32
+    JWT_SECRET = JWT_SECRET or 'dev-only-jwt-not-secret-' + 'x' * 32
 
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 
-# Apps
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -40,9 +45,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'api.middleware.DatabaseConnectionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
-    'api.middleware.CustomCORSMiddleware',  # Enable custom CORS middleware
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # For serving static files
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -69,65 +73,27 @@ TEMPLATES = [
     },
 ]
 
-# Use ASGI if channels installed
-try:
-    import channels
-    INSTALLED_APPS += ['channels']
-    ASGI_APPLICATION = 'rec_kiosk.asgi.application'
-    
-    # Channel Layers Configuration
-    if DEBUG:
-        # Development: in-memory channel layer
-        CHANNEL_LAYERS = {
-            'default': {
-                'BACKEND': 'channels.layers.InMemoryChannelLayer',
-            },
-        }
-        print("DEBUG: Using in-memory channel layer for development")
-    else:
-        # Production: Redis channel layer (for Render)
-        try:
-            import redis
-            CHANNEL_LAYERS = {
-                'default': {
-                    'BACKEND': 'channels_redis.core.RedisChannelLayer',
-                    'CONFIG': {
-                    'hosts': [config('REDIS_URL', default='rediss://default:ARv5AAImcDFkNGUyYzI4OTMxMjc0YjhkOTk0ZGU3N2ZkMjI1Y2Y2YXAxNzE2MQ@immortal-mutt-7161.upstash.io:6379')],                    },
-                },
-            }
-            print("DEBUG: Using Redis channel layer for production")
-        except Exception as redis_error:
-            print(f"DEBUG: Redis not available, falling back to in-memory: {redis_error}")
-            CHANNEL_LAYERS = {
-                'default': {
-                    'BACKEND': 'channels.layers.InMemoryChannelLayer',
-                },
-            }
-        
-except Exception as channels_error:
-    print(f"DEBUG: Channels not available: {channels_error}")
-    WSGI_APPLICATION = 'rec_kiosk.wsgi.application'
+# The API runs under gunicorn (WSGI, threads). Live updates (SSE) run in a
+# separate small async server: rec_kiosk/sse_app.py.
+WSGI_APPLICATION = 'rec_kiosk.wsgi.application'
 
-# Database: Use DATABASE_URL if set, otherwise individual DB_* vars, otherwise SQLite
-import os
-DATABASE_URL = os.environ.get('DATABASE_URL')
+# ---------------------------------------------------------------- database
+DATABASE_URL = config('DATABASE_URL', default='')
 if DATABASE_URL:
-    ssl_require = os.environ.get('DB_SSL', 'true').lower() in ('1', 'true', 'yes')
-    DATABASES = {'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, ssl_require=ssl_require)}
-elif os.environ.get('DB_HOST'):
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'reckioskdb'),
-            'USER': os.environ.get('DB_USER', 'pgadmin'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-            'HOST': os.environ.get('DB_HOST', ''),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'CONN_MAX_AGE': 0,
-            'CONN_HEALTH_CHECKS': True,
-            'OPTIONS': {'sslmode': os.environ.get('DB_SSLMODE', 'require')},
-        }
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            # Re-use connections for a minute (one per gunicorn thread); health-checked.
+            conn_max_age=config('DB_CONN_MAX_AGE', default=60, cast=int),
+            conn_health_checks=True,
+            ssl_require=config('DB_SSL', default=False, cast=bool),
+        )
     }
+    DATABASES['default'].setdefault('OPTIONS', {})
+    DATABASES['default']['OPTIONS'].update({
+        'connect_timeout': 5,
+        'application_name': config('DB_APP_NAME', default='bitemeplz'),
+    })
 else:
     DATABASES = {
         'default': {
@@ -136,7 +102,6 @@ else:
         }
     }
 
-# Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -148,57 +113,88 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
-
 APPEND_SLASH = True
-
-# Static files
-STATIC_URL = '/static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-
-# Media files
-MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# Azure Blob Storage for media files
-AZURE_STORAGE_CONNECTION_STRING = os.environ.get('AZURE_STORAGE_CONNECTION_STRING', '')
-AZURE_STORAGE_CONTAINER = os.environ.get('AZURE_STORAGE_CONTAINER', 'media')
-
-if AZURE_STORAGE_CONNECTION_STRING:
-    DEFAULT_FILE_STORAGE = 'storages.backends.azure_storage.AzureStorage'
-    AZURE_CONNECTION_STRING = AZURE_STORAGE_CONNECTION_STRING
-    AZURE_CONTAINER = AZURE_STORAGE_CONTAINER
-    AZURE_OVERWRITE_FILES = False
-    MEDIA_URL = f'https://{os.environ.get("AZURE_STORAGE_ACCOUNT_NAME", "")}.blob.core.windows.net/{AZURE_STORAGE_CONTAINER}/'
-else:
-    # Local/fallback: create media directories
-    if not DEBUG:
-        os.makedirs(os.path.join(MEDIA_ROOT, 'uploads'), exist_ok=True)
-        os.makedirs(os.path.join(MEDIA_ROOT, 'shops'), exist_ok=True)
-        os.makedirs(os.path.join(MEDIA_ROOT, 'products'), exist_ok=True)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'api.User'
 
-# CSRF
-# Include all deployment and development origins that are allowed to make POST requests
-CSRF_TRUSTED_ORIGINS = [
-    "https://rec-kiosk.onrender.com",
-    "https://rec-kiosk-1.onrender.com",
-    "https://kisokrec.onrender.com",
-    "https://kioskrec25.netlify.app",
-    "https://kisok.ghasa.xyz",
-    "https://rec-kiosk-web-15852.azurewebsites.net",
-    "https://rec-kiosk-api-31875.azurewebsites.net",
-    "https://foodapp.gokulakrishnank.in",
-    "https://foodappbackend.gokulakrishnank.in",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
-]
+# ---------------------------------------------------------------- redis / cache
+REDIS_URL = config('REDIS_URL', default='redis://127.0.0.1:6379/0')
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default=REDIS_URL)
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default=REDIS_URL)
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'UTC'
+CELERY_RESULT_EXPIRES = 3600
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_SOFT_TIME_LIMIT = 120
+CELERY_TASK_TIME_LIMIT = 180
 
-# REST Framework
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': config('CACHE_URL', default=REDIS_URL),
+        'KEY_PREFIX': 'bite',
+        'TIMEOUT': 300,
+    }
+} if not DEBUG or config('USE_REDIS_CACHE', default=False, cast=bool) else {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}
+}
+
+# Kept only so old code paths that import channels keep working; the app no
+# longer serves WebSockets (live updates use SSE + Redis pub/sub).
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {'hosts': [REDIS_URL]},
+    }
+}
+
+# ---------------------------------------------------------------- static & media
+STATIC_URL = '/static/'
+STATIC_ROOT = config('STATIC_ROOT', default=os.path.join(BASE_DIR, 'staticfiles'))
+MEDIA_URL = '/media/'
+MEDIA_ROOT = config('MEDIA_ROOT', default=os.path.join(BASE_DIR, 'media'))
+
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
+
+AZURE_STORAGE_CONNECTION_STRING = config('AZURE_STORAGE_CONNECTION_STRING', default='')
+AZURE_STORAGE_CONTAINER = config('AZURE_STORAGE_CONTAINER', default='media')
+if AZURE_STORAGE_CONNECTION_STRING:
+    STORAGES['default'] = {'BACKEND': 'storages.backends.azure_storage.AzureStorage'}
+    AZURE_CONNECTION_STRING = AZURE_STORAGE_CONNECTION_STRING
+    AZURE_CONTAINER = AZURE_STORAGE_CONTAINER
+    AZURE_OVERWRITE_FILES = False
+    MEDIA_URL = f'https://{config("AZURE_STORAGE_ACCOUNT_NAME", default="")}.blob.core.windows.net/{AZURE_STORAGE_CONTAINER}/'
+else:
+    for sub in ('uploads', 'shops', 'products'):
+        try:
+            os.makedirs(os.path.join(MEDIA_ROOT, sub), exist_ok=True)
+        except OSError:
+            pass
+
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+# ---------------------------------------------------------------- CORS / CSRF
+CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:5173,http://127.0.0.1:5173', cast=Csv())
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_METHODS = ['DELETE', 'GET', 'OPTIONS', 'PATCH', 'POST', 'PUT']
+CORS_ALLOW_HEADERS = [
+    'accept', 'accept-encoding', 'authorization', 'content-type', 'dnt', 'origin',
+    'user-agent', 'x-csrftoken', 'x-requested-with', 'x-parent-session-id',
+    'cache-control', 'pragma',
+]
+CORS_PREFLIGHT_MAX_AGE = 86400
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default=','.join(CORS_ALLOWED_ORIGINS), cast=Csv())
+
+# ---------------------------------------------------------------- REST / JWT
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -216,73 +212,32 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle',
     ],
+    # Whole campus can share one public IP, so per-IP (anon) limits stay high;
+    # per-user and per-account limits do the real protection.
     'DEFAULT_THROTTLE_RATES': {
-        'anon': '120/minute',
-        'user': '300/minute',
+        'anon': config('THROTTLE_ANON', default='3000/minute'),
+        'user': config('THROTTLE_USER', default='300/minute'),
+        'auth_ip': config('THROTTLE_AUTH_IP', default='1500/minute'),
+        'account': config('THROTTLE_ACCOUNT', default='10/minute'),
     },
+    'NUM_PROXIES': 1,
     'UNAUTHENTICATED_USER': None,
 }
 
-# CORS Configuration - Completely open for debugging
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
-CORS_ALLOW_HEADERS = [
-    "accept", "accept-encoding", "authorization", "content-type", "dnt", "origin",
-    "user-agent", "x-csrftoken", "x-requested-with", "x-parent-session-id", 
-    "X-Parent-Session-ID", "cache-control", "pragma", "*"
-]
-
-# Specific allowed origins including Netlify
-CORS_ALLOWED_ORIGINS = [
-    "https://foodapp.gokulakrishnank.in",
-    "https://foodappbackend.gokulakrishnank.in",
-    "https://kioskrec25.netlify.app",
-    "https://super-conkies-906020.netlify.app",
-    "https://kisok.ghasa.xyz",
-    "https://rec-kiosk-web-15852.azurewebsites.net",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:3000",
-]
-
-# Force CORS to be completely open
-CORS_ORIGIN_WHITELIST = []
-CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_ALL_ORIGINS = True
-
-# Debug CORS issues
-if DEBUG:
-    CORS_ORIGIN_ALLOW_ALL = True
-    CORS_ALLOW_ALL_ORIGINS = True
-    print("DEBUG: CORS_ORIGIN_ALLOW_ALL set to True for debugging")
-    print("DEBUG: CORS_ALLOW_ALL_ORIGINS set to True for debugging")
-
-# Force CORS headers in all cases
-CORS_URLS_REGEX = r'^.*$'
-CORS_PREFLIGHT_MAX_AGE = 86400
-
-# JWT
-from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': True,
     'ALGORITHM': 'HS256',
-    'SIGNING_KEY': config('JWT_SECRET', default='your-jwt-secret'),
+    'SIGNING_KEY': JWT_SECRET,
     'AUTH_HEADER_TYPES': ('Bearer',),
     'USER_ID_FIELD': 'id',
     'USER_ID_CLAIM': 'user_id',
     'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
 }
 
-# File upload
-FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
-# Email Configuration - Read from .env
+# ---------------------------------------------------------------- email
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = config('EMAIL_HOST', default='smtp-relay.brevo.com')
 EMAIL_PORT = config('EMAIL_PORT', cast=int, default=587)
@@ -290,44 +245,48 @@ EMAIL_USE_TLS = config('EMAIL_USE_TLS', cast=bool, default=True)
 EMAIL_USE_SSL = config('EMAIL_USE_SSL', cast=bool, default=False)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='asivasabariganesan@gmail.com')
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='no-reply@localhost')
 SERVER_EMAIL = config('SERVER_EMAIL', default=DEFAULT_FROM_EMAIL)
-
-# Brevo API Key (for HTTP API - works on Render free tier)
 BREVO_API_KEY = config('BREVO_API_KEY', default=None)
 
-
-
-# Razorpay
+# ---------------------------------------------------------------- payments
 RAZORPAY_KEY_ID = config('RAZORPAY_KEY_ID', default='')
 RAZORPAY_KEY_SECRET = config('RAZORPAY_KEY_SECRET', default='')
 
-# PayU Payment Gateway — server callbacks (surl/furl/webhook) use PAYU_BACKEND_URL.
+# PayU — server callbacks (surl/furl/webhook) use PAYU_BACKEND_URL.
 PAYU_MERCHANT_KEY = config('PAYU_MERCHANT_KEY', default='')
 PAYU_MERCHANT_SALT = config('PAYU_MERCHANT_SALT', default='')
 PAYU_VERIFICATION_SALT = config('PAYU_VERIFICATION_SALT', default='')
 PAYU_ENV = config('PAYU_ENV', default='PROD')
 PAYU_BASE_URL = config('PAYU_BASE_URL', default='https://secure.payu.in/_payment')
-PAYU_BACKEND_URL = config('PAYU_BACKEND_URL', default='https://foodappbackend.gokulakrishnank.in')
+PAYU_BACKEND_URL = config('PAYU_BACKEND_URL', default='http://localhost:8000')
 _payu_backend_base = PAYU_BACKEND_URL.rstrip('/')
 PAYU_SUCCESS_URL = config('PAYU_SUCCESS_URL', default=f'{_payu_backend_base}/api/orders/payu/success/')
 PAYU_FAILURE_URL = config('PAYU_FAILURE_URL', default=f'{_payu_backend_base}/api/orders/payu/failure/')
 PAYU_WEBHOOK_URL = config('PAYU_WEBHOOK_URL', default=f'{_payu_backend_base}/api/orders/payu/webhook/')
-FRONTEND_URL = config('FRONTEND_URL', default='https://foodapp.gokulakrishnank.in')
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173')
 
-# Celery
-CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
-CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/0')
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'UTC'
-
-# Security Hardening
-SECURE_BROWSER_XSS_FILTER = True
+# ---------------------------------------------------------------- security
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
+# nginx terminates HTTPS and sets X-Forwarded-Proto
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = False
+
+# ---------------------------------------------------------------- logging
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
+    'root': {'handlers': ['console'], 'level': config('LOG_LEVEL', default='INFO')},
+    'loggers': {
+        'django.request': {'level': 'WARNING'},
+        'django.db.backends': {'level': 'WARNING'},
+    },
+}

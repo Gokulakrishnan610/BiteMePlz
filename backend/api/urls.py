@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from .throttles import AccountRateThrottle, AuthIPRateThrottle
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
@@ -13,7 +14,7 @@ from rest_framework_simplejwt.views import (
 from .views import (
     UserViewSet, ShopViewSet, ProductViewSet, OrderViewSet,
     TransactionViewSet, ShopLogViewSet, StudentAnalyticsViewSet, StudentLogViewSet, FileUploadViewSet,
-    test_websocket, test_wallet_update
+    test_websocket, test_wallet_update, IsPlatformAdmin
 )
 from .sse_views import EventStreamView
 
@@ -30,6 +31,7 @@ router.register(r'upload', FileUploadViewSet, basename='upload')
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
     
     def post(self, request):
         try:
@@ -154,6 +156,7 @@ class RegisterView(APIView):
 
 class VerifyOTPView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
     
     def post(self, request):
         try:
@@ -211,6 +214,7 @@ class VerifyOTPView(APIView):
 
 class ResendOTPView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
     
     def post(self, request):
         try:
@@ -270,6 +274,7 @@ class ResendOTPView(APIView):
 
 class ResendOTPByEmailView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
     
     def post(self, request):
         try:
@@ -327,6 +332,7 @@ class ResendOTPByEmailView(APIView):
 # Forgot Password Flow
 class ForgotPasswordRequestView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
 
     def post(self, request):
         try:
@@ -378,6 +384,7 @@ class ForgotPasswordRequestView(APIView):
 
 class VerifyResetOTPView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
 
     def post(self, request):
         try:
@@ -415,6 +422,7 @@ class VerifyResetOTPView(APIView):
 
 class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
 
     def post(self, request):
         try:
@@ -447,6 +455,7 @@ class ResetPasswordView(APIView):
 
 class ResendResetOTPView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
 
     def post(self, request):
         try:
@@ -495,7 +504,7 @@ class ResendResetOTPView(APIView):
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class TestEmailView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated, IsPlatformAdmin]
     
     def post(self, request):
         """Test endpoint to manually trigger an email"""
@@ -534,6 +543,7 @@ class TestEmailView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthIPRateThrottle, AccountRateThrottle]
     
     def post(self, request):
         try:

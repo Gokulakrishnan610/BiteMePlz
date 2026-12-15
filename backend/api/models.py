@@ -58,6 +58,18 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.name} ({self.email})"
+
+    def save(self, *args, **kwargs):
+        # A full save() of an existing user must never write `balance`: the copy in
+        # memory can be stale while an order or refund changes it in the database.
+        # Wallet changes go through api.inventory.credit_wallet / debit_wallet.
+        if (self.pk and not self._state.adding and kwargs.get('update_fields') is None
+                and not kwargs.get('force_insert')):
+            kwargs['update_fields'] = [
+                f.name for f in self._meta.concrete_fields
+                if not f.primary_key and f.name != 'balance'
+            ]
+        return super().save(*args, **kwargs)
     
     def to_dict(self):
         """Convert model instance to dictionary with string UUIDs"""
@@ -204,11 +216,19 @@ class Order(models.Model):
     verified_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='pending')
     expires_at = models.DateTimeField()
+    # True while this order holds stock (taken at checkout, given back on expiry/cancel/reject).
+    stock_reserved = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'orders'
+        indexes = [
+            models.Index(fields=['user', '-created_at'], name='orders_user_created_idx'),
+            models.Index(fields=['shop', '-created_at'], name='orders_shop_created_idx'),
+            models.Index(fields=['status', 'is_paid', 'expires_at'], name='orders_expiry_idx'),
+            models.Index(fields=['-created_at'], name='orders_created_idx'),
+        ]
 
     def __str__(self):
         return f"Order {self.order_id} - {self.user.name}"

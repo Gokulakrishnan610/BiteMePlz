@@ -8,9 +8,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         User = get_user_model()
-        email = os.environ.get('DJANGO_SUPERUSER_EMAIL', 'admin@gmail.com')
-        password = os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'admin@123')
+        email = os.environ.get('DJANGO_SUPERUSER_EMAIL', '').strip().lower()
+        password = os.environ.get('DJANGO_SUPERUSER_PASSWORD', '')
         name = os.environ.get('DJANGO_SUPERUSER_NAME', 'Admin')
+        # No built-in default account: a known email/password would be a backdoor.
+        if not email or len(password) < 12:
+            self.stdout.write(self.style.WARNING(
+                'DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD (12+ chars) not set, skipping.'))
+            return
 
         if User.objects.filter(email=email).exists():
             self.stdout.write(self.style.WARNING(f'Superuser {email} already exists, skipping.'))

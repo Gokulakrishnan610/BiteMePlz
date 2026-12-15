@@ -27,6 +27,36 @@ def _build_password_change_entries(recent_password_changes):
 
 
 class CustomUserAdmin(UserAdmin):
+    def save_model(self, request, obj, form, change):
+        # Wallet top-ups/corrections from the admin page: apply only the difference,
+        # atomically, and keep a record (User.save() itself never writes balance).
+        from decimal import Decimal
+        from django.db import transaction as db_transaction
+        from .inventory import credit_wallet, debit_wallet, InsufficientBalance
+        balance_changed = change and 'balance' in getattr(form, 'changed_data', [])
+        if not balance_changed:
+            return super().save_model(request, obj, form, change)
+        old = Decimal(str(form.initial.get('balance') or 0))
+        new = Decimal(str(obj.balance or 0))
+        delta = new - old
+        with db_transaction.atomic():
+            super().save_model(request, obj, form, change)
+            if delta > 0:
+                credit_wallet(obj.pk, delta)
+            elif delta < 0:
+                try:
+                    debit_wallet(obj.pk, -delta)
+                except InsufficientBalance:
+                    raise ValueError('Balance would go below zero')
+            if delta:
+                Transaction.objects.create(
+                    user=obj, amount=abs(delta), type='credit' if delta > 0 else 'debit',
+                    status='success', payment_method='admin',
+                    description=f'Wallet {"top-up" if delta > 0 else "correction"} by admin {request.user.email}',
+                    metadata={'reason': 'admin_wallet_edit', 'old_shown': str(old), 'new_shown': str(new)},
+                )
+        obj.refresh_from_db(fields=['balance'])
+
     list_display = ('name', 'email', 'role', 'get_identifier', 'is_verified', 'otp_status', 'get_year_dept', 'balance', 'created_at')
     list_filter = ('role', 'is_verified', 'created_at', 'year', 'department')
     search_fields = ('name', 'email', 'roll_no', 'staff_code')

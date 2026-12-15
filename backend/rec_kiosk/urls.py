@@ -24,6 +24,10 @@ def cors_preflight(request):
 @staff_member_required
 def seed_demo_data_view(request):
     """Admin action view to seed demo shop, admin, and products."""
+    if not settings.DEBUG:
+        # Demo data creates a shop admin with a published password: never on the live server.
+        messages.error(request, 'Demo data is disabled on the live server.')
+        return HttpResponseRedirect('/admin/')
     from django.core.management import call_command
     from io import StringIO
     out = StringIO()

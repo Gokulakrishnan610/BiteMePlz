@@ -4,7 +4,7 @@ import base64
 from datetime import timedelta
 from decimal import Decimal
 from django.utils import timezone
-from rest_framework import status, viewsets, permissions
+from rest_framework import status, viewsets, permissions, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -31,10 +31,26 @@ import logging
 from .payu import build_payu_params, verify_payu_response_hash, generate_txnid
 from .payu_verify import verify_payu_transaction
 
-payu_logger = logging.getLogger('api.payu')
+payu_logger = logging.getLogger("api.payu")
+
+
+class IsPlatformAdmin(permissions.BasePermission):
+    message = 'Only admins can do this.'
+
+    def has_permission(self, request, view):
+        return getattr(request.user, 'role', None) == 'admin'
+
+
+class IsShopStaff(permissions.BasePermission):
+    message = 'Only shop staff can do this.'
+
+    def has_permission(self, request, view):
+        return getattr(request.user, 'role', None) in ('admin', 'shopAdmin')
+
+logger = logging.getLogger(__name__)
 import time
 from django.db.models import Count, Avg, Sum
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 
 # Check if channels is available for WebSocket support
 try:
@@ -149,6 +165,13 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_permissions(self):
+        # Creating/editing/deleting user records directly is for platform admins only
+        # (students edit themselves via update_profile; shop admins have their own actions).
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return [permissions.IsAuthenticated(), IsPlatformAdmin()]
+        return super().get_permissions()
+
     def get_queryset(self):
         if getattr(self.request.user, 'role', None) == 'admin' and getattr(self.request.user, 'is_authenticated', False):
             return User.objects.all()
@@ -219,7 +242,7 @@ class UserViewSet(viewsets.ModelViewSet):
                     else:
                         print(f"[WARNING] No shops found to log user login for {user.email}")
                 
-                print(f"[DEBUG] User login logged successfully for {user.email} (role: {user.role})")
+                logger.debug(f"[DEBUG] User login logged successfully for {user.email} (role: {user.role})")
                 
             except Exception as e:
                 print(f"[ERROR] Failed to log user login for {user.email}: {str(e)}")
@@ -619,14 +642,13 @@ class ShopViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [permissions.AllowAny()]
+        if self.action in ['create', 'destroy']:
+            return [permissions.IsAuthenticated(), IsPlatformAdmin()]
+        if self.action in ['update', 'partial_update', 'toggle', 'analytics']:
+            return [permissions.IsAuthenticated(), IsShopStaff()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
-        # Add CORS debugging
-        if self.action == 'list':
-            print(f"DEBUG: Shop list called from origin: {self.request.META.get('HTTP_ORIGIN')}")
-            print(f"DEBUG: Request headers: {dict(self.request.headers)}")
-        
         user = getattr(self.request, 'user', None)
         if getattr(user, 'is_authenticated', False):
             if getattr(user, 'role', None) == 'admin':
@@ -920,10 +942,6 @@ class ShopViewSet(viewsets.ModelViewSet):
     def debug(self, request):
         """Debug endpoint to check shops data"""
         try:
-            # Add CORS debugging
-            print(f"DEBUG: Debug endpoint called from origin: {request.META.get('HTTP_ORIGIN')}")
-            print(f"DEBUG: Request headers: {dict(request.headers)}")
-            
             all_shops = Shop.objects.all()
             active_shops = Shop.objects.filter(is_active=True)
             open_shops = Shop.objects.filter(is_open=True)
@@ -947,17 +965,13 @@ class ShopViewSet(viewsets.ModelViewSet):
                 ],
                 'user_authenticated': is_auth_flag,
                 'user_role': role,
-                'cors_debug': {
-                    'origin': request.META.get('HTTP_ORIGIN'),
-                    'headers': dict(request.headers)
-                }
+                'cors_debug': {'origin': request.META.get('HTTP_ORIGIN')}
             }
 
             response = Response(debug_data)
-            print(f"DEBUG: Response headers: {dict(response.headers)}")
             return response
         except Exception as e:
-            print(f"DEBUG: Error in debug endpoint: {str(e)}")
+            logger.debug(f"DEBUG: Error in debug endpoint: {str(e)}")
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -967,13 +981,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        # Add CORS debugging
-        if self.action == 'list':
-            print(f"DEBUG: Product list called from origin: {self.request.META.get('HTTP_ORIGIN')}")
-            print(f"DEBUG: Request headers: {dict(self.request.headers)}")
-            print(f"DEBUG: Query params: {self.request.query_params}")
-            print(f"DEBUG: User role: {getattr(self.request.user, 'role', 'None')}")
-            print(f"DEBUG: User authenticated: {getattr(self.request.user, 'is_authenticated', False)}")
         
         shop_id = self.request.query_params.get('shop_id') or self.request.query_params.get('shop')
         name = self.request.query_params.get('name')
@@ -988,38 +995,16 @@ class ProductViewSet(viewsets.ModelViewSet):
                     return Product.objects.none()
             return Product.objects.all()
 
-        # For authenticated shop admins viewing their own shop's products, show ALL products
-        if (getattr(self.request.user, 'role', None) == 'shopAdmin' and 
-            getattr(self.request.user, 'shop', None) and 
-            shop_id and 
-            str(getattr(self.request.user, 'shop', None).id) == str(shop_id)):
-            print(f"DEBUG: Shop admin viewing own shop products - showing all products for shop {shop_id}")
-            print(f"DEBUG: User shop: {getattr(self.request.user, 'shop', None)}")
-            print(f"DEBUG: User shop.id: {getattr(self.request.user, 'shop', None).id if getattr(self.request.user, 'shop', None) else 'None'}")
-            print(f"DEBUG: Requested shop_id: {shop_id}")
-            print(f"DEBUG: Shop IDs match: {str(getattr(self.request.user, 'shop', None).id) == str(shop_id) if getattr(self.request.user, 'shop', None) else 'False'}")
-            return Product.objects.filter(shop=shop_id)
-        else:
-            if getattr(self.request.user, 'role', None) == 'shopAdmin':
-                print(f"DEBUG: Shop admin but not viewing own shop or shop_id mismatch")
-                print(f"DEBUG: User shop: {getattr(self.request.user, 'shop', None)}")
-                print(f"DEBUG: User shop.id: {getattr(self.request.user, 'shop', None).id if getattr(self.request.user, 'shop', None) else 'None'}")
-                print(f"DEBUG: Requested shop_id: {shop_id}")
-                print(f"DEBUG: User authenticated: {getattr(self.request.user, 'is_authenticated', False)}")
-
-        # For admin users viewing any shop's products, show ALL products
-        if getattr(self.request.user, 'role', None) == 'admin' and shop_id:
-            print(f"DEBUG: Admin viewing shop products - showing all products for shop {shop_id}")
+        # Shop admins viewing their own shop and admins see ALL products (incl. hidden ones)
+        role = getattr(self.request.user, 'role', None)
+        user_shop = getattr(self.request.user, 'shop', None) if role == 'shopAdmin' else None
+        if shop_id and ((user_shop and str(user_shop.id) == str(shop_id)) or role == 'admin'):
             return Product.objects.filter(shop=shop_id)
 
-        # For public listing or other users: only show available products (optionally by shop)
+        # Public listing: only available products (optionally by shop)
         queryset = Product.objects.filter(is_available=True)
         if shop_id:
-            print(f"DEBUG: Public/other user viewing shop products - showing only available products for shop {shop_id}")
-            print(f"DEBUG: Total available products: {queryset.count()}")
             queryset = queryset.filter(shop=shop_id)
-            print(f"DEBUG: Available products for shop {shop_id}: {queryset.count()}")
-            print(f"DEBUG: Products in shop {shop_id}: {list(queryset.values_list('name', 'is_available', 'shop_id'))}")
         if name:
             queryset = queryset.filter(name__icontains=name)
         return queryset
@@ -1027,6 +1012,8 @@ class ProductViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'categories']:
             return [permissions.AllowAny()]
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), IsShopStaff()]
         return [permissions.IsAuthenticated()]
 
     @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
@@ -1054,7 +1041,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                     'category': product.category.name if product.category else 'No Category'
                 }
             )
-            print(f"[DEBUG] Product creation logged successfully for {product.name}")
+            logger.debug(f"[DEBUG] Product creation logged successfully for {product.name}")
             
             # Broadcast product creation via WebSocket
             try:
@@ -1064,7 +1051,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                     shop_id=str(product.shop.id),
                     changes={'action': 'created', 'name': product.name, 'price': float(product.price), 'stock': product.stock}
                 )
-                print(f"[DEBUG] Product creation broadcasted via WebSocket for {product.name}")
+                logger.debug(f"[DEBUG] Product creation broadcasted via WebSocket for {product.name}")
             except Exception as e:
                 print(f"[ERROR] Failed to broadcast product creation: {e}")
                 
@@ -1107,7 +1094,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                             'updated_by_role': getattr(self.request.user, 'role', 'unknown')
                         }
                     )
-                    print(f"[DEBUG] Stock update logged successfully for {product.name}")
+                    logger.debug(f"[DEBUG] Stock update logged successfully for {product.name}")
                     
                     # Broadcast stock update via WebSocket
                     try:
@@ -1117,7 +1104,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                             stock=new_stock,
                             shop_id=str(product.shop.id)
                         )
-                        print(f"[DEBUG] Stock update broadcasted via WebSocket for {product.name}")
+                        logger.debug(f"[DEBUG] Stock update broadcasted via WebSocket for {product.name}")
                     except Exception as e:
                         print(f"[ERROR] Failed to broadcast stock update: {e}")
                         
@@ -1139,7 +1126,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                             'new_values': {field: getattr(product, field) for field in updated_fields if field != 'stock' and hasattr(product, field)}
                         }
                     )
-                    print(f"[DEBUG] Product update logged successfully for {product.name}")
+                    logger.debug(f"[DEBUG] Product update logged successfully for {product.name}")
                     
                     # Broadcast product update via WebSocket
                     try:
@@ -1150,7 +1137,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                             shop_id=str(product.shop.id),
                             changes=changes
                         )
-                        print(f"[DEBUG] Product update broadcasted via WebSocket for {product.name}")
+                        logger.debug(f"[DEBUG] Product update broadcasted via WebSocket for {product.name}")
                     except Exception as e:
                         print(f"[ERROR] Failed to broadcast product update: {e}")
                         
@@ -1174,7 +1161,7 @@ class ProductViewSet(viewsets.ModelViewSet):
                     'stock': instance.stock
                 }
             )
-            print(f"[DEBUG] Product deletion logged successfully for {instance.name}")
+            logger.debug(f"[DEBUG] Product deletion logged successfully for {instance.name}")
         except Exception as e:
             print(f"[ERROR] Failed to log product deletion for {instance.name}: {str(e)}")
             # Don't fail the deletion if logging fails
@@ -1364,31 +1351,35 @@ def confirm_payu_order(order, txnid, mihpayid=None, raw_payload=None, request=No
             payu_logger.info("Order %s (%s) already paid. Skipping duplicate confirmation.", locked_order.order_id, locked_order.id)
             return locked_order
 
-        # Deduct stock for each item in the order
-        for item in (locked_order.order_items or []):
-            product_id = item.get('product_id')
-            quantity = int(item.get('quantity') or 0)
-            if not product_id or quantity <= 0:
-                continue
-
-            try:
-                product = Product.objects.select_for_update().get(id=product_id)
-                if product.stock_mode == 'stock':
-                    Product.objects.filter(id=product.id, stock__gte=quantity).update(stock=F('stock') - quantity)
-
-                if _channels_available:
-                    try:
-                        from .websocket_utils import broadcast_stock_update
-                        product.refresh_from_db()
-                        broadcast_stock_update(
-                            product_id=str(product.id),
-                            stock=int(product.stock),
-                            shop_id=str(locked_order.shop.id)
-                        )
-                    except Exception:
-                        pass
-            except Product.DoesNotExist:
-                payu_logger.warning("Product %s not found during stock deduction for order %s", product_id, locked_order.order_id)
+        # Stock was already taken at checkout (stock_reserved). Never take it twice.
+        from .inventory import order_expiry, try_reserve_order_stock, broadcast_stock, order_lines
+        late = locked_order.status != 'pending' or not locked_order.stock_reserved
+        if late:
+            if try_reserve_order_stock(locked_order):
+                # Payment came after the checkout timed out, food is still there: revive the order.
+                locked_order.expires_at = order_expiry(locked_order.shop)
+                broadcast_stock([str(l['product'].id) for l in order_lines(locked_order)], locked_order.shop_id)
+            else:
+                # Paid, but the items are gone: record the payment and refund it to the wallet.
+                from .order_ops import refund_to_wallet
+                locked_order.is_paid = True
+                locked_order.paid_at = timezone.now()
+                locked_order.status = 'expired'
+                locked_order.payment_result = {**(locked_order.payment_result or {}), 'method': 'payu',
+                                               'status': 'refunded_to_wallet', 'txnid': txnid,
+                                               'mihpayid': mihpayid or ''}
+                locked_order.save()
+                Transaction.objects.get_or_create(
+                    order=locked_order, type='payment',
+                    defaults={'user': locked_order.user, 'shop': locked_order.shop,
+                              'amount': locked_order.total_price, 'payment_method': 'payu',
+                              'status': 'success', 'description': f'PayU payment for order {locked_order.order_id}',
+                              'metadata': {'txnid': txnid, 'mihpayid': mihpayid or ''}})
+                refund_to_wallet(locked_order, reason='late_payment_refund',
+                                 description=f'Order {locked_order.order_id}: payment arrived after the items '
+                                             f'sold out, amount credited to wallet.')
+                payu_logger.warning("Late PayU payment for %s refunded to wallet", locked_order.order_id)
+                return locked_order
 
         # Mark order paid
         locked_order.is_paid = True
@@ -1486,7 +1477,15 @@ class OrderViewSet(viewsets.ModelViewSet):
         action = getattr(self, 'action', None)
         if action in ['create', 'myorders', 'verify_payment', 'payu_success', 'payu_failure', 'payu_webhook']:
             return [permissions.AllowAny()]
+        if action in self.STAFF_ONLY_ACTIONS:
+            return [permissions.IsAuthenticated(), IsShopStaff()]
         return super().get_permissions()
+
+    # Only admins / shop admins may change orders or hand food out.
+    STAFF_ONLY_ACTIONS = {
+        'update', 'partial_update', 'verify', 'reject', 'mark_item_bought', 'search', 'shop',
+        'scan_qr', 'scan_qr_code', 'update_expiry',
+    }
 
     def get_authenticators(self):
         # Bypass JWT authentication for PayU browser redirects and S2S webhooks
@@ -1518,464 +1517,6 @@ class OrderViewSet(viewsets.ModelViewSet):
         except User.DoesNotExist:
             user = User.objects.create_user(email=email, password=None, roll_no=roll_no, **defaults)
         return user
-
-    def create(self, request, *args, **kwargs):
-        """
-        Create order with payment - orders are only created after successful payment.
-        For balance payment: deduct balance, create order, deduct stock.
-        For Razorpay: create Razorpay order, return order_id for frontend to process payment.
-        """
-        # Determine acting user
-        if getattr(request.user, 'is_authenticated', False):
-            acting_user = request.user
-        else:
-            # Require parent session id to proceed
-            if not getattr(request, 'auth', None):
-                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
-            acting_user = self._get_or_create_parent_guest_user()
-        
-        payment_method = request.data.get('paymentMethod', 'balance')
-        
-        # For PayU, create PayU order and return PayU payment parameters
-        if payment_method == 'payu':
-            return self._create_payu_order(request, acting_user)
-
-        # For Razorpay, create Razorpay order and store pending order data
-        elif payment_method == 'razorpay':
-            return self._create_razorpay_order(request, acting_user)
-        
-        # For balance payment, process payment and create order immediately
-        elif payment_method == 'balance':
-            return self._create_balance_order(request, acting_user)
-        
-        else:
-            return Response({'error': 'Invalid payment method'}, status=status.HTTP_400_BAD_REQUEST)
-    
-    def _create_balance_order(self, request, acting_user):
-        """Create order with balance payment - payment processed first, then order created."""
-        from django.core.cache import cache
-        
-        order_items_data = request.data.get('order_items', [])
-        shop_id = request.data.get('shop_id')
-        total_price = Decimal(str(request.data.get('total_price', 0)))
-        
-        if not order_items_data:
-            return Response({'error': 'Order items are required'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Validate and calculate total
-        validated_items, calculated_total, shop = self._validate_order_items(order_items_data, shop_id)
-        
-        if abs(calculated_total - total_price) > Decimal('0.01'):
-            return Response({'error': f'Price mismatch. Expected: {calculated_total}, Got: {total_price}'}, 
-                          status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check balance
-        if acting_user.balance < total_price:
-            return Response({'error': 'Insufficient balance'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Process payment and create order in a single transaction
-        with transaction.atomic():
-            # 1. Deduct balance first
-            acting_user.balance -= total_price
-            acting_user.save()
-            
-            # 2. Create order with is_paid=True
-            order = self._create_order_with_stock_deduction(
-                acting_user, shop, validated_items, total_price,
-                payment_method='balance',
-                is_paid=True
-            )
-            
-            # 3. Create transaction record
-            Transaction.objects.create(
-                user=acting_user,
-                shop=shop,
-                order=order,
-                amount=total_price,
-                type='payment',
-                payment_method='balance',
-                status='success',
-                description=f'Balance payment for order {order.order_id}'
-            )
-            
-            # 4. Log order creation
-            ShopLog.objects.create(
-                shop=shop,
-                action='order_created',
-                performed_by=acting_user if acting_user.role != 'student' else None,
-                details={
-                    'order_id': order.order_id,
-                    'total_price': float(total_price),
-                    'payment_method': 'balance',
-                    'items_count': len(validated_items),
-                    'customer_name': acting_user.name
-                }
-            )
-            
-            # Log student/staff activity
-            if acting_user.role in ['student', 'staff']:
-                from .student_logger import log_student_activity
-                log_student_activity(
-                    user=acting_user,
-                    action='place_order',
-                    description=f'Placed order #{order.order_id} for ₹{total_price}',
-                    shop=shop,
-                    order=order,
-                    metadata={'payment_method': 'balance', 'total_price': float(total_price)},
-                    request=request
-                )
-            
-            # 5. Send wallet update
-            try:
-                from api.tasks import send_wallet_update
-                send_wallet_update(
-                    user_id=str(acting_user.id),
-                    balance=float(acting_user.balance),
-                    change=-float(total_price),
-                    transaction_type='order_payment'
-                )
-            except Exception:
-                pass
-        
-        serializer = self.get_serializer(order)
-        return Response({'order': serializer.data}, status=status.HTTP_201_CREATED)
-    
-    def _create_razorpay_order(self, request, acting_user):
-        """Create Razorpay order and store pending order in database with pending status."""
-        import razorpay
-        from django.conf import settings
-        
-        order_items_data = request.data.get('order_items', [])
-        shop_id = request.data.get('shop_id')
-        total_price = Decimal(str(request.data.get('total_price', 0)))
-        
-        if not order_items_data:
-            return Response({'error': 'Order items are required'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Validate and calculate total
-        validated_items, calculated_total, shop = self._validate_order_items(order_items_data, shop_id)
-        
-        if abs(calculated_total - total_price) > Decimal('0.01'):
-            return Response({'error': f'Price mismatch. Expected: {calculated_total}, Got: {total_price}'}, 
-                          status=status.HTTP_400_BAD_REQUEST)
-        
-        # Create Razorpay order
-        try:
-            client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
-            razorpay_order = client.order.create({
-                'amount': int(total_price * 100),  # Amount in paise
-                'currency': 'INR',
-                'payment_capture': 1
-            })
-            
-            razorpay_order_id = razorpay_order['id']
-            
-            # Create pending order in database (no stock deduction yet)
-            # Generate order_id
-            try:
-                today = timezone.now().date()
-                last_today = Order.objects.filter(created_at__date=today).order_by('-created_at').first()
-                next_token = 1
-                if last_today and last_today.order_id:
-                    import re
-                    m = re.search(r"(\d{8})-(\d{3,})", str(last_today.order_id))
-                    if m:
-                        try:
-                            next_token = int(m.group(2)) + 1
-                        except Exception:
-                            next_token = 1
-                order_id = f"{today.strftime('%Y%m%d')}-{next_token:04d}"
-            except Exception:
-                order_id = f"{timezone.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
-            
-            # Calculate expiry
-            qr_expiry = timezone.now() + timedelta(minutes=shop.qr_validity_minutes)
-            if shop.final_validity_time and qr_expiry > shop.final_validity_time:
-                expires_at = shop.final_validity_time
-            else:
-                expires_at = qr_expiry
-            
-            # Prepare order items without stock deduction
-            processed_items = []
-            for item_data in validated_items:
-                product_id = item_data.get('product_id')
-                quantity = item_data.get('quantity')
-                product = Product.objects.get(id=product_id)
-                
-                incoming_price = item_data.get('price')
-                unit_price = Decimal(str(incoming_price)) if incoming_price is not None else product.price
-                
-                processed_items.append({
-                    'product_id': str(product.id),
-                    'name': product.name,
-                    'image': product.image,
-                    'is_bought': False,
-                    'price': str(unit_price),
-                    'quantity': quantity,
-                    'shop_id': str(shop.id),
-                    'shop_name': shop.name,
-                })
-            
-            # Create pending order (is_paid=False, status='pending')
-            pending_order = Order.objects.create(
-                order_id=order_id,
-                user=acting_user,
-                shop=shop,
-                order_items=processed_items,
-                total_price=total_price,
-                is_paid=False,
-                payment_result={'method': 'razorpay', 'razorpay_order_id': razorpay_order_id, 'status': 'pending'},
-                expires_at=expires_at,
-                status='pending'
-            )
-            
-            return Response({
-                'razorpay_order_id': razorpay_order_id,
-                'amount': int(total_price * 100),
-                'currency': 'INR',
-                'pending_order_id': str(pending_order.id)
-            }, status=status.HTTP_200_OK)
-            
-        except Exception as e:
-            return Response({'error': f'Failed to create Razorpay order: {str(e)}'}, 
-                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    def _create_payu_order(self, request, acting_user):
-        """Create pending order in database and return PayU payment gateway parameters."""
-        order_items_data = request.data.get('order_items', [])
-        shop_id = request.data.get('shop_id')
-        total_price = Decimal(str(request.data.get('total_price', 0)))
-
-        if not order_items_data:
-            return Response({'error': 'Order items are required'}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Validate and calculate total
-        validated_items, calculated_total, shop = self._validate_order_items(order_items_data, shop_id)
-
-        if abs(calculated_total - total_price) > Decimal('0.01'):
-            return Response({'error': f'Price mismatch. Expected: {calculated_total}, Got: {total_price}'}, 
-                          status=status.HTTP_400_BAD_REQUEST)
-
-        # Generate unique order_id
-        try:
-            today = timezone.now().date()
-            last_today = Order.objects.filter(created_at__date=today).order_by('-created_at').first()
-            next_token = 1
-            if last_today and last_today.order_id:
-                import re
-                m = re.search(r"(\d{8})-(\d{3,})", str(last_today.order_id))
-                if m:
-                    try:
-                        next_token = int(m.group(2)) + 1
-                    except Exception:
-                        next_token = 1
-            order_id = f"{today.strftime('%Y%m%d')}-{next_token:04d}"
-        except Exception:
-            order_id = f"{timezone.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
-
-        # Calculate expiry
-        qr_expiry = timezone.now() + timedelta(minutes=shop.qr_validity_minutes)
-        if shop.final_validity_time and qr_expiry > shop.final_validity_time:
-            expires_at = shop.final_validity_time
-        else:
-            expires_at = qr_expiry
-
-        # Prepare order items (no stock deduction yet until payment is verified)
-        processed_items = []
-        for item_data in validated_items:
-            product_id = item_data.get('product_id')
-            quantity = item_data.get('quantity')
-            product = Product.objects.get(id=product_id)
-
-            incoming_price = item_data.get('price')
-            unit_price = Decimal(str(incoming_price)) if incoming_price is not None else product.price
-
-            processed_items.append({
-                'product_id': str(product.id),
-                'name': product.name,
-                'image': product.image,
-                'is_bought': False,
-                'price': str(unit_price),
-                'quantity': quantity,
-                'shop_id': str(shop.id),
-                'shop_name': shop.name,
-            })
-
-        txnid = generate_txnid(order_id)
-
-        try:
-            # Create pending order in database
-            pending_order = Order.objects.create(
-                order_id=order_id,
-                user=acting_user,
-                shop=shop,
-                order_items=processed_items,
-                total_price=calculated_total,
-                is_paid=False,
-                payment_result={'method': 'payu', 'status': 'pending', 'txnid': txnid},
-                expires_at=expires_at,
-                status='pending'
-            )
-
-            payu_params = build_payu_params(pending_order, acting_user, txnid=txnid)
-            pending_order.payment_result['payu_params'] = payu_params
-            pending_order.save(update_fields=['payment_result'])
-
-            payu_logger.info("Created pending PayU order %s (txnid=%s) for %s amount=₹%s", 
-                             order_id, txnid, acting_user.email, calculated_total)
-
-            return Response({
-                'order_id': pending_order.order_id,
-                'id': str(pending_order.id),
-                'payu_url': settings.PAYU_BASE_URL,
-                'payu_params': payu_params,
-                'amount': float(calculated_total),
-            }, status=status.HTTP_200_OK)
-
-        except Exception as e:
-            payu_logger.error("Failed to create PayU order: %s", e)
-            return Response({'error': f'Failed to create PayU order: {str(e)}'}, 
-                          status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    def _validate_order_items(self, order_items_data, shop_id):
-        """Validate order items and calculate total price."""
-        from .serializers import OrderItemSerializer
-        
-        # Validate order items
-        order_item_serializer = OrderItemSerializer(data=order_items_data, many=True)
-        order_item_serializer.is_valid(raise_exception=True)
-        validated_items = order_item_serializer.validated_data
-        
-        # Determine shop
-        if not shop_id and validated_items:
-            first_product_id = validated_items[0].get('product_id')
-            if first_product_id:
-                try:
-                    first_product = Product.objects.get(id=first_product_id)
-                    shop_id = first_product.shop.id
-                except Product.DoesNotExist:
-                    raise serializers.ValidationError(f"Product with ID {first_product_id} does not exist.")
-        
-        if not shop_id:
-            raise serializers.ValidationError("Shop ID is required.")
-        
-        try:
-            shop = Shop.objects.get(id=shop_id)
-        except Shop.DoesNotExist:
-            raise serializers.ValidationError(f"Shop with ID {shop_id} does not exist.")
-        
-        # Validate products and calculate total
-        calculated_total = Decimal('0.0')
-        for item_data in validated_items:
-            product_id = item_data.get('product_id')
-            quantity = item_data.get('quantity')
-            
-            try:
-                product = Product.objects.get(id=product_id)
-            except Product.DoesNotExist:
-                raise serializers.ValidationError(f"Product with ID {product_id} does not exist.")
-            
-            if str(product.shop.id) != str(shop_id):
-                raise serializers.ValidationError(f"Product {product.name} does not belong to shop {shop.name}.")
-            
-            # Check stock availability
-            if product.stock_mode == 'stock' and product.stock < quantity:
-                raise serializers.ValidationError(f"Not enough stock for {product.name}. Available: {product.stock}")
-            
-            # Calculate price
-            incoming_price = item_data.get('price')
-            unit_price = Decimal(str(incoming_price)) if incoming_price is not None else product.price
-            calculated_total += unit_price * quantity
-        
-        return validated_items, calculated_total, shop
-    
-    def _create_order_with_stock_deduction(self, user, shop, validated_items, total_price, payment_method, is_paid):
-        """Create order and deduct stock atomically."""
-        from django.db.models import F
-        import uuid
-        
-        # Generate order_id
-        try:
-            today = timezone.now().date()
-            last_today = Order.objects.filter(created_at__date=today).order_by('-created_at').first()
-            next_token = 1
-            if last_today and last_today.order_id:
-                import re
-                m = re.search(r"(\d{8})-(\d{3,})", str(last_today.order_id))
-                if m:
-                    try:
-                        next_token = int(m.group(2)) + 1
-                    except Exception:
-                        next_token = 1
-            order_id = f"{today.strftime('%Y%m%d')}-{next_token:04d}"
-        except Exception:
-            order_id = f"{timezone.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
-        
-        # Calculate expiry
-        qr_expiry = timezone.now() + timedelta(minutes=shop.qr_validity_minutes)
-        if shop.final_validity_time and qr_expiry > shop.final_validity_time:
-            expires_at = shop.final_validity_time
-        else:
-            expires_at = qr_expiry
-        
-        # Process order items and deduct stock
-        processed_items = []
-        for item_data in validated_items:
-            product_id = item_data.get('product_id')
-            quantity = item_data.get('quantity')
-            
-            # Lock product row
-            product = Product.objects.select_for_update().get(id=product_id)
-            
-            # Deduct stock for regular stock products
-            if product.stock_mode == 'stock':
-                updated = Product.objects.filter(id=product.id, stock__gte=quantity).update(stock=F('stock') - quantity)
-                if updated != 1:
-                    raise serializers.ValidationError(f"Not enough stock for {product.name}.")
-            
-            # Prepare order item
-            incoming_price = item_data.get('price')
-            unit_price = Decimal(str(incoming_price)) if incoming_price is not None else product.price
-            
-            processed_items.append({
-                'product_id': str(product.id),
-                'name': product.name,
-                'image': product.image,
-                'is_bought': False,
-                'price': str(unit_price),
-                'quantity': quantity,
-                'shop_id': str(shop.id),
-                'shop_name': shop.name,
-            })
-            
-            # Broadcast stock update
-            if _channels_available:
-                try:
-                    from .websocket_utils import broadcast_stock_update
-                    product.refresh_from_db()
-                    broadcast_stock_update(
-                        product_id=str(product.id),
-                        stock=int(product.stock),
-                        shop_id=str(shop.id)
-                    )
-                except Exception:
-                    pass
-        
-        # Create order
-        order = Order.objects.create(
-            order_id=order_id,
-            user=user,
-            shop=shop,
-            order_items=processed_items,
-            total_price=total_price,
-            is_paid=is_paid,
-            paid_at=timezone.now() if is_paid else None,
-            payment_result={'method': payment_method, 'status': 'success'} if is_paid else None,
-            expires_at=expires_at,
-            status='pending'
-        )
-        
-        return order
 
     @action(detail=False, methods=['get'])
     def search(self, request):
@@ -2015,7 +1556,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             
             # Check user role
             user_role = getattr(user, 'role', None)
-            print(f"[DEBUG] Reject order - User: {getattr(user, 'email', 'unknown')}, Role: {user_role}")
+            logger.debug(f"[DEBUG] Reject order - User: {getattr(user, 'email', 'unknown')}, Role: {user_role}")
             
             # Allow admin, shopAdmin, and sub-admins
             if user_role not in ['admin', 'shopAdmin']:
@@ -2048,43 +1589,17 @@ class OrderViewSet(viewsets.ModelViewSet):
                 # No-op: already finalized; return current state for idempotency
                 return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
 
+            from .order_ops import refund_to_wallet
+            from .inventory import broadcast_stock, release_order_stock
             with transaction.atomic():
-                # Always refund to wallet if paid, regardless of payment method
+                order = Order.objects.select_for_update().select_related('user', 'shop').get(pk=order.pk)
+                if order.status in ['expired', 'completed', 'cancelled'] or order.is_verified:
+                    return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
+                # Refund paid orders to the wallet exactly once, and give the stock back
                 if order.is_paid:
-                    order.user.balance += order.total_price
-                    order.user.save()
-                    # Create refund transaction with method/status for UI clarity
-                    try:
-                        payment_method = None
-                        try:
-                            pr = order.payment_result or {}
-                            payment_method = pr.get('method') or pr.get('payment_method') or 'balance'
-                        except Exception:
-                            payment_method = 'balance'
-                        Transaction.objects.create(
-                            user=order.user,
-                            shop=order.shop,
-                            order=order,
-                            amount=order.total_price,
-                            type='refund',
-                            status='success',
-                            payment_method=payment_method,
-                            description=f'Refund for rejected order {order.order_id}',
-                            metadata={'reason': 'admin_reject'}
-                        )
-                    except Exception:
-                        pass
-                    # Notify wallet balance change in real-time
-                    try:
-                        from api.tasks import send_wallet_update
-                        send_wallet_update(
-                            user_id=str(order.user.id),
-                            balance=float(order.user.balance),
-                            change=float(order.total_price),  # Positive for refund
-                            transaction_type='order_refund'
-                        )
-                    except Exception:
-                        pass
+                    refund_to_wallet(order, reason='admin_reject', tx_type='refund',
+                                     description=f'Refund for rejected order {order.order_id}')
+                broadcast_stock(release_order_stock(order), order.shop_id)
                 # Mark order as expired and unpaid after refund so it won't reappear in verification queue
                 order.status = 'expired'
                 order.is_verified = False
@@ -2269,7 +1784,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                         status=new_status,
                         shop_id=str(order.shop.id)
                     )
-                    print(f"[DEBUG] Order status update broadcasted via WebSocket for order {order.order_id}")
+                    logger.debug(f"[DEBUG] Order status update broadcasted via WebSocket for order {order.order_id}")
                 except Exception as e:
                     print(f"[ERROR] Failed to broadcast order status update: {e}")
             
@@ -2325,6 +1840,24 @@ class OrderViewSet(viewsets.ModelViewSet):
         
         return order
 
+    def destroy(self, request, *args, **kwargs):
+        from .inventory import broadcast_stock, release_order_stock
+        order = self.get_object()  # students only see their own orders
+        is_staff = getattr(request.user, 'role', None) in ('admin', 'shopAdmin')
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+            if locked.is_paid and locked.status == 'pending':
+                return Response({'error': 'A paid order that is not collected yet cannot be deleted. '
+                                          'Ask the shop to reject it for a refund.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            if locked.is_paid and not is_staff:
+                return Response({'error': 'Paid orders are kept as your receipt and cannot be deleted.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            changed = release_order_stock(locked)
+            broadcast_stock(changed, locked.shop_id)
+            self.perform_destroy(locked)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     def perform_destroy(self, instance):
         """Log order deletion"""
         # Log the order deletion before deleting
@@ -2342,134 +1875,177 @@ class OrderViewSet(viewsets.ModelViewSet):
         instance.delete()
 
     def create(self, request, *args, **kwargs):
-        """Create a single shop order"""
-        try:
-            # Check if ordering is enabled
-            from startup.models import SiteConfiguration
-            config = SiteConfiguration.get_config()
-            if not config.ordering_enabled:
-                return Response(
-                    {"error": "Ordering is currently disabled. Please try again later."},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-            
-            # Check year and department restrictions for students
-            user = request.user
-            if user.is_authenticated and user.role == 'student':
-                if not config.is_ordering_allowed(year=user.year, department=user.department):
-                    return Response(
-                        {"error": "Ordering is currently restricted for your year or department. Please contact administration."},
-                        status=status.HTTP_403_FORBIDDEN
-                    )
-            
-            serializer = self.get_serializer(data=request.data, context={'request': request})
-            serializer.is_valid(raise_exception=True)
-            try:
-                # Use perform_create to ensure QR code and related fields are generated
-                order = self.perform_create(serializer)
-            except PermissionError:
-                return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
-            except Exception as e:
-                import traceback
-                traceback.print_exc()
-                return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        """Create a single-shop order (checkout).
 
-            # Handle payment based on method
-            payment_method = request.data.get('paymentMethod', 'balance')
-            total_price = order.total_price
+        Rush-safe: prices come from the database, and stock, wallet and the order
+        row are written in ONE transaction, so an order either fully happens or
+        not at all. Two students buying the last item at the same moment cannot
+        both get it, and a wallet can never be spent twice.
+        """
+        from django.db import IntegrityError
+        from startup.models import SiteConfiguration
+        from .inventory import (
+            InsufficientBalance, broadcast_stock, debit_wallet, items_json, money,
+            next_order_id, order_expiry, reserve_stock, validate_cart,
+        )
 
-            # If this is a parent session (anonymous), disallow balance payments
-            is_parent_session = not getattr(request.user, 'is_authenticated', False) and bool(getattr(request, 'auth', None))
-            if is_parent_session and payment_method == 'balance':
-                return Response({'error': 'Parent session cannot pay with balance. Use razorpay.'}, status=status.HTTP_400_BAD_REQUEST)
+        config = SiteConfiguration.get_config()
+        if not config.ordering_enabled:
+            return Response({"error": "Ordering is currently disabled. Please try again later."},
+                            status=status.HTTP_403_FORBIDDEN)
 
+        payment_method = request.data.get('paymentMethod', 'balance')
+        if payment_method not in ('balance', 'payu', 'razorpay'):
+            return Response({'error': 'Invalid payment method'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if getattr(request.user, 'is_authenticated', False):
+            acting_user = request.user
+            if acting_user.role == 'student' and not config.is_ordering_allowed(
+                    year=acting_user.year, department=acting_user.department):
+                return Response({"error": "Ordering is currently restricted for your year or department. "
+                                          "Please contact administration."},
+                                status=status.HTTP_403_FORBIDDEN)
+        elif getattr(request, 'auth', None):
             if payment_method == 'balance':
-                # Strong balance handling (atomic + Decimal + row lock)
-                from decimal import Decimal, ROUND_HALF_UP
-                user_locked = User.objects.select_for_update().get(id=request.user.id)
-                current_balance: Decimal = Decimal(user_locked.balance)
-                charge: Decimal = Decimal(total_price).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                if current_balance < charge:
-                    return Response({'error': 'Insufficient balance'}, status=status.HTTP_400_BAD_REQUEST)
-                new_balance = (current_balance - charge).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                user_locked.balance = new_balance
-                user_locked.save(update_fields=['balance'])
+                return Response({'error': 'Parent session cannot pay with balance.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            acting_user = self._get_or_create_parent_guest_user()
+        else:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
-                order.is_paid = True
-                order.paid_at = timezone.now()
-                order.payment_result = {'method': 'balance', 'status': 'success'}
-                order.save(update_fields=['is_paid', 'paid_at', 'payment_result'])
+        if payment_method == 'razorpay' and not getattr(settings, 'RAZORPAY_KEY_ID', ''):
+            return Response({'error': 'Razorpay is not enabled.'}, status=status.HTTP_400_BAD_REQUEST)
 
-                Transaction.objects.create(
-                    user=order.user,
-                    shop=order.shop,
-                    order=order,
-                    amount=charge,
-                    type='payment',
-                    payment_method='balance',
-                    description=f'Payment for order {order.order_id}'
-                )
+        try:
+            shop, lines, total = validate_cart(request.data.get('order_items'), request.data.get('shop_id'))
+        except serializers.ValidationError as exc:
+            detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
+            return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
 
-                # Send WebSocket update for wallet balance change
+        client_total = request.data.get('total_price')
+        if client_total is not None:
+            try:
+                if abs(money(client_total) - total) > Decimal('0.01'):
+                    return Response({'error': f'Prices have changed. New total is ₹{total}. '
+                                              'Please refresh your cart.',
+                                     'code': 'PRICE_CHANGED', 'total_price': str(total)},
+                                    status=status.HTTP_409_CONFLICT)
+            except Exception:
+                return Response({'error': 'Invalid total price'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order = None
+        new_balance = None
+        for attempt in range(3):
+            try:
+                with transaction.atomic():
+                    reserve_stock(lines)
+                    order = Order.objects.create(
+                        order_id=next_order_id(),
+                        user=acting_user,
+                        shop=shop,
+                        order_items=items_json(lines, shop),
+                        total_price=total,
+                        expires_at=order_expiry(shop),
+                        stock_reserved=True,
+                        status='pending',
+                        payment_result={'method': payment_method, 'status': 'pending'},
+                    )
+                    if payment_method == 'balance':
+                        new_balance = debit_wallet(acting_user.id, total)
+                        order.is_paid = True
+                        order.paid_at = timezone.now()
+                        order.payment_result = {'method': 'balance', 'status': 'success'}
+                        order.save(update_fields=['is_paid', 'paid_at', 'payment_result', 'updated_at'])
+                        Transaction.objects.create(
+                            user=acting_user, shop=shop, order=order, amount=total,
+                            type='payment', payment_method='balance', status='success',
+                            description=f'Payment for order {order.order_id}',
+                        )
+                        ShopLog.objects.create(
+                            shop=shop, action='order_created',
+                            performed_by=acting_user if acting_user.role != 'student' else None,
+                            details={'order_id': order.order_id, 'total_price': float(total),
+                                     'payment_method': 'balance', 'items_count': len(lines),
+                                     'customer_name': acting_user.name},
+                        )
+                    broadcast_stock([str(l['product'].id) for l in lines], shop.id)
+                break
+            except InsufficientBalance:
+                return Response({'error': 'Insufficient balance'}, status=status.HTTP_400_BAD_REQUEST)
+            except serializers.ValidationError as exc:
+                detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
+                return Response({'error': str(detail)}, status=status.HTTP_409_CONFLICT)
+            except IntegrityError:
+                # Order number clash (only possible if Redis was reset mid-day): try again.
+                if attempt == 2:
+                    raise
+                continue
+
+        if payment_method == 'balance':
+            try:
                 from api.tasks import send_wallet_update
-                send_wallet_update(
-                    user_id=str(order.user.id),
-                    balance=float(user_locked.balance),
-                    change=-float(charge),  # Negative for deduction
-                    transaction_type='order_payment'
-                )
-                order_data = self.get_serializer(order).data
-                order_data['_id'] = str(order_data['id'])
-                return Response({'message': 'Order created successfully', 'order': order_data}, status=status.HTTP_201_CREATED)
+                send_wallet_update(user_id=str(acting_user.id), balance=float(new_balance),
+                                   change=-float(total), transaction_type='order_payment')
+            except Exception:
+                pass
+            try:
+                from .event_bus import publish_order_update
+                publish_order_update(order, 'created')
+            except Exception:
+                pass
+            if acting_user.role in ['student', 'staff']:
+                try:
+                    from .student_logger import log_student_activity
+                    log_student_activity(user=acting_user, action='place_order',
+                                         description=f'Placed order #{order.order_id} for ₹{total}',
+                                         shop=shop, order=order,
+                                         metadata={'payment_method': 'balance', 'total_price': float(total)},
+                                         request=request)
+                except Exception:
+                    pass
+            order_data = self.get_serializer(order).data
+            order_data['_id'] = str(order_data['id'])
+            return Response({'message': 'Order created successfully', 'order': order_data},
+                            status=status.HTTP_201_CREATED)
 
-            elif payment_method == 'payu':
-                txnid = generate_txnid(str(order.id))
-                payu_params = build_payu_params(order, order.user, txnid=txnid)
+        if payment_method == 'payu':
+            txnid = generate_txnid(order.order_id)
+            payu_params = build_payu_params(order, order.user, txnid=txnid)
+            order.payment_result = {'method': 'payu', 'status': 'pending', 'txnid': txnid}
+            order.save(update_fields=['payment_result', 'updated_at'])
+            order_data = self.get_serializer(order).data
+            order_data['_id'] = str(order_data['id'])
+            payu_url = getattr(settings, 'PAYU_BASE_URL', 'https://secure.payu.in/_payment')
+            return Response({
+                'message': 'PayU order initiated successfully',
+                'order': order_data,
+                'payu_url': payu_url, 'payu_params': payu_params,
+                'action': payu_url, 'params': payu_params,
+                'order_id': order.order_id,
+            }, status=status.HTTP_201_CREATED)
 
-                order.payment_result = {
-                    'method': 'payu',
-                    'status': 'pending',
-                    'txnid': txnid,
-                }
-                order.save(update_fields=['payment_result'])
-
-                order_data = self.get_serializer(order).data
-                order_data['_id'] = str(order_data['id'])
-                return Response({
-                    'message': 'PayU order initiated successfully',
-                    'order': order_data,
-                    'action': getattr(settings, 'PAYU_BASE_URL', 'https://secure.payu.in/_payment'),
-                    'params': payu_params,
-                    'order_id': order.order_id
-                }, status=status.HTTP_201_CREATED)
-
-            elif payment_method == 'razorpay':
-                import razorpay
-                client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
-                razorpay_order = client.order.create({
-                    'amount': int(total_price * 100),
-                    'currency': 'INR',
-                    'receipt': f'order_{uuid.uuid4().hex[:8]}',
-                    'payment_capture': 1
-                })
-                order.payment_result = {
-                    'method': 'razorpay',
-                    'status': 'pending',
-                    'razorpay_order_id': razorpay_order['id']
-                }
-                order.save()
-                order_data = self.get_serializer(order).data
-                order_data['_id'] = str(order_data['id'])
-                return Response({
-                    'message': 'Order created successfully',
-                    'order': order_data,
-                    'razorpay_order_id': razorpay_order['id'],
-                    'razorpayKeyId': settings.RAZORPAY_KEY_ID
-                }, status=status.HTTP_201_CREATED)
-            else:
-                return Response({'error': 'Invalid payment method'}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        # razorpay
+        import razorpay
+        try:
+            if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
+                return Response({'error': 'Razorpay is not enabled.'}, status=status.HTTP_400_BAD_REQUEST)
+            client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+            razorpay_order = client.order.create({
+                'amount': int(total * 100), 'currency': 'INR',
+                'receipt': f'order_{uuid.uuid4().hex[:8]}', 'payment_capture': 1,
+            })
+        except Exception as exc:
+            logger.error('Razorpay order create failed: %s', exc)
+            return Response({'error': 'Payment gateway is not reachable. Please try again.'},
+                            status=status.HTTP_502_BAD_GATEWAY)
+        order.payment_result = {'method': 'razorpay', 'status': 'pending',
+                                'razorpay_order_id': razorpay_order['id']}
+        order.save(update_fields=['payment_result', 'updated_at'])
+        order_data = self.get_serializer(order).data
+        order_data['_id'] = str(order_data['id'])
+        return Response({'message': 'Order created successfully', 'order': order_data,
+                         'razorpay_order_id': razorpay_order['id'],
+                         'razorpayKeyId': settings.RAZORPAY_KEY_ID}, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
     def myorders(self, request):
@@ -2481,46 +2057,15 @@ class OrderViewSet(viewsets.ModelViewSet):
 
             orders = Order.objects.filter(user=request.user).order_by('-created_at')
 
-            # Auto-expire any paid, unverified, pending orders whose validity has passed
-            now = timezone.now()
-            for order in orders:
+            # Expire overdue paid orders (locked, refund-once; same code as the background job)
+            from .order_ops import expire_paid_order
+            for pk in Order.objects.filter(user=request.user, is_paid=True, is_verified=False, status='pending',
+                                           expires_at__lt=timezone.now()).values_list('pk', flat=True)[:50]:
                 try:
-                    if (
-                        order.is_paid
-                        and not order.is_verified
-                        and order.status == 'pending'
-                        and order.expires_at
-                        and order.expires_at < now
-                    ):
-                        with transaction.atomic():
-                            order.status = 'expired'
-                            order.save()
-                            # Return amount to wallet
-                            user = order.user
-                            user.balance += order.total_price
-                            user.save()
-                            # Log refund transaction
-                            Transaction.objects.create(
-                                user=user,
-                                shop=order.shop,
-                                order=order,
-                                amount=order.total_price,
-                                type='credit',
-                                status='success',
-                                payment_method='balance',
-                                description=f'Order {order.order_id} expired, amount returned to wallet.'
-                            )
-                            
-                            # Send WebSocket update for wallet balance change
-                            from api.tasks import send_wallet_update
-                            send_wallet_update(
-                                user_id=str(user.id),
-                                balance=float(user.balance),
-                                change=float(order.total_price),
-                                transaction_type='expiry_refund'
-                            )
-                except Exception:
-                    pass
+                    expire_paid_order(pk)
+                except Exception as exc:
+                    logger.error('Failed to expire order %s: %s', pk, exc)
+            orders = Order.objects.filter(user=request.user).select_related('shop').order_by('-created_at')
 
             # Group multi-shop sibling orders by their combined QR string (identical across siblings)
             grouped = {}
@@ -2614,118 +2159,74 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def shop(self, request):
-        """Get orders for a specific shop"""
+        """Get orders for a specific shop (optional ?days=N to limit history)."""
+        from .order_ops import expire_paid_order, expire_unpaid_order
         shop_id = request.query_params.get('shop_id') or request.query_params.get('id')
         if not shop_id:
             return Response({'error': 'Shop ID is required'}, status=status.HTTP_400_BAD_REQUEST)
-        
         try:
-            # Before returning, auto-mark any overdue orders as expired to keep UI in sync
-            now = timezone.now()
-            overdue = Order.objects.filter(
-                shop=shop_id,
-                status='pending',
-                is_verified=False,
-                expires_at__lt=now,
-            )
-            for o in overdue:
-                try:
-                    with transaction.atomic():
-                        o.status = 'expired'
-                        o.save(update_fields=['status', 'updated_at'])
-                        
-                        # If order was paid, refund to wallet
-                        if o.is_paid:
-                            user = o.user
-                            user.balance += o.total_price
-                            user.save()
-                            
-                            # Log refund transaction
-                            Transaction.objects.create(
-                                user=user,
-                                shop=o.shop,
-                                order=o,
-                                amount=o.total_price,
-                                type='credit',
-                                status='success',
-                                payment_method='balance',
-                                description=f'Order {o.order_id} expired, amount returned to wallet.'
-                            )
-                            
-                            # Send WebSocket update for wallet balance change
-                            try:
-                                from api.tasks import send_wallet_update
-                                send_wallet_update(
-                                    user_id=str(user.id),
-                                    balance=float(user.balance),
-                                    change=float(o.total_price),
-                                    transaction_type='expiry_refund'
-                                )
-                            except Exception:
-                                pass
-                except Exception as e:
-                    print(f"[ERROR] Failed to expire order {o.order_id}: {str(e)}")
-                    pass
+            shop_id = str(uuid.UUID(str(shop_id)))
+        except Exception:
+            return Response({'error': 'Invalid shop ID'}, status=status.HTTP_400_BAD_REQUEST)
+        if request.user.role == 'shopAdmin' and str(getattr(request.user, 'shop_id', '')) != shop_id:
+            return Response({'error': 'You can only view orders of your own shop'}, status=status.HTTP_403_FORBIDDEN)
 
-            orders = Order.objects.filter(shop=shop_id)
-            # Convert orders to dictionaries with proper UUID handling
-            orders_data = []
-            for order in orders:
-                # Process order items to include product information
-                processed_items = []
-                for item in order.order_items:
-                    try:
-                        product = Product.objects.get(id=item.get('product_id'))
-                        processed_item = {
-                            'product': {
-                                'name': product.name,
-                                'price': float(product.price)
-                            },
-                            'quantity': item.get('quantity', 0)
-                        }
-                        processed_items.append(processed_item)
-                    except Product.DoesNotExist:
-                        # If product doesn't exist, include basic info
-                        processed_item = {
-                            'product': {
-                                'name': 'Product Not Found',
-                                'price': 0
-                            },
-                            'quantity': item.get('quantity', 0)
-                        }
-                        processed_items.append(processed_item)
-                
-                order_dict = {
-                    '_id': str(order.id),
-                    'order_id': order.order_id,
-                    'user': {
-                        'name': order.user.name,
-                        'email': order.user.email,
-                        'rollNo': order.user.roll_no,
-                    },
-                    'total_price': float(order.total_price),
-                    'is_paid': order.is_paid,
-                    'payment_result': order.payment_result,
-                    'is_verified': order.is_verified,
-                    'status': order.status,
-                    'order_items': processed_items,
-                    'createdAt': order.created_at.isoformat() if order.created_at else None,
-                }
-                # Convenience flag to help UI distinguish admin rejection from natural expiry
-                try:
-                    pr = order.payment_result or {}
-                    order_dict['is_rejected'] = (
-                        order.status == 'expired' and (not order.is_paid) and (
-                            (pr.get('status') == 'refunded') or ('refunded_at' in pr) or (pr.get('reason') == 'admin_reject')
-                        )
-                    )
-                except Exception:
-                    order_dict['is_rejected'] = False
-                orders_data.append(order_dict)
-            return Response(orders_data)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+        # Expire overdue orders first (locked, refund-once; safe to run alongside the background job)
+        now = timezone.now()
+        for pk, is_paid in Order.objects.filter(shop_id=shop_id, status='pending', is_verified=False,
+                                                expires_at__lt=now).values_list('pk', 'is_paid')[:200]:
+            try:
+                if is_paid:
+                    expire_paid_order(pk)
+                else:
+                    expire_unpaid_order(pk, reason='validity_passed')
+            except Exception as exc:
+                logger.error('Failed to expire order %s: %s', pk, exc)
+
+        qs = Order.objects.filter(shop_id=shop_id).select_related('user').order_by('-created_at')
+        days = request.query_params.get('days')
+        if days:
+            try:
+                qs = qs.filter(created_at__gte=now - timedelta(days=max(1, min(int(days), 3650))))
+            except ValueError:
+                pass
+        orders = list(qs.only('id', 'order_id', 'user__name', 'user__email', 'user__roll_no', 'total_price',
+                              'is_paid', 'payment_result', 'is_verified', 'status', 'order_items', 'created_at'))
+        product_ids = {str(it.get('product_id')) for o in orders for it in (o.order_items or []) if it.get('product_id')}
+        valid_ids = []
+        for pid in product_ids:
+            try:
+                valid_ids.append(str(uuid.UUID(pid)))
+            except Exception:
+                pass
+        products = {str(pid): (name, float(price)) for pid, name, price in
+                    Product.objects.filter(id__in=valid_ids).values_list('id', 'name', 'price')}
+
+        orders_data = []
+        for order in orders:
+            processed_items = []
+            for item in (order.order_items or []):
+                name, price = products.get(str(item.get('product_id')), ('Product Not Found', 0))
+                processed_items.append({'product': {'name': name, 'price': price},
+                                        'quantity': item.get('quantity', 0)})
+            pr = order.payment_result if isinstance(order.payment_result, dict) else {}
+            orders_data.append({
+                '_id': str(order.id),
+                'order_id': order.order_id,
+                'user': {'name': order.user.name, 'email': order.user.email, 'rollNo': order.user.roll_no},
+                'total_price': float(order.total_price),
+                'is_paid': order.is_paid,
+                'payment_result': order.payment_result,
+                'is_verified': order.is_verified,
+                'status': order.status,
+                'order_items': processed_items,
+                'createdAt': order.created_at.isoformat() if order.created_at else None,
+                # Helps the UI tell an admin rejection from a natural expiry
+                'is_rejected': order.status == 'expired' and not order.is_paid and (
+                    pr.get('status') == 'refunded' or 'refunded_at' in pr or pr.get('reason') == 'admin_reject'),
+            })
+        return Response(orders_data)
+
     # Multi-shop endpoint removed
 
     @action(detail=False, methods=['get', 'post'])
@@ -3094,21 +2595,21 @@ class OrderViewSet(viewsets.ModelViewSet):
         try:
             from .websocket_utils import broadcast_order_verification
             order_data = OrderSerializer(order).data
-            print(f"DEBUG: About to broadcast order verification")
-            print(f"DEBUG: Order ID: {order.id} (type: {type(order.id)})")
-            print(f"DEBUG: Shop ID: {order.shop.id} (type: {type(order.shop.id)})")
-            print(f"DEBUG: Order data keys: {list(order_data.keys())}")
-            print(f"DEBUG: Order data ID: {order_data.get('id')} (type: {type(order_data.get('id'))})")
-            print(f"DEBUG: Order verification status: {order_data.get('is_verified')}")
+            logger.debug(f"DEBUG: About to broadcast order verification")
+            logger.debug(f"DEBUG: Order ID: {order.id} (type: {type(order.id)})")
+            logger.debug(f"DEBUG: Shop ID: {order.shop.id} (type: {type(order.shop.id)})")
+            logger.debug(f"DEBUG: Order data keys: {list(order_data.keys())}")
+            logger.debug(f"DEBUG: Order data ID: {order_data.get('id')} (type: {type(order_data.get('id'))})")
+            logger.debug(f"DEBUG: Order verification status: {order_data.get('is_verified')}")
             
             broadcast_order_verification(
                 order_id=str(order.id),
                 shop_id=str(order.shop.id),
                 order_data=order_data
             )
-            print(f"DEBUG: Order verification broadcast completed successfully")
+            logger.debug(f"DEBUG: Order verification broadcast completed successfully")
         except Exception as e:
-            print(f"DEBUG: Failed to broadcast order verification update: {e}")
+            logger.debug(f"DEBUG: Failed to broadcast order verification update: {e}")
             import traceback
             traceback.print_exc()
             # Non-fatal, don't block the response
@@ -3138,6 +2639,8 @@ class OrderViewSet(viewsets.ModelViewSet):
         
         # Verify signature
         try:
+            if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
+                return Response({'error': 'Razorpay is not enabled.'}, status=status.HTTP_400_BAD_REQUEST)
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
             params_dict = {
                 'razorpay_order_id': razorpay_order_id,
@@ -3473,6 +2976,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             # Verify signature with Razorpay
             import razorpay
             from django.conf import settings
+            if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
+                return Response({'error': 'Razorpay is not enabled.'}, status=status.HTTP_400_BAD_REQUEST)
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
             try:
                 client.utility.verify_payment_signature({
@@ -3669,17 +3174,17 @@ class ShopLogViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        print(f"[DEBUG] ShopLogViewSet - User: {user}, Role: {getattr(user, 'role', 'None')}, Is Superuser: {getattr(user, 'is_superuser', False)}")
+        logger.debug(f"[DEBUG] ShopLogViewSet - User: {user}, Role: {getattr(user, 'role', 'None')}, Is Superuser: {getattr(user, 'is_superuser', False)}")
         
         # Admin users should see all logs
         if getattr(user, 'role', None) == 'admin' or getattr(user, 'is_superuser', False):
-            print(f"[DEBUG] Admin user - returning all logs")
+            logger.debug(f"[DEBUG] Admin user - returning all logs")
             return ShopLog.objects.all().order_by('-created_at')
         elif getattr(user, 'role', None) == 'shopAdmin':
-            print(f"[DEBUG] Shop admin user - filtering by shop")
+            logger.debug(f"[DEBUG] Shop admin user - filtering by shop")
             return ShopLog.objects.filter(shop__shop_admin=user).order_by('-created_at')
         else:
-            print(f"[DEBUG] Regular user - no logs")
+            logger.debug(f"[DEBUG] Regular user - no logs")
             return ShopLog.objects.none()
 
     @action(detail=False, methods=['get'])
@@ -3704,39 +3209,39 @@ class ShopLogViewSet(viewsets.ModelViewSet):
             # Apply filters
             if shop_id:
                 queryset = queryset.filter(shop_id=shop_id)
-                print(f"[DEBUG] Filtered by shop_id: {shop_id}")
+                logger.debug(f"[DEBUG] Filtered by shop_id: {shop_id}")
             
             if action:
                 queryset = queryset.filter(action=action)
-                print(f"[DEBUG] Filtered by action: {action}")
+                logger.debug(f"[DEBUG] Filtered by action: {action}")
             
             if start_date:
-                print(f"[DEBUG] Start date received: {start_date}, type: {type(start_date)}")
+                logger.debug(f"[DEBUG] Start date received: {start_date}, type: {type(start_date)}")
                 try:
                     # Handle different date formats
                     if isinstance(start_date, str):
                         queryset = queryset.filter(created_at__date__gte=start_date)
-                        print(f"[DEBUG] Filtered by start_date: {start_date}")
+                        logger.debug(f"[DEBUG] Filtered by start_date: {start_date}")
                     else:
-                        print(f"[DEBUG] Start date is not a string, skipping filter")
+                        logger.debug(f"[DEBUG] Start date is not a string, skipping filter")
                 except Exception as e:
-                    print(f"[DEBUG] Error filtering by start_date: {e}")
+                    logger.debug(f"[DEBUG] Error filtering by start_date: {e}")
             
             if end_date:
-                print(f"[DEBUG] End date received: {end_date}, type: {type(end_date)}")
+                logger.debug(f"[DEBUG] End date received: {end_date}, type: {type(end_date)}")
                 try:
                     # Handle different date formats
                     if isinstance(end_date, str):
                         queryset = queryset.filter(created_at__date__lte=end_date)
-                        print(f"[DEBUG] Filtered by end_date: {end_date}")
+                        logger.debug(f"[DEBUG] Filtered by end_date: {end_date}")
                     else:
-                        print(f"[DEBUG] End date is not a string, skipping filter")
+                        logger.debug(f"[DEBUG] End date is not a string, skipping filter")
                 except Exception as e:
-                    print(f"[DEBUG] Error filtering by end_date: {e}")
+                    logger.debug(f"[DEBUG] Error filtering by end_date: {e}")
             
             if performed_by:
                 queryset = queryset.filter(performed_by__name__icontains=performed_by)
-                print(f"[DEBUG] Filtered by performed_by: {performed_by}")
+                logger.debug(f"[DEBUG] Filtered by performed_by: {performed_by}")
             
             # Order by creation date
             queryset = queryset.order_by('-created_at')
@@ -3764,7 +3269,7 @@ class ShopLogViewSet(viewsets.ModelViewSet):
 
     def list(self, request, *args, **kwargs):
         """Override list method to add debugging and proper filtering"""
-        print(f"[DEBUG] ShopLogViewSet.list called by user: {request.user}, role: {getattr(request.user, 'role', 'None')}")
+        logger.debug(f"[DEBUG] ShopLogViewSet.list called by user: {request.user}, role: {getattr(request.user, 'role', 'None')}")
         
         try:
             # Get the base queryset
@@ -3779,40 +3284,40 @@ class ShopLogViewSet(viewsets.ModelViewSet):
             page = int(request.query_params.get('page', 1))
             limit = int(request.query_params.get('limit', 50))
             
-            print(f"[DEBUG] Filter params - shop: {shop_id}, action: {action}, start: {start_date}, end: {end_date}, user: {performed_by}, page: {page}, limit: {limit}")
+            logger.debug(f"[DEBUG] Filter params - shop: {shop_id}, action: {action}, start: {start_date}, end: {end_date}, user: {performed_by}, page: {page}, limit: {limit}")
             
             # Apply filters
             if shop_id:
                 queryset = queryset.filter(shop_id=shop_id)
-                print(f"[DEBUG] Filtered by shop_id: {shop_id}")
+                logger.debug(f"[DEBUG] Filtered by shop_id: {shop_id}")
             
             if action:
                 queryset = queryset.filter(action=action)
-                print(f"[DEBUG] Filtered by action: {action}")
+                logger.debug(f"[DEBUG] Filtered by action: {action}")
             
             if start_date:
                 queryset = queryset.filter(created_at__date__gte=start_date)
-                print(f"[DEBUG] Filtered by start_date: {start_date}")
+                logger.debug(f"[DEBUG] Filtered by start_date: {start_date}")
             
             if end_date:
                 queryset = queryset.filter(created_at__date__lte=end_date)
-                print(f"[DEBUG] Filtered by end_date: {end_date}")
+                logger.debug(f"[DEBUG] Filtered by end_date: {end_date}")
             
             if performed_by:
                 queryset = queryset.filter(performed_by__name__icontains=performed_by)
-                print(f"[DEBUG] Filtered by performed_by: {performed_by}")
+                logger.debug(f"[DEBUG] Filtered by performed_by: {performed_by}")
             
             # Order by creation date (newest first)
             queryset = queryset.order_by('-created_at')
             
             # Get total count before pagination
             total = queryset.count()
-            print(f"[DEBUG] Total logs after filtering: {total}")
+            logger.debug(f"[DEBUG] Total logs after filtering: {total}")
             
             # Apply pagination
             offset = (page - 1) * limit
             logs = queryset[offset:offset + limit]
-            print(f"[DEBUG] Pagination - offset: {offset}, limit: {limit}, returned: {len(logs)}")
+            logger.debug(f"[DEBUG] Pagination - offset: {offset}, limit: {limit}, returned: {len(logs)}")
             
             # Serialize the paginated results
             serializer = self.get_serializer(logs, many=True)
@@ -3827,9 +3332,9 @@ class ShopLogViewSet(viewsets.ModelViewSet):
                 'hasPrevious': page > 1
             }
             
-            print(f"[DEBUG] Response - total: {total}, pages: {response_data['totalPages']}, current: {page}")
-            print(f"[DEBUG] Response data keys: {list(response_data.keys())}")
-            print(f"[DEBUG] Results count: {len(response_data['results'])}")
+            logger.debug(f"[DEBUG] Response - total: {total}, pages: {response_data['totalPages']}, current: {page}")
+            logger.debug(f"[DEBUG] Response data keys: {list(response_data.keys())}")
+            logger.debug(f"[DEBUG] Results count: {len(response_data['results'])}")
             return Response(response_data)
             
         except Exception as e:
@@ -3861,7 +3366,7 @@ class ShopLogViewSet(viewsets.ModelViewSet):
                 }
             )
             
-            print(f"[DEBUG] Test log created: {test_log.id}")
+            logger.debug(f"[DEBUG] Test log created: {test_log.id}")
             
             return Response({
                 'message': 'Test log created successfully',
@@ -3971,6 +3476,7 @@ class CreateSessionView(APIView):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated, IsPlatformAdmin])
 def test_websocket(request):
     """Test endpoint to verify WebSocket configuration"""
     return Response({
@@ -3981,6 +3487,7 @@ def test_websocket(request):
     })
 
 @api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated, IsPlatformAdmin])
 def test_wallet_update(request):
     """Test endpoint to trigger wallet update via WebSocket"""
     from api.tasks import send_wallet_update

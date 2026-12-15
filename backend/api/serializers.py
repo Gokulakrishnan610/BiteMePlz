@@ -25,7 +25,8 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'name', 'roll_no', 'email', 'role', 'year', 'department', 'shop', 'is_verified', 'balance', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        # Money, role and verification can never be changed through this API.
+        read_only_fields = ['id', 'email', 'role', 'is_verified', 'balance', 'created_at', 'updated_at']
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
