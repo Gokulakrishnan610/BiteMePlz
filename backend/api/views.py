@@ -634,7 +634,34 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response({'error': f'Failed to create shop admin: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class ShopViewSet(viewsets.ModelViewSet):
+class PublicListCacheMixin:
+    """Lunch-rush relief: the public shop/product lists are the same for every
+    student, so keep each answer for a few seconds in Redis. Staff always get
+    fresh data. Stock shown may be up to PUBLIC_LIST_CACHE_SECONDS old; the
+    real stock is always checked again when an order is placed."""
+    PUBLIC_LIST_CACHE_SECONDS = 3
+
+    def list(self, request, *args, **kwargs):
+        from django.core.cache import cache
+        if getattr(request.user, 'role', None) in ('admin', 'shopAdmin'):
+            return super().list(request, *args, **kwargs)
+        key = f'publist:{self.__class__.__name__}:{request.get_full_path()}'
+        try:
+            data = cache.get(key)
+        except Exception:
+            data = None
+        if data is not None:
+            return Response(data)
+        response = super().list(request, *args, **kwargs)
+        if response.status_code == 200:
+            try:
+                cache.set(key, response.data, self.PUBLIC_LIST_CACHE_SECONDS)
+            except Exception:
+                pass
+        return response
+
+
+class ShopViewSet(PublicListCacheMixin, viewsets.ModelViewSet):
     queryset = Shop.objects.all()
     serializer_class = ShopSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -975,7 +1002,7 @@ class ShopViewSet(viewsets.ModelViewSet):
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class ProductViewSet(viewsets.ModelViewSet):
+class ProductViewSet(PublicListCacheMixin, viewsets.ModelViewSet):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [permissions.IsAuthenticated]

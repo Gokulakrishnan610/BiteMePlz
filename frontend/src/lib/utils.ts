@@ -4,7 +4,7 @@ import { twMerge } from "tailwind-merge"
 // In production, media may be served from Azure Blob Storage (full URL returned by backend)
 // or from the API server itself. Always prefer full URLs returned by the backend.
 export const MEDIA_BASE_URL = import.meta.env.PROD
-  ? (import.meta.env.VITE_API_BASE_URL || 'https://rec-kiosk-api-31875.azurewebsites.net')
+  ? (import.meta.env.VITE_API_BASE_URL || '')
   : "";
 
 export function getMediaUrl(path: string): string {

@@ -7,7 +7,12 @@ function resolveApiBaseUrl(): string {
     return envUrl.trim();
   }
 
-  // 2) Next: user override persisted in localStorage
+  // 2) Production: the API lives on the same domain as the app (nginx routes /api).
+  if (import.meta.env.PROD) {
+    return '';
+  }
+
+  // 3) Dev only: user override persisted in localStorage
   try {
     const saved = localStorage.getItem('API_BASE_URL');
     if (saved && typeof saved === 'string' && saved.trim()) {
@@ -15,11 +20,6 @@ function resolveApiBaseUrl(): string {
     }
   } catch {}
 
-  // 3) Production fallback
-  if (import.meta.env.PROD) {
-    // Default production API. Override via VITE_API_BASE_URL or localStorage 'API_BASE_URL'.
-    return 'https://rec-kiosk-api-31875.azurewebsites.net';
-  }
   // 4) Dev: use Vite proxy with relative path
   return '';
 }
@@ -31,9 +31,6 @@ const api = axios.create({
 });
 
 // Debug logging to show which backend URL is being used
-console.log('🔗 API Base URL:', api.defaults.baseURL || resolveApiBaseUrl());
-console.log('🌍 Environment:', import.meta.env.PROD ? 'PRODUCTION' : 'DEVELOPMENT');
-console.log('🔧 VITE_API_BASE_URL:', (import.meta as any).env?.VITE_API_BASE_URL || 'Not set');
 
 export function setApiBaseUrl(newUrl: string) {
   if (!newUrl || typeof newUrl !== 'string') return;
