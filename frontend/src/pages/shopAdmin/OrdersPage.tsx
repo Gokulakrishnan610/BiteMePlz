@@ -5,6 +5,8 @@ import { Input } from '../../components/ui/input';
 
 import type React from "react"
 import { useCallback, useEffect, useState } from "react"
+import OrderStageControl from "../../components/OrderStageControl"
+import type { OrderStage } from "../../lib/orderStages"
 import api from "../../api"
 import { ShoppingBag, AlertCircle, Calendar, X, ArrowUpDown } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
@@ -35,6 +37,8 @@ interface Order {
     name: string
   }
   is_rejected?: boolean
+  flow_stages: OrderStage[]
+  flow_stage: string
 }
 
 type SortField = "date" | "total" | "status"
@@ -76,6 +80,8 @@ const OrdersPage: React.FC = () => {
         created_at: order.createdAt,
         shop: { name: "Current Shop" }, // Placeholder since we're in shop context
         is_rejected: !!order.is_rejected,
+        flow_stages: Array.isArray(order.flow_stages) ? order.flow_stages : [],
+        flow_stage: order.flow_stage || '',
       }))
       setOrders(transformedOrders)
       setLoading(false)
@@ -336,6 +342,14 @@ const OrdersPage: React.FC = () => {
                         </span>
                       )}
                       {/* Accept/Reject buttons removed */}
+                  {order.flow_stages.length > 0 && order.status === "pending" && order.payment_status === "paid" && (
+                    <OrderStageControl
+                      orderId={order._id}
+                      stages={order.flow_stages}
+                      current={order.flow_stage}
+                      onUpdated={(stage) => setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, flow_stage: stage } : o)))}
+                    />
+                  )}
                     </div>
                   </td>
                   <td className="p-3 text-sm">{new Date(order.created_at).toLocaleDateString()}</td>
@@ -432,6 +446,16 @@ const OrdersPage: React.FC = () => {
                   )}
                   {/* Accept/Reject buttons removed */}
                 </div>
+                {order.flow_stages.length > 0 && order.status === "pending" && order.payment_status === "paid" && (
+                  <div className="mt-3">
+                    <OrderStageControl
+                      orderId={order._id}
+                      stages={order.flow_stages}
+                      current={order.flow_stage}
+                      onUpdated={(stage) => setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, flow_stage: stage } : o)))}
+                    />
+                  </div>
+                )}
               </div>
             </Card>
           ))}

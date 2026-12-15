@@ -562,7 +562,7 @@ class UserViewSet(viewsets.ModelViewSet):
             admin_email = request.data.get('email')
             admin_password = request.data.get('password')
             final_validity_time = request.data.get('final_validity_time')
-            qr_validity_minutes = request.data.get('qrValidityMinutes', 20)
+            qr_validity_minutes = request.data.get('qr_validity_minutes', request.data.get('qrValidityMinutes', 20))
 
             # Validate required fields
             if not all([shop_name, shop_description, shop_location, admin_name, admin_email, admin_password]):
@@ -605,7 +605,9 @@ class UserViewSet(viewsets.ModelViewSet):
                 'shop_admin_id': user.id,
                 'final_validity_time': final_validity_time,
                 'next_opening_time': final_validity_time,
-                'qr_validity_minutes': qr_validity_minutes
+                'qr_validity_minutes': qr_validity_minutes,
+                'order_flow_enabled': bool(request.data.get('order_flow_enabled', False)),
+                'order_flow_stages': request.data.get('order_flow_stages') or [],
             }
             
             # Only add image if it's not empty
@@ -1511,7 +1513,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     # Only admins / shop admins may change orders or hand food out.
     STAFF_ONLY_ACTIONS = {
         'update', 'partial_update', 'verify', 'reject', 'mark_item_bought', 'search', 'shop',
-        'scan_qr', 'scan_qr_code', 'update_expiry',
+        'scan_qr', 'scan_qr_code', 'update_expiry', 'set_stage',
     }
 
     def get_authenticators(self):
@@ -1975,6 +1977,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                         stock_reserved=True,
                         status='pending',
                         payment_result={'method': payment_method, 'status': 'pending'},
+                        flow_stages=list(shop.order_flow_stages or []) if shop.order_flow_enabled else [],
                     )
                     if payment_method == 'balance':
                         new_balance = debit_wallet(acting_user.id, total)
@@ -2075,6 +2078,45 @@ class OrderViewSet(viewsets.ModelViewSet):
         return Response({'message': 'Order created successfully', 'order': order_data,
                          'razorpay_order_id': razorpay_order['id'],
                          'razorpayKeyId': settings.RAZORPAY_KEY_ID}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'])
+    def set_stage(self, request, pk=None):
+        """Made-to-order: shop staff move an order to one of its status steps
+        (body: {"stage": "<key>"}; "" = back to "order placed")."""
+        stage = str(request.data.get('stage', '')).strip()
+        with transaction.atomic():
+            try:
+                order = Order.objects.select_for_update().select_related('shop').get(pk=pk)
+            except (Order.DoesNotExist, ValueError, Exception):
+                return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
+            if request.user.role == 'shopAdmin' and str(getattr(request.user, 'shop_id', '')) != str(order.shop_id):
+                return Response({'error': 'You can only update orders of your own shop'}, status=status.HTTP_403_FORBIDDEN)
+            if not order.flow_stages:
+                return Response({'error': 'This order has no status steps'}, status=status.HTTP_400_BAD_REQUEST)
+            if not order.is_paid or order.status != 'pending' or order.is_verified:
+                return Response({'error': 'Only paid orders that are not collected yet can be updated'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            stages = {st.get('key'): st for st in order.flow_stages}
+            if stage and stage not in stages:
+                return Response({'error': 'Unknown status step'}, status=status.HTTP_400_BAD_REQUEST)
+            now = timezone.now()
+            order.flow_stage = stage
+            order.flow_history = list(order.flow_history or []) + [{
+                'key': stage, 'label': stages[stage]['label'] if stage else 'Order placed',
+                'at': now.isoformat(), 'by': getattr(request.user, 'name', '') or request.user.email,
+            }]
+            # The shop is working on it: give the student the normal pickup window from now,
+            # so a meal that takes long to cook is never auto-expired and refunded meanwhile.
+            order.expires_at = max(order.expires_at, now + timedelta(minutes=order.shop.qr_validity_minutes))
+            order.save(update_fields=['flow_stage', 'flow_history', 'expires_at', 'updated_at'])
+        try:
+            from .event_bus import publish_order_update
+            publish_order_update(order, 'stage')
+        except Exception:
+            pass
+        data = self.get_serializer(order).data
+        data['_id'] = str(data['id'])
+        return Response(data)
 
     @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
     def myorders(self, request):
@@ -2220,7 +2262,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             except ValueError:
                 pass
         orders = list(qs.only('id', 'order_id', 'user__name', 'user__email', 'user__roll_no', 'total_price',
-                              'is_paid', 'payment_result', 'is_verified', 'status', 'order_items', 'created_at'))
+                              'is_paid', 'payment_result', 'is_verified', 'status', 'order_items', 'created_at',
+                              'flow_stages', 'flow_stage'))
         product_ids = {str(it.get('product_id')) for o in orders for it in (o.order_items or []) if it.get('product_id')}
         valid_ids = []
         for pid in product_ids:
@@ -2250,6 +2293,8 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'status': order.status,
                 'order_items': processed_items,
                 'createdAt': order.created_at.isoformat() if order.created_at else None,
+                'flow_stages': order.flow_stages or [],
+                'flow_stage': order.flow_stage or '',
                 # Helps the UI tell an admin rejection from a natural expiry
                 'is_rejected': order.status == 'expired' and not order.is_paid and (
                     pr.get('status') == 'refunded' or 'refunded_at' in pr or pr.get('reason') == 'admin_reject'),

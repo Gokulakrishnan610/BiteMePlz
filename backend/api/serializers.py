@@ -116,8 +116,24 @@ class ShopSerializer(serializers.ModelSerializer):
         model = Shop
         fields = ['id', 'name', 'description', 'location', 'image', 'shop_admin', 'shop_admin_id',
                  'is_active', 'is_open', 'disabled_categories', 'final_validity_time', 'next_opening_time', 'qr_validity_minutes',
+                 'order_flow_enabled', 'order_flow_stages',
                  'created_at', 'updated_at']
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate_order_flow_stages(self, value):
+        from .order_flow import clean_stages
+        try:
+            return clean_stages(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc))
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        enabled = attrs.get('order_flow_enabled', getattr(self.instance, 'order_flow_enabled', False))
+        stages = attrs.get('order_flow_stages', getattr(self.instance, 'order_flow_stages', []))
+        if enabled and not stages:
+            raise serializers.ValidationError({'order_flow_stages': 'Add at least one status step, or turn made-to-order off.'})
+        return attrs
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -193,8 +209,8 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'order_id', 'user', 'user_id', 'shop', 'shop_id', 'order_items', 
                  'total_price', 'payment_result', 'is_paid', 'paid_at', 'qr_code', 'qr_valid_until',
                  'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at',
-                 'status', 'expires_at', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at']
+                 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history']
 
     def create(self, validated_data):
         # Handle order_items from request data

@@ -108,6 +108,10 @@ class Shop(models.Model):
         default=1,
         validators=[MinValueValidator(1), MaxValueValidator(60)]
     )
+    # Made-to-order shops: the shop moves each order through these steps
+    # (e.g. accepted -> cooking -> ready). List of {key, label, icon}.
+    order_flow_enabled = models.BooleanField(default=False)
+    order_flow_stages = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -218,6 +222,11 @@ class Order(models.Model):
     expires_at = models.DateTimeField()
     # True while this order holds stock (taken at checkout, given back on expiry/cancel/reject).
     stock_reserved = models.BooleanField(default=False)
+    # Made-to-order progress. flow_stages is a copy of the shop's steps taken when the
+    # order was placed (later edits to the shop don't break running orders).
+    flow_stages = models.JSONField(default=list, blank=True)
+    flow_stage = models.CharField(max_length=40, blank=True, default='')
+    flow_history = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

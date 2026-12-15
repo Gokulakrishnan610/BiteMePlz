@@ -7,6 +7,8 @@ import api from '../../api';
 import { Store, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import ImageUpload from '../../components/ImageUpload';
+import OrderStageEditor from '../../components/OrderStageEditor';
+import type { OrderStage } from '../../lib/orderStages';
 
 const CreateShopPage: React.FC = () => {
   const navigate = useNavigate();
@@ -22,6 +24,8 @@ const CreateShopPage: React.FC = () => {
     final_validity_time: '18:30', // Default to 6:30 PM
     qr_validity_minutes: '20'
   });
+  const [orderFlowEnabled, setOrderFlowEnabled] = useState(false);
+  const [orderFlowStages, setOrderFlowStages] = useState<OrderStage[]>([]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +55,11 @@ const CreateShopPage: React.FC = () => {
         throw new Error('QR validity must be between 1 and 60 minutes');
       }
 
+      if (orderFlowEnabled) {
+        if (orderFlowStages.length === 0) throw new Error('Add at least one order status step, or turn made-to-order off');
+        if (orderFlowStages.some((st) => !st.label.trim())) throw new Error('Every order status step needs a name');
+      }
+
       // Create final validity time for today
       const now = new Date();
       const [hours, minutes] = formData.final_validity_time.split(':');
@@ -71,7 +80,9 @@ const CreateShopPage: React.FC = () => {
         shopLocation: formData.shopLocation,
         shopImage: formData.shopImage || '',
         final_validity_time: final_validityDate.toISOString(),
-        qr_validity_minutes: qrMinutes
+        qr_validity_minutes: qrMinutes,
+        order_flow_enabled: orderFlowEnabled,
+        order_flow_stages: orderFlowEnabled ? orderFlowStages.map((st) => ({ ...st, label: st.label.trim() })) : [],
       };
 
       await api.post('/api/users/shop_admin/', payload);
@@ -79,7 +90,9 @@ const CreateShopPage: React.FC = () => {
       toast.success('shop created successfully');
       navigate('/backoffice/shops');
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to create shop';
+      const d = error.response?.data || {};
+      const fieldError = [d.order_flow_stages, d.non_field_errors, d.qr_validity_minutes].flat().find(Boolean);
+      const errorMessage = fieldError || error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to create shop';
       toast.error(errorMessage);
     } finally {
       setLoading(false);
@@ -202,6 +215,14 @@ const CreateShopPage: React.FC = () => {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="border-t border-border pt-4 sm:pt-6">
+            <OrderStageEditor
+              enabled={orderFlowEnabled}
+              stages={orderFlowStages}
+              onChange={(enabled, stages) => { setOrderFlowEnabled(enabled); setOrderFlowStages(stages); }}
+            />
           </div>
 
           <div className="space-y-4">

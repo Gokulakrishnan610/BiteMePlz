@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import Navbar from '../../components/Navbar';
+import OrderProgress from '../../components/OrderProgress';
+import type { OrderStage } from '../../lib/orderStages';
 import { useEventStream } from '../../context/EventStreamContext';
 import { useEventStreamSubscription } from '../../hooks/useEventStreamSubscription';
 import type { OrderVerificationEvent } from '../../lib/realtime';
@@ -36,6 +38,9 @@ interface Order {
   balance_amount: number;
   final_validity: string;
   status: 'pending' | 'completed' | 'expired';
+  flow_stages?: OrderStage[];
+  flow_stage?: string;
+  flow_history?: { key: string; at: string }[];
   payment_result?: {
     razorpay_payment_id?: string;
     razorpay_order_id?: string;
@@ -155,6 +160,19 @@ const OrderDetailsPage: React.FC = () => {
       enabled: true,
       intervalMs: 10000,
       fetcher: fetchOrder,
+    },
+  });
+
+  // Made-to-order: the shop changed this order's status step -> reload it right away
+  useEventStreamSubscription(register, {
+    events: {
+      order_update: (payload) => {
+        const data = payload as { id?: string; order_id?: string };
+        const mine = String(order?._id || (order as any)?.id || '');
+        if ((data.id && String(data.id) === mine) || (data.order_id && data.order_id === order?.order_id)) {
+          fetchOrder();
+        }
+      },
     },
   });
 
@@ -510,6 +528,15 @@ const OrderDetailsPage: React.FC = () => {
             {/* Sidebar */}
             {order.is_paid && (
               <div className="lg:col-span-1 space-y-6">
+                {order.flow_stages && order.flow_stages.length > 0 && (
+                  <OrderProgress
+                    stages={order.flow_stages}
+                    current={order.flow_stage || ''}
+                    pickedUp={order.is_verified}
+                    expired={order.status === 'expired'}
+                    history={order.flow_history}
+                  />
+                )}
                 {/* Order Status */}
                 <Card>
                   <CardHeader>

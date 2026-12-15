@@ -2,6 +2,8 @@ import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import React, { useState, useEffect } from 'react';
+import OrderStageEditor from '../../components/OrderStageEditor';
+import type { OrderStage } from '../../lib/orderStages';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../api';
 import { Store, Clock, ArrowLeft, Key } from 'lucide-react';
@@ -45,6 +47,8 @@ const EditShopPage: React.FC = () => {
     shopName: ''
   });
   const [changingPassword, setChangingPassword] = useState(false);
+  const [orderFlowEnabled, setOrderFlowEnabled] = useState(false);
+  const [orderFlowStages, setOrderFlowStages] = useState<OrderStage[]>([]);
   const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -73,10 +77,12 @@ const EditShopPage: React.FC = () => {
           final_validity_time: validityTime,
           qr_validity_minutes: (data.qr_validity_minutes || 20).toString()
         });
+        setOrderFlowEnabled(Boolean(data.order_flow_enabled));
+        setOrderFlowStages(Array.isArray(data.order_flow_stages) ? data.order_flow_stages : []);
         setLoading(false);
       } catch (error) {
         toast.error('Failed to load shop details');
-        navigate('/admin/shops');
+        navigate('/backoffice/shops');
       }
     };
 
@@ -93,6 +99,11 @@ const EditShopPage: React.FC = () => {
       // Validate required fields
       if (!formData.name || !formData.description || !formData.location) {
         throw new Error('Please fill in all required fields');
+      }
+
+      if (orderFlowEnabled) {
+        if (orderFlowStages.length === 0) throw new Error('Add at least one order status step, or turn made-to-order off');
+        if (orderFlowStages.some((st) => !st.label.trim())) throw new Error('Every order status step needs a name');
       }
 
       // Validate QR validity minutes
@@ -120,7 +131,9 @@ const EditShopPage: React.FC = () => {
         is_active: formData.is_active,
         is_open: formData.is_open,
         final_validity_time: final_validityDate.toISOString(),
-        qr_validity_minutes: qrMinutes
+        qr_validity_minutes: qrMinutes,
+        order_flow_enabled: orderFlowEnabled,
+        order_flow_stages: orderFlowEnabled ? orderFlowStages.map((st) => ({ ...st, label: st.label.trim() })) : [],
       };
 
       await api.patch(`/api/shops/${id}/`, payload);
@@ -128,7 +141,9 @@ const EditShopPage: React.FC = () => {
       toast.success('shop updated successfully');
       navigate('/backoffice/shops');
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to update shop';
+      const d = error.response?.data || {};
+      const fieldError = [d.order_flow_stages, d.non_field_errors, d.qr_validity_minutes].flat().find(Boolean);
+      const errorMessage = fieldError || error.response?.data?.message || error.message || 'Failed to update shop';
       toast.error(errorMessage);
     } finally {
       setSaving(false);
@@ -214,7 +229,7 @@ const EditShopPage: React.FC = () => {
     <div className="max-w-2xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center mb-4 sm:mb-6 space-y-2 sm:space-y-0">
         <Button variant="ghost"
-          onClick={() => navigate('/admin/shops')}
+          onClick={() => navigate('/backoffice/shops')}
           className="flex items-center text-primary hover:underline mr-0 sm:mr-4 w-fit"
         >
           <ArrowLeft size={20} className="mr-2" />
@@ -371,10 +386,18 @@ const EditShopPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="border-t border-border pt-4 sm:pt-6">
+            <OrderStageEditor
+              enabled={orderFlowEnabled}
+              stages={orderFlowStages}
+              onChange={(enabled, stages) => { setOrderFlowEnabled(enabled); setOrderFlowStages(stages); }}
+            />
+          </div>
+
           <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4">
             <Button variant="ghost"
               type="button"
-              onClick={() => navigate('/admin/shops')}
+              onClick={() => navigate('/backoffice/shops')}
               className="btn-secondary w-full sm:w-auto"
             >
               Cancel

@@ -154,6 +154,7 @@ def publish_order_update(order, action: str = 'updated') -> None:
         'status': order.status,
         'is_paid': order.is_paid,
         'is_verified': order.is_verified,
+        'flow_stage': getattr(order, 'flow_stage', '') or '',
         'action': action,
         'shop_id': str(order.shop_id),
     }
