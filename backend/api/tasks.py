@@ -159,3 +159,44 @@ def cleanup_pending_razorpay_orders():
         except Exception as exc:
             logger.error('Error expiring pending Razorpay order %s: %s', pk, exc)
     return count
+
+
+# ------------------------------------------------------------------ emails (sent by the worker,
+# so checkout never waits for the mail server)
+@shared_task(name='api.tasks.send_order_email', autoretry_for=(Exception,), retry_backoff=30, max_retries=3)
+def send_order_email(kind: str, order_id: str, reason: str = ''):
+    from . import emails
+    order = Order.objects.select_related('user', 'shop').filter(pk=order_id).first()
+    if not order or not order.user or not order.user.email or order.user.email.endswith(('.local', '@kiosk.local')):
+        return False
+    if kind == 'confirmation':
+        return emails.send_order_confirmation(order)
+    if kind == 'ready':
+        return emails.send_order_ready(order)
+    if kind == 'refund':
+        return emails.send_refund(order, reason)
+    return False
+
+
+@shared_task(name='api.tasks.send_account_email')
+def send_account_email(kind: str, user_id: str):
+    from . import emails
+    from .models import User
+    user = User.objects.filter(pk=user_id).first()
+    if not user or not user.email:
+        return False
+    if kind == 'welcome':
+        return emails.send_welcome(user.email, user.name)
+    return False
+
+
+def queue_order_email(kind: str, order_id, reason: str = ''):
+    """Queue after the database commit; never raises."""
+    from django.db import transaction as _tx
+
+    def _go():
+        try:
+            send_order_email.delay(kind, str(order_id), reason)
+        except Exception as exc:
+            logger.warning('could not queue %s email for %s: %s', kind, order_id, exc)
+    _tx.on_commit(_go)

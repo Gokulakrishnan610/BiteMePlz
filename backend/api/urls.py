@@ -196,6 +196,11 @@ class VerifyOTPView(APIView):
             # Mark user as verified and clear OTP
             user.is_verified = True
             user.otp = None
+            try:
+                from .tasks import send_account_email
+                send_account_email.delay('welcome', str(user.id))
+            except Exception:
+                pass
             user.save()
             
             # Generate token
@@ -365,12 +370,12 @@ class ForgotPasswordRequestView(APIView):
 
             # Send OTP email asynchronously
             from threading import Thread
-            from .utils import send_resend_otp_email
+            from .utils import send_password_reset_email
             
             def send_email_async():
                 try:
                     print(f"📧 Attempting to send password reset email to {user.email}...")
-                    email_sent = send_resend_otp_email(user.email, otp, user.name)
+                    email_sent = send_password_reset_email(user.email, otp, user.name)
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:
@@ -486,12 +491,12 @@ class ResendResetOTPView(APIView):
 
             # Send OTP email asynchronously
             from threading import Thread
-            from .utils import send_resend_otp_email
+            from .utils import send_password_reset_email
             
             def send_email_async():
                 try:
                     print(f"📧 Attempting to resend password reset email to {user.email}...")
-                    email_sent = send_resend_otp_email(user.email, otp, user.name)
+                    email_sent = send_password_reset_email(user.email, otp, user.name)
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:

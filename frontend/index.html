@@ -1,16 +1,82 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/images/logo.png" />
     <link rel="shortcut icon" type="image/png" href="/images/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>REC Kiosk - Campus Food Ordering</title>
-    <meta name="description" content="REC Kiosk - Order food from campus shops easily" />
+    <title>REC Food | Order from Campus Canteens — Rajalakshmi Engineering College</title>
+    <meta name="description" content="REC Food is the official food ordering app of Rajalakshmi Engineering College, Chennai. Order from campus canteens and shops, pay by REC wallet or UPI, get live offers, track your order and pick up without waiting in the queue." />
+    <meta name="keywords" content="REC Food, Rajalakshmi Engineering College canteen, REC canteen order, campus food ordering, college canteen app Chennai, Thandalam food, REC wallet, order food online college" />
+    <meta name="application-name" content="REC Food" />
+    <meta name="author" content="Rajalakshmi Engineering College" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <meta name="geo.region" content="IN-TN" />
+    <meta name="geo.placename" content="Thandalam, Chennai" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Link previews (WhatsApp, Instagram, LinkedIn, Facebook) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="REC Food — Rajalakshmi Engineering College" />
+    <meta property="og:title" content="REC Food | Hungry? Order ahead, pick up fast" />
+    <meta property="og:description" content="Order from Rajalakshmi Engineering College canteens and shops. Pay by REC wallet or UPI, grab live offers and skip the queue." />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="REC Food — campus food ordering at Rajalakshmi Engineering College" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="REC Food | Order from campus canteens" />
+    <meta name="twitter:description" content="Rajalakshmi Engineering College food ordering: wallet or UPI, live offers, order tracking." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.jpg" />
+
+    <!-- Structured data for Google (data only, never executed) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollegeOrUniversity",
+          "@id": "https://www.rajalakshmi.org/#college",
+          "name": "Rajalakshmi Engineering College",
+          "alternateName": "REC",
+          "url": "https://www.rajalakshmi.org/",
+          "address": { "@type": "PostalAddress", "streetAddress": "Rajalakshmi Nagar, Thandalam", "addressLocality": "Chennai",
+                       "addressRegion": "Tamil Nadu", "postalCode": "602105", "addressCountry": "IN" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "%VITE_SITE_URL%/#website",
+          "name": "REC Food",
+          "url": "%VITE_SITE_URL%/",
+          "inLanguage": "en-IN",
+          "publisher": { "@id": "https://www.rajalakshmi.org/#college" }
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "%VITE_SITE_URL%/#app",
+          "name": "REC Food",
+          "url": "%VITE_SITE_URL%/",
+          "applicationCategory": "LifestyleApplication",
+          "applicationSubCategory": "Campus food ordering",
+          "operatingSystem": "Any (web browser; installable on Android and iPhone)",
+          "inLanguage": "en-IN",
+          "isAccessibleForFree": true,
+          "image": "%VITE_SITE_URL%/og-image.jpg",
+          "featureList": ["Order from campus canteens and shops", "REC wallet and UPI payments", "Live offers and coupons",
+                          "Live order tracking for made-to-order food", "Pick up without queueing"],
+          "provider": { "@id": "https://www.rajalakshmi.org/#college" }
+        }
+      ]
+    }
+    </script>
     <meta name="theme-color" content="#6a1b9a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="REC Kiosk" />
+    <meta name="apple-mobile-web-app-title" content="REC Food" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="msapplication-TileColor" content="#6a1b9a" />
     <meta name="msapplication-tap-highlight" content="no" />
@@ -28,6 +94,14 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:40rem;margin:3rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>REC Food — Rajalakshmi Engineering College</h1>
+        <p>Order from the canteens and shops at Rajalakshmi Engineering College, Thandalam, Chennai. Pay by REC wallet or UPI,
+          use live offers, track your order and pick it up without waiting in the queue.</p>
+        <p>Please enable JavaScript to use REC Food.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
 
   </body>

@@ -49,6 +49,11 @@ def refund_to_wallet(order, *, reason: str, description: str, tx_type: str = 'cr
             pass
 
     transaction.on_commit(_notify)
+    try:
+        from .tasks import queue_order_email
+        queue_order_email('refund', order.pk, reason)
+    except Exception:
+        pass
     return new_balance
 
 

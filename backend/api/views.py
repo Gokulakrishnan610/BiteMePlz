@@ -1452,6 +1452,11 @@ def confirm_payu_order(order, txnid, mihpayid=None, raw_payload=None, request=No
         except Exception:
             pass
 
+        try:
+            from .tasks import queue_order_email
+            queue_order_email('confirmation', locked_order.id)
+        except Exception:
+            pass
         payu_logger.info("Order %s confirmed successfully via PayU (txnid=%s, mihpayid=%s)", locked_order.order_id, txnid, mihpayid)
         return locked_order
 
@@ -2018,6 +2023,11 @@ class OrderViewSet(viewsets.ModelViewSet):
                 publish_order_update(order, 'created')
             except Exception:
                 pass
+            try:
+                from .tasks import queue_order_email
+                queue_order_email('confirmation', order.id)
+            except Exception:
+                pass
             if acting_user.role in ['student', 'staff']:
                 try:
                     from .student_logger import log_student_activity
@@ -2102,6 +2112,9 @@ class OrderViewSet(viewsets.ModelViewSet):
             # so a meal that takes long to cook is never auto-expired and refunded meanwhile.
             order.expires_at = max(order.expires_at, now + timedelta(minutes=order.shop.qr_validity_minutes))
             order.save(update_fields=['flow_stage', 'flow_history', 'expires_at', 'updated_at'])
+            if stage and stage == order.flow_stages[-1].get('key'):
+                from .tasks import queue_order_email
+                queue_order_email('ready', order.id)  # last step = ready to collect
         try:
             from .event_bus import publish_order_update
             publish_order_update(order, 'stage')
