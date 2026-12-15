@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Store, Users, Receipt, TrendingUp, FileText, Package, ShoppingBag, UserPlus, ArrowLeft, BadgePercent } from 'lucide-react';
+import { BarChart3, Store, Users, Receipt, TrendingUp, FileText, Package, ShoppingBag, UserPlus, ArrowLeft, BadgePercent, GalleryHorizontal } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAdminShop } from '../context/AdminShopContext';
 import BackOfficeShell from '../components/BackOfficeShell';
@@ -29,6 +29,7 @@ export default function AdminLayout() {
       { label: 'Overview', to: base, icon: BarChart3, exact: true },
       { label: 'Shops', to: `${base}/shops`, icon: Store },
       { label: 'Users', to: `${base}/users`, icon: Users },
+      { label: 'Banners', to: `${base}/banners`, icon: GalleryHorizontal },
     ] },
     { label: 'Finance', items: [
       { label: 'Transactions', to: `${base}/transactions`, icon: Receipt },

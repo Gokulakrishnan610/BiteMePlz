@@ -1,5 +1,6 @@
 "use client"
 
+import BannerCarousel from '../components/BannerCarousel'
 import type React from "react"
 import { useEffect, useMemo, useState, useDeferredValue } from "react"
 import { Link } from "react-router-dom"
@@ -363,6 +364,8 @@ const HomePage: React.FC = () => {
           }`}
         >
           <div className="max-w-7xl mx-auto px-4 py-4">
+            {/* Promotions slideshow (managed in Back office → Banners) */}
+            <BannerCarousel className="mb-5" />
             {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
@@ -528,8 +531,10 @@ const HomePage: React.FC = () => {
       <div className="md:hidden">
         {/* Content */}
         <div className="pt-20">
+          {/* Promotions slideshow (managed in Back office → Banners) */}
+          <BannerCarousel className="px-4 pt-6" />
           {/* Search Bar */}
-          <div className="px-4 py-8">
+          <div className="px-4 py-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <Input

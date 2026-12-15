@@ -1,3 +1,4 @@
+import BannersPage from './pages/admin/BannersPage';
 import OffersPage from './pages/shared/OffersPage';
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
@@ -148,6 +149,7 @@ function App() {
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="offers" element={<OffersPage />} />
+            <Route path="banners" element={<BannersPage />} />
             {/* Removed admin Verify Orders route; verification is in shop mode */}
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="financial-reports" element={<FinancialReportsPage />} />

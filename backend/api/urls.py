@@ -18,6 +18,7 @@ from .views import (
 )
 from .sse_views import EventStreamView
 from .offer_views import OfferViewSet
+from .banner_views import BannerViewSet
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet)
@@ -25,6 +26,7 @@ router.register(r'shops', ShopViewSet)
 router.register(r'products', ProductViewSet)
 router.register(r'orders', OrderViewSet)
 router.register(r'offers', OfferViewSet, basename='offers')
+router.register(r'banners', BannerViewSet, basename='banners')
 router.register(r'transactions', TransactionViewSet)
 router.register(r'shop-logs', ShopLogViewSet)
 router.register(r'student-analytics', StudentAnalyticsViewSet)

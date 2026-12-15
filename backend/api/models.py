@@ -442,3 +442,32 @@ class OfferRedemption(models.Model):
     class Meta:
         db_table = 'offer_redemptions'
         indexes = [models.Index(fields=['offer', 'user'], name='offer_user_idx')]
+
+
+class Banner(models.Model):
+    """Promotional slide on the home page (canteen offers, club events, notices).
+    image: wide picture for tablets/desktops (3:1, e.g. 1500x500).
+    mobile_image: optional picture for phones (2:1, e.g. 1080x540); falls back to image."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=100, help_text='Short name; also read out by screen readers')
+    subtitle = models.CharField(max_length=200, blank=True, default='')
+    image = models.CharField(max_length=500)
+    mobile_image = models.CharField(max_length=500, blank=True, default='')
+    link_url = models.CharField(max_length=500, blank=True, default='',
+                                help_text='/shop/<id>, /orders ... or https://… (empty = not clickable)')
+    open_in_new_tab = models.BooleanField(default=False)
+    sort_order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    clicks = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='banners_created')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'banners'
+        ordering = ['sort_order', '-created_at']
+
+    def __str__(self):
+        return self.title
