@@ -246,7 +246,8 @@ const OrderDetailsPage: React.FC = () => {
     return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
   };
 
-  const canDelete = order?.is_verified || order?.status === 'expired';
+  // Paid orders are kept as receipts (the server refuses to delete them); only unpaid, finished ones can go
+  const canDelete = !order?.is_paid && (order?.is_verified || order?.status === 'expired');
   const isPending = !order?.is_paid && order?.status === 'pending';
 
   // UPDATED LOADING STATE
@@ -295,12 +296,12 @@ const OrderDetailsPage: React.FC = () => {
       <div className="pt-20 md:pt-24">
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Header */}
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
             <button onClick={() => navigate('/orders', { replace: true })} className="flex items-center text-purple-600 hover:text-purple-700 transition-colors">
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back to Orders</span>
             </button>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {isPending && (
                 <Button onClick={handleCancelPending} disabled={deleting} variant="destructive" className="flex items-center">
                   <Trash2 size={20} className="mr-2" />
@@ -379,7 +380,7 @@ const OrderDetailsPage: React.FC = () => {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-wide mb-4">
+                      <CardTitle className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-wide mb-4 break-words">
                         {order.order_id ? `Order #${order.order_id}` : `Order #${((order._id || order.id || '').toString()).slice(-8)}`}
                       </CardTitle>
                       {order.shop?.name && (

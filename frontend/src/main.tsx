@@ -8,6 +8,9 @@ import { CartProvider } from './context/CartContext';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 import { ToastProvider } from './components/ToastContainer';
 import { Toaster } from './components/Toaster';
+import { installImageFallback } from './lib/imageFallback';
+
+installImageFallback();
 
 
 createRoot(document.getElementById('root')!).render(

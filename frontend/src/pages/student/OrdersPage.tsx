@@ -229,7 +229,7 @@ const OrdersPage: React.FC = () => {
                 <ArrowLeft size={20} className="mr-2" />
                 <span className="font-medium">Back</span>
               </button>
-              <h1 className="text-3xl font-bold text-gray-900">My Orders</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">My Orders</h1>
             </div>
 
             <div className="text-center py-20">
@@ -264,7 +264,7 @@ const OrdersPage: React.FC = () => {
       <div className="pt-20 md:pt-32">
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
             <button onClick={() => navigate('/')} className="flex items-center text-purple-600 hover:text-purple-700 transition-colors">
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back to Home</span>
@@ -302,9 +302,9 @@ const OrdersPage: React.FC = () => {
             {orders.map((order) => (
               <Card key={order._id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
                 <CardHeader className="bg-purple-600 text-white">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="text-white text-xl md:text-2xl font-extrabold tracking-wide">Order #{order.order_id}</CardTitle>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start">
+                    <div className="min-w-0">
+                      <CardTitle className="text-white text-lg sm:text-xl md:text-2xl font-extrabold tracking-wide break-words">Order #{order.order_id}</CardTitle>
                       <p className="text-white/80 text-sm">
                         {new Date(order.createdAt).toLocaleDateString("en-IN", {
                           year: "numeric",
@@ -327,9 +327,9 @@ const OrdersPage: React.FC = () => {
                         </p>
                       )}
                     </div>
-                    <div className="text-right">
+                    <div className="flex items-center justify-between gap-3 sm:block sm:text-right">
                       <p className="text-white font-bold text-xl">₹{order.total_price}</p>
-                      <div className="flex gap-2 mt-2 justify-end">
+                      <div className="flex flex-wrap gap-2 sm:mt-2 sm:justify-end">
                         {getStatusBadge(order.status, order.is_verified, order.is_paid)}
                         {order.is_verified && (
                           <Badge className="bg-green-600 hover:bg-green-700 text-white">
@@ -395,9 +395,9 @@ const OrdersPage: React.FC = () => {
                   )}
 
                     {/* Action Buttons */}
-                  <div className="flex gap-3 mt-6">
+                  <div className="flex flex-wrap gap-2 sm:gap-3 mt-6">
                     {/* View Order Details Button - Always visible */}
-                    <Link to={`/order/${order._id}`} className="flex-1">
+                    <Link to={`/order/${order._id}`} className="flex-1 min-w-[11rem]">
                       <Button
                         variant="outline"
                         className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 bg-transparent"
@@ -449,7 +449,7 @@ const OrdersPage: React.FC = () => {
                       </Button>
                     )}
 
-                    {order.status === "expired" && (
+                    {order.status === "expired" && !order.is_paid && (
                       <Button
                         onClick={() => handleDelete(order._id)}
                         variant="outline"

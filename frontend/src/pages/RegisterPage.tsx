@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { UserPlus, Eye, EyeOff, Zap, Mail, Lock, User, CreditCard, AlertCircle, GraduationCap, Briefcase } from 'lucide-react';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import SearchableSelect from '../components/SearchableSelect';
 import api from '../api';
 import { toast } from 'sonner';
 
@@ -13,6 +14,10 @@ interface AcademicYear {
   is_active: boolean;
   order: number;
 }
+
+/** Group label for a programme name: 'B.E. …' -> Under Graduate, 'M.E. …' -> Post Graduate, 'Ph.D. …' -> Ph.D. */
+const programmeLevel = (name: string) =>
+  /^ph\.?d/i.test(name) ? 'Ph.D.' : /^m\./i.test(name) ? 'Post Graduate' : /^b\./i.test(name) ? 'Under Graduate' : 'Other';
 
 interface Department {
   id: string;
@@ -132,6 +137,11 @@ const RegisterPage: React.FC = () => {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const setField = (name: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -420,27 +430,22 @@ const RegisterPage: React.FC = () => {
                     {errors.rollNo && <p className="text-sm text-red-600">{errors.rollNo}</p>}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label htmlFor="year" className="block text-sm font-medium text-gray-700">
                         Year
                       </label>
-                      <select
+                      <SearchableSelect
                         id="year"
                         name="year"
                         value={formData.year}
-                        onChange={handleChange}
-                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.year ? 'border-red-400' : 'border-gray-300'}`}
-                        required
+                        onChange={(v) => setField('year', v)}
+                        options={academicYears.map((y) => ({ value: y.code, label: y.name }))}
+                        placeholder={dataLoading ? 'Loading…' : 'Select year'}
                         disabled={dataLoading}
-                      >
-                        <option value="">Select Year</option>
-                        {academicYears.map((year) => (
-                          <option key={year.id} value={year.code}>
-                            {year.name}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.year}
+                        searchable={false}
+                      />
                       {errors.year && <p className="text-sm text-red-600">{errors.year}</p>}
                     </div>
 
@@ -448,22 +453,17 @@ const RegisterPage: React.FC = () => {
                       <label htmlFor="department" className="block text-sm font-medium text-gray-700">
                         Department
                       </label>
-                      <select
+                      <SearchableSelect
                         id="department"
                         name="department"
                         value={formData.department}
-                        onChange={handleChange}
-                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.department ? 'border-red-400' : 'border-gray-300'}`}
-                        required
+                        onChange={(v) => setField('department', v)}
+                        options={departments.map((d) => ({ value: d.code, label: d.name || d.code, group: programmeLevel(d.name) }))}
+                        placeholder={dataLoading ? 'Loading…' : 'Select department'}
+                        searchPlaceholder="Search e.g. CSE, AI, Mech…"
                         disabled={dataLoading}
-                      >
-                        <option value="">Select Dept</option>
-                        {departments.map((dept) => (
-                          <option key={dept.id} value={dept.code}>
-                            {dept.name || dept.code}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.department}
+                      />
                       {errors.department && <p className="text-sm text-red-600">{errors.department}</p>}
                     </div>
                   </div>

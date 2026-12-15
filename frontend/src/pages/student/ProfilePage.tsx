@@ -4,7 +4,7 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../../api"
-import { User, AlertCircle, ArrowLeft, Wallet } from "lucide-react"
+import { AlertCircle, ArrowLeft, Wallet, ShoppingBag, ShoppingCart, Store, KeyRound, LogOut, ChevronRight, TrendingUp, CalendarDays, Receipt, BadgeCheck } from "lucide-react"
 import {
   ResponsiveContainer,
   Tooltip,
@@ -24,6 +24,10 @@ interface UserProfile {
   name: string
   email: string
   role: string
+  roll_no?: string | null
+  year?: string | null
+  department?: string | null
+  is_verified?: boolean
 }
 
 // Minimal order shape for spending analytics
@@ -81,6 +85,14 @@ const ProfilePage: React.FC = () => {
   })
   const [paidOrders, setPaidOrders] = useState<MinimalOrderForSpending[]>([])
   const [timeFilter] = useState<'all' | 'lastMonth'>('all')
+  const [yearNames, setYearNames] = useState<Record<string, string>>({})
+  const [deptNames, setDeptNames] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    const toMap = (d: any) => Object.fromEntries((Array.isArray(d) ? d : d?.results || []).map((x: any) => [x.code, x.name]))
+    api.get('/api/startup/academic-years/').then(({ data }) => setYearNames(toMap(data))).catch(() => {})
+    api.get('/api/startup/departments/').then(({ data }) => setDeptNames(toMap(data))).catch(() => {})
+  }, [])
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -300,137 +312,150 @@ const ProfilePage: React.FC = () => {
     )
   }
 
+  const initials = (profile.name || profile.email || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+  const yearLabel = profile.year ? (yearNames[profile.year] || `Year ${profile.year}`) : ''
+  const deptLabel = profile.department ? (deptNames[profile.department] || profile.department) : ''
+  const maxShop = Math.max(1, ...spendingDetails.byShop.map((s) => s.amount))
+
+  const handleLogout = () => {
+    logout()
+    if (user?.role === 'admin') navigate('/backoffice/login', { replace: true })
+    else if (user?.role === 'shopAdmin') navigate('/shopadmin/login', { replace: true })
+    else navigate('/login', { replace: true })
+  }
+
+  const menu = [
+    { icon: Receipt, title: 'My Orders', sub: `${spendingDetails.ordersCount} paid order${spendingDetails.ordersCount === 1 ? '' : 's'} · track status and bills`, to: '/orders' },
+    { icon: ShoppingCart, title: 'Cart', sub: 'Items waiting for checkout', to: '/cart' },
+    { icon: Store, title: 'Browse shops', sub: 'Canteens and stores on campus', to: '/' },
+    { icon: KeyRound, title: 'Change password', sub: 'Reset with an OTP sent to your email', to: '/forgot-password' },
+  ]
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col pb-24">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
 
-      {/* Header */}
-      <div className="bg-white shadow-sm pt-20 md:pt-32">
-        <div className="px-4 sm:px-8 md:px-20 lg:px-52 py-5">
-          <div className="flex flex-row items-center gap-3 mb-8 flex-wrap">
-            <button
-              onClick={() => navigate(-1)}
-              className="flex items-center text-purple-600 hover:text-purple-700 transition-colors"
-            >
-              <ArrowLeft size={20} className="mr-2" />
-              <span className="font-medium">Back</span>
-            </button>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Settings</h1>
-              <p className="text-gray-500 text-sm">Manage your profile and preferences</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Minimal shadcn card with Name, Email, Role */}
-      <div className="max-w-3xl mx-auto w-full px-4 py-8 flex-1">
-        <Card className="overflow-hidden">
-          <div className="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-10 text-center">
-            <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm mx-auto mb-3">
-              <User size={28} className="text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-white">{profile.name}</h2>
-          </div>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <p className="text-xs text-gray-500 mb-1">Name</p>
-                <p className="font-medium text-gray-900 break-words">{profile.name}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 mb-1">Email</p>
-                <p className="font-medium text-gray-900 break-words">{profile.email}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 mb-1">Role</p>
-                <p className="font-medium text-gray-900 capitalize">{profile.role}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Stats: Wallet + Spending Summary */}
-      <div className="max-w-7xl mx-auto px-4 py-4 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
-            <div className="p-6 text-center sm:text-left">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start sm:space-x-3 mb-4">
-                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                  <Wallet size={24} className="text-purple-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Wallet Balance</h3>
-                  <p className="text-gray-500 text-sm">Available for payments</p>
-                </div>
-              </div>
-              <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 text-white">
-                <div className="text-center">
-                  <p className="text-purple-100 text-sm mb-2">Current Balance</p>
-                  <p className="text-4xl font-bold">₹{(Number(balance) || 0).toFixed(2)}</p>
-                  <p className="text-purple-100 text-sm mt-2">Use for quick payments</p>
-                </div>
-              </div>
-              <div className="mt-6">
-                <h4 className="text-sm font-medium text-gray-900 mb-3">Spending</h4>
-                <details className="bg-gray-50 rounded-xl group">
-                  <summary className="p-4 cursor-pointer list-none flex items-center justify-between">
-                    <span className="text-sm text-gray-500">Total Spent</span>
-                    <span className="text-2xl font-bold text-gray-900">₹{spending.total.toFixed(2)}</span>
-                  </summary>
-                  <div className="px-4 pb-4">
-                    <div className="p-3 rounded-lg bg-white border">
-                      <p className="text-sm text-gray-500 mb-1">This Month</p>
-                      <p className="text-xl font-semibold text-gray-900">₹{spending.thisMonth.toFixed(2)}</p>
-                    </div>
-                  </div>
-                </details>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border overflow-hidden lg:col-span-2">
-            <div className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Top items share</h3>
-              <div className="h-64 border rounded-xl p-3">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={spendingDetails.topItems} dataKey="amount" nameKey="item" outerRadius={90}>
-                      {spendingDetails.topItems.map((_, idx) => (
-                        <Cell key={`cell-${idx}`} fill={["#7c3aed", "#6366f1", "#22c55e", "#f59e0b", "#ef4444"][idx % 5]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v: any, _n: any, e: any) => [`₹${Number(v).toFixed(2)}`, (e && e.payload && e.payload.item) || 'Item']} />
-                    <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 12 }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Fixed bottom logout button */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-6 pt-4 bg-white/90 backdrop-blur border-t">
-        <Button
-          onClick={() => {
-            logout()
-            if (user?.role === 'admin') {
-              navigate('/backoffice/login', { replace: true })
-            } else if (user?.role === 'shopAdmin') {
-              navigate('/shopadmin/login', { replace: true })
-            } else if (user?.role === 'parent') {
-              navigate('/parent-login', { replace: true })
-            } else {
-              navigate('/login', { replace: true })
-            }
-          }}
-          variant="destructive"
-          className="w-full h-12 bg-red-600 hover:bg-red-700 text-white rounded-xl"
+      <div className="w-full max-w-3xl mx-auto px-4 pt-24 md:pt-32 pb-10 space-y-4">
+        <button
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-1.5 px-0 text-sm font-medium text-purple-600 hover:text-purple-700"
         >
-          Logout
-        </Button>
+          <ArrowLeft size={18} /> Back
+        </button>
+
+        {/* Profile */}
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4">
+          <div className="h-16 w-16 shrink-0 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 text-white flex items-center justify-center text-xl font-bold shadow-md">
+            {initials}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">{profile.name}</h1>
+              {profile.is_verified !== false && <BadgeCheck size={18} className="shrink-0 text-purple-600" aria-label="Verified" />}
+            </div>
+            <p className="text-sm text-gray-500 truncate">{profile.email}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-xs font-medium capitalize text-purple-700">{profile.role}</span>
+              {profile.roll_no && <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">{profile.roll_no}</span>}
+              {yearLabel && <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">{yearLabel}</span>}
+            </div>
+            {deptLabel && <p className="mt-1.5 text-xs text-gray-500 line-clamp-2">{deptLabel}</p>}
+          </div>
+        </section>
+
+        {/* Wallet */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-600 via-purple-700 to-indigo-700 p-5 text-white shadow-lg">
+          <div aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+          <div aria-hidden className="absolute -right-4 bottom-[-3rem] h-32 w-32 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <p className="flex items-center gap-2 text-sm text-purple-100"><Wallet size={16} /> REC Wallet</p>
+              <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">₹{(Number(balance) || 0).toFixed(2)}</p>
+              <p className="mt-1 text-sm text-purple-100">Available for payments at all campus shops</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick stats */}
+        <section className="grid grid-cols-3 gap-3">
+          {[
+            { icon: TrendingUp, label: 'Total spent', value: `₹${spending.total.toFixed(0)}` },
+            { icon: CalendarDays, label: 'This month', value: `₹${spending.thisMonth.toFixed(0)}` },
+            { icon: ShoppingBag, label: 'Orders', value: String(spendingDetails.ordersCount) },
+          ].map(({ icon: Icon, label, value }) => (
+            <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4">
+              <Icon size={18} className="text-purple-600" />
+              <p className="mt-2 text-lg sm:text-xl font-bold text-gray-900 truncate">{value}</p>
+              <p className="text-xs text-gray-500">{label}</p>
+            </div>
+          ))}
+        </section>
+
+        {/* Menu */}
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden">
+          {menu.map(({ icon: Icon, title, sub, to }) => (
+            <button
+              key={title}
+              onClick={() => navigate(to)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-gray-50 active:bg-gray-100 transition-colors"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600"><Icon size={19} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-gray-900">{title}</span>
+                <span className="block text-xs text-gray-500 truncate">{sub}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-gray-400" />
+            </button>
+          ))}
+        </section>
+
+        {/* Spending insights */}
+        {spendingDetails.ordersCount > 0 && (
+          <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-gray-900">Your spending</h2>
+              <span className="text-xs text-gray-500">avg ₹{spendingDetails.averageOrderValue.toFixed(0)} / order</span>
+            </div>
+            {spendingDetails.byShop.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Where you spend</p>
+                {spendingDetails.byShop.slice(0, 5).map((s) => (
+                  <div key={s.shop}>
+                    <div className="flex justify-between text-sm"><span className="text-gray-800 truncate pr-2">{s.shop}</span><span className="font-semibold text-gray-900">₹{s.amount.toFixed(0)}</span></div>
+                    <div className="mt-1 h-2 rounded-full bg-gray-100"><div className="h-2 rounded-full bg-gradient-to-r from-purple-500 to-purple-700" style={{ width: `${Math.max(4, (s.amount / maxShop) * 100)}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {spendingDetails.topItems.length > 0 && (
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-2">Your favourites</p>
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={spendingDetails.topItems} dataKey="amount" nameKey="item" innerRadius={45} outerRadius={80} paddingAngle={2}>
+                        {spendingDetails.topItems.map((_, idx) => (
+                          <Cell key={`cell-${idx}`} fill={["#7c3aed", "#6366f1", "#22c55e", "#f59e0b", "#ef4444"][idx % 5]} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v: any, _n: any, e: any) => [`₹${Number(v).toFixed(2)}`, (e && e.payload && e.payload.item) || 'Item']} />
+                      <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 12 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Logout */}
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-3.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50 active:bg-red-100 transition-colors"
+        >
+          <LogOut size={18} /> Log out
+        </button>
+        <p className="text-center text-xs text-gray-400">REC Kiosk · Rajalakshmi Engineering College</p>
       </div>
     </div>
   )

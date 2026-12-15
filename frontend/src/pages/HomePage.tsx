@@ -623,22 +623,22 @@ const HomePage: React.FC = () => {
                                   className="w-full h-full object-cover"
                                 />
                               </div>
-                              <CardContent className="flex-1 p-4 flex flex-col">
+                              <CardContent className="flex-1 min-w-0 p-3 sm:p-4 flex flex-col">
                                 <div className="mb-1">
                                   <h3 className="font-bold text-lg text-gray-900 line-clamp-1 min-h-[1.5rem] max-h-[1.5rem]">{shop.name}</h3>
                                 </div>
                                 <p className="text-gray-600 text-sm mb-2 line-clamp-1 min-h-[1.25rem] max-h-[1.25rem] overflow-hidden">
                                   {shop.description.length > 50 ? `${shop.description.substring(0, 50)}...` : shop.description}
                                 </p>
-                                <div className="flex items-center justify-between text-sm mt-auto">
-                                  <div className="flex items-center gap-3 text-gray-500">
-                                    <div className="flex items-center gap-1">
+                                <div className="flex items-end justify-between gap-2 text-sm mt-auto">
+                                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-gray-500">
+                                    <div className="flex items-center gap-1 whitespace-nowrap">
                                       <Clock className="h-3 w-3" />
                                       <span>{shop.delivery_time || "15-25 min"}</span>
                                     </div>
-                                    <div className="flex items-center gap-1">
-                                      <MapPin className="h-3 w-3" />
-                                      <span className="truncate max-w-[100px]">{shop.location}</span>
+                                    <div className="flex min-w-0 items-center gap-1">
+                                      <MapPin className="h-3 w-3 shrink-0" />
+                                      <span className="truncate max-w-[9rem]">{shop.location}</span>
                                     </div>
                                   </div>
                                   <Badge
