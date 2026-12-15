@@ -239,7 +239,7 @@ const OrderDetailsPage: React.FC = () => {
         <div className="pt-32 md:pt-40">
           <div className="max-w-7xl mx-auto px-4 py-8">
             <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600"></div>
             </div>
           </div>
         </div>
@@ -259,7 +259,7 @@ const OrderDetailsPage: React.FC = () => {
                 <CardContent className="p-8 text-center">
                   <AlertCircle className="mx-auto text-red-500 mb-4" size={48} />
                   <p className="text-red-600 mb-4 text-lg">{error}</p>
-                  <Button onClick={() => navigate('/orders', { replace: true })} className="bg-purple-600 hover:bg-purple-700">Back to Orders</Button>
+                  <Button onClick={() => navigate('/orders', { replace: true })} className="bg-zinc-600 hover:bg-zinc-700">Back to Orders</Button>
                 </CardContent>
               </Card>
             </div>
@@ -277,11 +277,11 @@ const OrderDetailsPage: React.FC = () => {
       <div className="pt-20 md:pt-24">
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Header */}
-          <div className="flex justify-between items-center mb-6">
-            <button onClick={() => navigate('/orders', { replace: true })} className="flex items-center text-purple-600 hover:text-purple-700 transition-colors">
+          <div className="flex justify-between items-center mb-8">
+            <Button variant="ghost" onClick={() => navigate('/orders', { replace: true })} className="flex items-center text-zinc-600 hover:text-zinc-700 transition-colors">
               <ArrowLeft size={20} className="mr-2" />
               <span className="font-medium">Back to Orders</span>
-            </button>
+            </Button>
             <div className="flex gap-2">
               {isPending && (
                 <Button onClick={handleCancelPending} disabled={deleting} variant="destructive" className="flex items-center">
@@ -305,7 +305,7 @@ const OrderDetailsPage: React.FC = () => {
                       setBillOpen(true)
                     } catch {}
                   }}
-                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                  className="bg-zinc-600 hover:bg-zinc-700 text-white"
                 >
                   Bill
                 </Button>
@@ -361,7 +361,7 @@ const OrderDetailsPage: React.FC = () => {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-wide mb-4">
+                      <CardTitle className="text-3xl md:text-4xl font-semibold text-gray-900 tracking-wide mb-4">
                         {order.order_id ? `Order #${order.order_id}` : `Order #${((order._id || order.id || '').toString()).slice(-8)}`}
                       </CardTitle>
                       {order.shop?.name && (
@@ -488,7 +488,7 @@ const OrderDetailsPage: React.FC = () => {
                     <div className="mt-6 pt-6 border-t border-gray-200">
                       <div className="flex justify-between items-center">
                         <span className="text-lg font-semibold text-gray-900">Total</span>
-                        <span className="text-lg font-bold text-purple-600">₹{order.total_price}</span>
+                        <span className="text-lg font-bold text-zinc-600">₹{order.total_price}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -569,7 +569,7 @@ const OrderDetailsPage: React.FC = () => {
                   <Card>
                     <CardContent className="p-6">
                       <div className="flex items-center mb-2">
-                        <AlertCircle className="text-purple-600 mr-2" size={20} />
+                        <AlertCircle className="text-zinc-600 mr-2" size={20} />
                         <p className="font-semibold text-gray-900">Order Placed</p>
                       </div>
                       <p className="text-gray-700 text-sm">
@@ -585,15 +585,15 @@ const OrderDetailsPage: React.FC = () => {
       </div>
       {billOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white w-[95vw] max-w-3xl max-h-[85vh] rounded-lg shadow-lg overflow-hidden">
+          <Card className="bg-white w-[95vw] max-w-3xl max-h-[85vh] rounded-lg shadow-sm overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b">
               <h3 className="font-semibold text-gray-900">Bill</h3>
-              <button onClick={() => setBillOpen(false)} className="text-gray-600 hover:text-gray-900">Close</button>
+              <Button variant="ghost" onClick={() => setBillOpen(false)} className="text-gray-600 hover:text-gray-900">Close</Button>
             </div>
             <div className="overflow-auto" style={{maxHeight: '70vh'}}>
               <div dangerouslySetInnerHTML={{ __html: billHtml || '' }} />
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

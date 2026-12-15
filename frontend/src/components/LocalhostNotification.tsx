@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useEffect, useState } from 'react';
 import { Zap, Globe, Code, Server } from 'lucide-react';
 
@@ -38,33 +39,33 @@ const LocalhostNotification: React.FC = () => {
 
   return (
     <div className="fixed bottom-4 left-4 z-50 max-w-sm">
-      <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 backdrop-blur-md border border-purple-500/30 rounded-2xl shadow-2xl shadow-purple-500/20 overflow-hidden">
+      <div className="bg-background backdrop-blur-md border border-zinc-500/30 rounded-lg shadow-sm shadow-zinc-500/20 overflow-hidden">
         {/* Animated header bar */}
-        <div className="h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500 animate-pulse" />
+        <div className="h-1 bg-background animate-pulse" />
         
         <div className="p-6">
           {/* Header */}
           <div className="flex items-center space-x-3 mb-4">
             <div className="relative">
-              <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-purple-700 rounded-full flex items-center justify-center">
-                <Zap size={20} className="text-white" />
+              <div className="w-10 h-10 bg-background rounded-full flex items-center justify-center">
+                <Zap size={20} className="text-foreground" />
               </div>
               <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white animate-pulse" />
             </div>
             <div>
-              <h3 className="text-white font-semibold">Development Mode</h3>
-              <p className="text-purple-300 text-sm">Campus Kiosk</p>
+              <h3 className="text-foreground font-semibold">Development Mode</h3>
+              <p className="text-muted-foreground text-sm">Campus Kiosk</p>
             </div>
           </div>
 
           {/* Content */}
           <div className="space-y-3 mb-4">
-            <p className="text-gray-300 text-sm leading-relaxed">
+            <p className="text-muted-foreground text-sm leading-relaxed">
               You're running Campus Kiosk in development mode on localhost. 
               This environment includes debugging tools and enhanced logging.
             </p>
             
-            <div className="flex items-center space-x-4 text-xs text-gray-400">
+            <div className="flex items-center space-x-4 text-xs text-muted-foreground">
               <div className="flex items-center space-x-1">
                 <Server size={12} />
                 <span>Local Server</span>
@@ -82,23 +83,23 @@ const LocalhostNotification: React.FC = () => {
 
           {/* Actions */}
           <div className="flex space-x-2">
-            <button
+            <Button variant="ghost"
               onClick={handleDismissForSession}
-              className="flex-1 px-3 py-2 text-xs bg-white/10 text-white rounded-lg hover:bg-white/20 transition-colors duration-200"
+              className="flex-1 px-3 py-2 text-xs bg-white/10 text-foreground rounded-lg hover:bg-white/20 transition-colors duration-200"
             >
               Hide for Session
-            </button>
-            <button
+            </Button>
+            <Button variant="default"
               onClick={handleDismiss}
-              className="flex-1 px-3 py-2 text-xs bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200"
+              className="flex-1 px-3 py-2 text-xs bg-primary text-primary-foreground rounded-lg hover:from-zinc-700 hover:to-zinc-800 transition-all duration-200"
             >
               Don't Show Again
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Decorative elements */}
-        <div className="absolute top-4 right-4 w-2 h-2 bg-purple-400 rounded-full animate-ping" />
+        <div className="absolute top-4 right-4 w-2 h-2 bg-zinc-400 rounded-full animate-ping" />
         <div className="absolute bottom-4 right-6 w-1 h-1 bg-pink-400 rounded-full animate-pulse" />
       </div>
     </div>

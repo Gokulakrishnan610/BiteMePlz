@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
     import React, { useState, useEffect } from 'react';
     import { Download, X, Smartphone, Monitor, Tablet } from 'lucide-react';
     import { useLocation } from 'react-router-dom';
@@ -125,7 +126,7 @@
             <div style="font-size: 20px;">🎉</div>
             <div>
             <div style="font-weight: 600; margin-bottom: 4px;">App Installed!</div>
-            <div style="font-size: 14px; opacity: 0.9;">REC Kiosk is now on your home screen</div>
+            <div style="font-size: 14px; opacity: 0.9;">Campus Kiosk is now on your home screen</div>
             </div>
         </div>
         `;
@@ -176,7 +177,7 @@
         const isEdge = /Edg/.test(navigator.userAgent);
         
         let instructions = '';
-        let title = 'Install REC Kiosk App';
+        let title = 'Install Campus Kiosk App';
         
         if (isIOS) {
         if (isSafari) {
@@ -322,37 +323,37 @@
 
     return (
         <div className={`fixed ${promptPosition} left-0 right-0 z-[9999] max-w-sm sm:max-w-md md:max-w-2xl lg:max-w-4xl xl:max-w-5xl mx-auto`}>
-        <div className="bg-gradient-to-r from-purple-500/95 to-purple-600/95 backdrop-blur-md border border-purple-400/30 rounded-xl shadow-2xl shadow-purple-500/20 overflow-hidden">
+        <div className="bg-background backdrop-blur-md border border-zinc-400/30 rounded-xl shadow-sm shadow-zinc-500/20 overflow-hidden">
             {/* Animated header bar */}
-            <div className="h-1 bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 animate-pulse" />
+            <div className="h-1 bg-background animate-pulse" />
             
             <div className="p-1 sm:p-1.5 md:p-2">
             {/* Header */}
             <div className="flex items-center justify-between mb-1 sm:mb-1.5">
                 <div className="flex items-center space-x-2 sm:space-x-3">
                 <div className="relative">
-                    <div className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 bg-gradient-to-r from-purple-600 to-purple-700 rounded-full flex items-center justify-center">
+                    <div className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 bg-background rounded-full flex items-center justify-center">
                     <Download size={12} className="sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
                     </div>
                     <div className="absolute -top-0.5 -right-0.5 w-2 h-2 sm:w-2.5 sm:h-2.5 md:w-3 md:h-3 bg-green-400 rounded-full border border-white animate-pulse" />
                 </div>
                 <div>
-                    <h3 className="text-white font-semibold text-xs sm:text-sm md:text-base">Install REC Kiosk</h3>
-                    <p className="text-purple-200 text-xs">Get the app experience</p>
+                    <h3 className="text-white font-semibold text-xs sm:text-sm md:text-base">Install Campus Kiosk</h3>
+                    <p className="text-zinc-200 text-xs">Get the app experience</p>
                 </div>
                 </div>
-                <button
+                <Button variant="ghost"
                 onClick={handleDismiss}
-                className="p-1 text-purple-200 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+                className="p-1 text-zinc-200 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
                 >
                 <X size={12} className="sm:w-3 sm:h-3 md:w-4 md:h-4" />
-                </button>
+                </Button>
             </div>
 
             {/* Compact content */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-1 sm:space-y-0">
                 <div className="flex flex-col sm:flex-row sm:items-center space-y-0 sm:space-y-0 sm:space-x-3">
-                <div className="flex items-center space-x-2 text-purple-200 text-xs">
+                <div className="flex items-center space-x-2 text-zinc-200 text-xs">
                     {isMobile ? (
                     <>
                         {isIOS ? <Smartphone size={12} className="sm:w-3 sm:h-3 md:w-4 md:h-4" /> : isAndroid ? <Smartphone size={12} className="sm:w-3 sm:h-3 md:w-4 md:h-4" /> : <Tablet size={12} className="sm:w-3 sm:h-3 md:w-4 md:h-4" />}
@@ -376,7 +377,7 @@
                     <span>Fast</span>
                     </div>
                     <div className="flex items-center space-x-1">
-                    <div className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-purple-400 rounded-full animate-pulse" />
+                    <div className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-zinc-400 rounded-full animate-pulse" />
                     <span>App-like</span>
                     </div>
                 </div>
@@ -384,16 +385,16 @@
 
                 {/* Actions */}
                 <div className="flex space-x-2">
-                <button
+                <Button variant="ghost"
                     onClick={handleDismissForSession}
                     className="px-2 py-0.5 sm:px-3 sm:py-0.5 text-xs bg-white/10 text-white rounded-lg hover:bg-white/20 transition-colors duration-200"
                 >
                     Later
-                </button>
-                <button
+                </Button>
+                <Button variant="default"
                     onClick={handleInstall}
                     disabled={isInstalling}
-                    className="px-2 py-0.5 sm:px-3 sm:py-0.5 text-xs bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
+                    className="px-2 py-0.5 sm:px-3 sm:py-0.5 text-xs bg-primary text-primary-foreground rounded-lg hover:from-zinc-700 hover:to-zinc-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
                 >
                     {isInstalling ? (
                     <>
@@ -406,13 +407,13 @@
                         <span>Install</span>
                     </>
                     )}
-                </button>
+                </Button>
                 </div>
             </div>
             </div>
 
             {/* Decorative elements */}
-            <div className="absolute top-2 right-2 sm:top-3 sm:right-3 w-1 h-1 sm:w-1.5 sm:h-1.5 bg-purple-400 rounded-full animate-ping" />
+            <div className="absolute top-2 right-2 sm:top-3 sm:right-3 w-1 h-1 sm:w-1.5 sm:h-1.5 bg-zinc-400 rounded-full animate-ping" />
             <div className="absolute bottom-2 right-3 sm:bottom-3 sm:right-4 w-0.5 h-0.5 sm:w-1 sm:h-1 bg-pink-400 rounded-full animate-pulse" />
         </div>
         </div>

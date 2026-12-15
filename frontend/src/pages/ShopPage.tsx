@@ -638,7 +638,7 @@ const ShopPage: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading shop...</p>
         </div>
       </div>
@@ -656,7 +656,7 @@ const ShopPage: React.FC = () => {
                   <AlertCircle className="mx-auto text-red-500 mb-4" size={48} />
                   <p className="text-red-600 mb-4 text-lg">{error || "Shop not found"}</p>
                   <Link to="/">
-                    <Button className="bg-purple-600 hover:bg-purple-700">Back to Shops</Button>
+                    <Button className="bg-zinc-600 hover:bg-zinc-700">Back to Shops</Button>
                   </Link>
                 </CardContent>
               </Card>
@@ -677,7 +677,7 @@ const ShopPage: React.FC = () => {
              {/* Multi-Shop Notice */}
        {showMultiShopNotice && uniqueShops > 1 && (
          <div className="fixed top-16 sm:top-20 md:top-32 left-2 right-2 sm:left-4 sm:right-4 z-50 animate-in slide-in-from-top-2 duration-300">
-           <Card className="bg-gradient-to-r from-purple-600 to-purple-700 text-white border-0 shadow-lg">
+           <Card className="bg-primary text-primary-foreground border-0 shadow-sm">
              <CardContent className="p-3 sm:p-4">
                <div className="flex items-center gap-2 sm:gap-3">
                  <div className="bg-white/20 rounded-full p-1.5 sm:p-2 flex-shrink-0">
@@ -685,11 +685,11 @@ const ShopPage: React.FC = () => {
                  </div>
                  <div className="flex-1 min-w-0">
                    <p className="font-semibold text-xs sm:text-sm">Multi-Shop Order Active!</p>
-                   <p className="text-xs text-purple-100 truncate">
+                   <p className="text-xs text-zinc-100 truncate">
                      You have items from {uniqueShops} shop{uniqueShops > 1 ? "s" : ""} in your cart
                    </p>
                  </div>
-                                   <button
+                                   <Button variant="ghost"
                     onClick={() => {
                       setShowMultiShopNotice(false)
                       setMultiShopNoticeShown(true) // Mark as shown so it won't reappear
@@ -697,7 +697,7 @@ const ShopPage: React.FC = () => {
                     className="text-white/80 hover:text-white flex-shrink-0"
                   >
                     <X size={14} />
-                  </button>
+                  </Button>
                </div>
              </CardContent>
            </Card>
@@ -722,7 +722,7 @@ const ShopPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <h1 className="font-bold text-base sm:text-lg text-gray-900 truncate">{shop.name}</h1>
                 {uniqueShops > 1 && (
-                  <Badge className="bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full">
+                  <Badge className="bg-zinc-100 text-zinc-700 text-xs px-2 py-0.5 rounded-full">
                     +{uniqueShops - 1} more
                   </Badge>
                 )}
@@ -738,7 +738,7 @@ const ShopPage: React.FC = () => {
                 onClick={handleGoToCart}
               >
                 <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
-                <Badge className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 h-4 w-4 sm:h-5 sm:w-5 rounded-full p-0 flex items-center justify-center text-xs bg-purple-600">
+                <Badge className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 h-4 w-4 sm:h-5 sm:w-5 rounded-full p-0 flex items-center justify-center text-xs bg-zinc-600">
                   {totalCartItems}
                 </Badge>
               </Button>
@@ -749,21 +749,21 @@ const ShopPage: React.FC = () => {
                 {/* Multi-shop indicator bar */}
          {uniqueShops > 1 && otherShopsItems.length > 0 && (
            <div className="px-3 sm:px-4 pb-2">
-             <div className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg px-3 py-2">
+             <div className="bg-background border border-zinc-200 rounded-lg px-3 py-2">
                <div className="flex items-center gap-2">
-                 <Store size={14} className="text-purple-600 flex-shrink-0" />
+                 <Store size={14} className="text-zinc-600 flex-shrink-0" />
                  <div className="flex-1 min-w-0">
-                   <p className="text-xs font-medium text-purple-800">Multi-Shop Order Active</p>
-                   <p className="text-xs text-purple-600 truncate">
+                   <p className="text-xs font-medium text-zinc-800">Multi-Shop Order Active</p>
+                   <p className="text-xs text-zinc-600 truncate">
                      Items from {uniqueShops} shops • Total: ₹{totalCartValue}
                    </p>
                  </div>
-             <button
+             <Button variant="ghost"
                    onClick={handleGoToCart}
-                   className="text-purple-600 hover:text-purple-800 text-xs font-medium flex-shrink-0"
+                   className="text-zinc-600 hover:text-zinc-800 text-xs font-medium flex-shrink-0"
              >
                    View All
-             </button>
+             </Button>
                </div>
              </div>
            </div>
@@ -781,9 +781,9 @@ const ShopPage: React.FC = () => {
               : "/placeholder.svg"
           }
                   alt={shop.name}
-          className="w-full h-48 sm:h-56 md:h-64 object-cover"
+          className="w-full h-40 sm:h-44 md:h-48 object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-background " />
         <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 right-2 sm:right-4">
                 <div className="flex items-center justify-between">
             <div className="flex-1 min-w-0">
@@ -834,14 +834,14 @@ const ShopPage: React.FC = () => {
              {/* Desktop Floating Multi-Shop Indicator */}
        {uniqueShops > 1 && otherShopsItems.length > 0 && !showMultiShopNotice && (
          <div className="hidden md:block fixed top-40 right-6 z-30">
-           <button
+           <Button variant="default"
              onClick={handleGoToCart}
-             className="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-full px-4 py-2 shadow-lg flex items-center gap-2 hover:shadow-xl transition-all duration-200 animate-pulse"
+             className="bg-primary text-primary-foreground rounded-full px-4 py-2 shadow-sm flex items-center gap-2 hover:shadow-sm transition-all duration-200 animate-pulse"
            >
              <Store size={16} />
              <span className="text-sm font-medium">{uniqueShops} shops</span>
              <Badge className="bg-white/20 text-white text-xs px-2 py-1 rounded-full">{currentShopCartCount}</Badge>
-           </button>
+           </Button>
          </div>
        )}
 
@@ -857,7 +857,7 @@ const ShopPage: React.FC = () => {
                     variant={selectedCategory === category ? "default" : "outline"}
                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm ${
                       selectedCategory === category
-                     ? "bg-purple-600 text-white"
+                     ? "bg-zinc-600 text-white"
                      : "border border-gray-300 text-gray-700 hover:bg-gray-50"
                  }`}
                   >
@@ -872,7 +872,7 @@ const ShopPage: React.FC = () => {
           {filteredProducts.length === 0 ? (
             <div className="text-center py-20">
               <Package size={80} className="text-gray-400 mx-auto mb-6" />
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">No Products Found</h3>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">No Products Found</h3>
               <p className="text-gray-600 text-lg">
                 {searchQuery ? `No products match "${searchQuery}"` : "No products available in this category"}
               </p>
@@ -894,14 +894,14 @@ const ShopPage: React.FC = () => {
                                   <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-green-600" />
                                 </div>
                               </div>
-                              <button
+                              <Button variant="ghost"
                                 onClick={() => toggleFavorite(product.id)}
                                 className={`p-1 rounded-full transition-colors flex-shrink-0 ${
                                   favoriteProductIds.has(product.id) ? "text-red-500" : "text-gray-400"
                                 }`}
                               >
                                 <Heart size={14} fill={favoriteProductIds.has(product.id) ? "currentColor" : "none"} />
-                              </button>
+                              </Button>
                             </div>
                             <h4 className="font-semibold text-gray-900 mb-1 text-sm sm:text-base line-clamp-2">
                               {product.name}
@@ -913,7 +913,7 @@ const ShopPage: React.FC = () => {
                           </div>
 
                           <div className="flex flex-col items-center gap-2 sm:gap-3 flex-shrink-0">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 rounded-lg flex items-center justify-center relative overflow-hidden">
+                            <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center relative overflow-hidden">
                               <img
                                 src={
                                   product.image
@@ -925,28 +925,28 @@ const ShopPage: React.FC = () => {
                               />
                             </div>
 
-                                                         <div className="w-12 sm:w-20 flex justify-center">
+                                                         <div className="w-28 flex justify-center">
                                {quantity > 0 ? (
-                                 <div className="flex items-center gap-0.5 sm:gap-2 bg-purple-600 rounded-lg px-0.5 sm:px-1 py-1 h-6 sm:h-8">
-                                   <button onClick={() => handleRemoveFromLocalCart(product.id)} className="text-white">
+                                 <div className="flex items-center gap-1 bg-zinc-600 rounded-lg p-0 h-10">
+                                   <Button variant="ghost" onClick={() => handleRemoveFromLocalCart(product.id)} className="h-10 w-10 p-0 text-white hover:bg-zinc-700">
                                      <Minus size={14} />
-                                   </button>
+                                   </Button>
                                    <span className="text-white font-semibold min-w-[16px] text-center text-sm">
                                      {quantity}
                                    </span>
-                                   <button
+                                   <Button variant="ghost"
                                      onClick={() => handleAddToLocalCart(product)}
                                      disabled={product.stock_mode === 'stock' && quantity >= product.stock}
-                                     className="text-white disabled:opacity-50"
+                                     className="h-10 w-10 p-0 text-white hover:bg-zinc-700 disabled:opacity-50"
                                    >
                                      <Plus size={14} />
-                                   </button>
+                                   </Button>
                                  </div>
                                ) : (
                                  <Button
                                    onClick={() => handleAddToLocalCart(product)}
                                    disabled={(product.stock_mode === 'stock' && product.stock === 0) || !shopAcceptingOrders}
-                                   className="bg-purple-600 hover:bg-purple-700 text-white px-3 sm:px-4 py-1 sm:px-4 py-1 sm:py-1.5 rounded-lg font-semibold text-xs sm:text-sm h-7 sm:h-8 transform-none active:transform-none hover:transform-none"
+                                   className="bg-zinc-600 hover:bg-zinc-700 text-white px-3 sm:px-4 py-1 sm:px-4 py-1 sm:py-1.5 rounded-lg font-semibold text-xs sm:text-sm h-10 transform-none active:transform-none hover:transform-none"
                                  >
                                    ADD
                       </Button>
@@ -967,9 +967,9 @@ const ShopPage: React.FC = () => {
                    return (
                 <Card
                        key={product.id}
-                       className="overflow-hidden hover:shadow-lg transition-shadow h-80 flex flex-col border border-gray-200"
+                       className="overflow-hidden hover:shadow-sm transition-shadow min-h-[19rem] flex flex-col border border-gray-200"
                 >
-                       <div className="relative aspect-square h-32 flex-shrink-0">
+                       <div className="relative h-40 w-full flex-shrink-0">
                     <img
                            src={
                              product.image
@@ -979,14 +979,14 @@ const ShopPage: React.FC = () => {
                       alt={product.name}
                            className="w-full h-full object-cover"
                          />
-                         <button
+                         <Button variant="ghost"
                            onClick={() => toggleFavorite(product.id)}
                            className={`absolute top-2 right-2 p-1.5 rounded-full bg-white/90 shadow ${
                              favoriteProductIds.has(product.id) ? "text-red-500" : "text-gray-500"
                            }`}
                          >
                            <Heart size={14} fill={favoriteProductIds.has(product.id) ? "currentColor" : "none"} />
-                         </button>
+                         </Button>
                          <div className="absolute top-2 left-2">
                            <div className="w-4 h-4 rounded-full border border-green-600 bg-white flex items-center justify-center">
                              <div className="w-2 h-2 rounded-full bg-green-600" />
@@ -999,31 +999,31 @@ const ShopPage: React.FC = () => {
 
                          <div className="mt-auto">
                            <div className="flex items-center justify-between mb-2">
-                             <span className="text-sm font-bold text-purple-600">₹{product.price}</span>
+                             <span className="text-sm font-bold text-zinc-600">₹{product.price}</span>
                              <Badge variant="outline" className="text-xs">
                                {product.stock_mode === 'live_stock' ? 'Live Stock' : `${product.stock} left`}
                     </Badge>
                            </div>
 
                            {quantity > 0 ? (
-                             <div className="flex items-center justify-center gap-2 bg-purple-600 rounded-lg px-3 py-1.5">
-                               <button onClick={() => handleRemoveFromLocalCart(product.id)} className="text-white">
+                             <div className="flex items-center justify-center gap-2 bg-zinc-600 rounded-lg px-3 py-1.5">
+                               <Button variant="ghost" onClick={() => handleRemoveFromLocalCart(product.id)} className="text-white">
                                  <Minus size={14} />
-                               </button>
+                               </Button>
                                <span className="text-white font-semibold text-sm">{quantity}</span>
-                               <button
+                               <Button variant="ghost"
                                  onClick={() => handleAddToLocalCart(product)}
                                  disabled={product.stock_mode === 'stock' && quantity >= product.stock}
                                  className="text-white disabled:opacity-50"
                                >
                                  <Plus size={14} />
-                               </button>
+                               </Button>
                              </div>
                            ) : (
                       <Button
                                onClick={() => handleAddToLocalCart(product)}
                                disabled={(product.stock_mode === 'stock' && product.stock === 0) || !shopAcceptingOrders}
-                               className="w-full bg-purple-600 hover:bg-purple-700 text-white py-1.5 text-sm"
+                               className="w-full bg-zinc-600 hover:bg-zinc-700 text-white py-1.5 text-sm"
                         size="sm"
                       >
                                {(product.stock_mode === 'stock' && product.stock === 0) ? "Out of Stock" : "ADD"}
@@ -1043,30 +1043,30 @@ const ShopPage: React.FC = () => {
              {/* Mobile Cart Summary - Positioned above search bar */}
        {currentShopCartCount > 0 && (
          <div className="md:hidden fixed bottom-16 left-4 right-4 z-40">
-           <Card className="bg-purple-600 text-white border-0 shadow-lg">
+           <Card className="bg-zinc-600 text-white border-0 shadow-sm">
              <CardContent className="p-3">
                <div className="flex items-center justify-between">
                  <div className="flex-1 min-w-0">
                    <p className="font-semibold text-sm">
                      {currentShopCartCount} item{currentShopCartCount !== 1 ? "s" : ""} • ₹{currentShopCartValue}
                    </p>
-                   <p className="text-xs text-purple-100 truncate">
+                   <p className="text-xs text-zinc-100 truncate">
                       {uniqueShops > 1
                         ? `From ${uniqueShops} shops • Current: ${currentShopCartCount} items (₹${currentShopCartValue})`
                         : "Items in your bag"}
                    </p>
                  </div>
-                 <button
+                 <Button variant="default"
                    onClick={handleGoToCart}
-                   className="bg-purple-700 hover:bg-purple-800 px-3 py-2 rounded-lg font-semibold transition-colors text-sm ml-2 flex-shrink-0"
+                   className="bg-zinc-700 hover:bg-zinc-800 px-3 py-2 rounded-lg font-semibold transition-colors text-sm ml-2 flex-shrink-0"
                  >
                    View bag
-                 </button>
+                 </Button>
                     </div>
 
                {uniqueShops > 1 && (
-                 <div className="border-t border-purple-500 pt-2 mt-2">
-                   <div className="flex items-center justify-between text-xs text-purple-200">
+                 <div className="border-t border-zinc-500 pt-2 mt-2">
+                   <div className="flex items-center justify-between text-xs text-zinc-200">
                      <span>Other shops: {otherShopsItems.length} items</span>
                      <span>₹{totalCartValue - currentShopCartValue}</span>
                    </div>
@@ -1081,15 +1081,15 @@ const ShopPage: React.FC = () => {
        {/* Desktop Cart Floating Button */}
        {currentShopCartCount > 0 && (
          <div className="hidden md:block fixed bottom-8 right-8 z-40">
-           <button
+           <Button variant="default"
              onClick={handleGoToCart}
-             className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2"
+             className="bg-zinc-600 hover:bg-zinc-700 text-white px-4 py-3 rounded-xl shadow-sm flex items-center gap-2"
            >
              <ShoppingBag size={18} />
              <span className="font-semibold">View bag</span>
              <span className="bg-white/20 rounded-full px-2 py-0.5 text-sm">{currentShopCartCount}</span>
-             <span className="ml-2 text-sm text-purple-100">₹{currentShopCartValue}</span>
-           </button>
+             <span className="ml-2 text-sm text-zinc-100">₹{currentShopCartValue}</span>
+           </Button>
          </div>
        )}
 
@@ -1121,17 +1121,17 @@ const ShopPage: React.FC = () => {
                className="pl-8 sm:pl-10 pr-8 sm:pr-4 py-2 bg-gray-100 border-0 rounded-lg text-sm"
              />
              {searchQuery && (
-               <button
+               <Button variant="ghost"
                  onClick={clearSearch}
                  className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                >
                  <X size={14} />
-               </button>
+               </Button>
              )}
            </div>
                     <Button
              onClick={() => setShowMobileMenu(true)}
-             className="bg-purple-600 hover:bg-purple-700 text-white px-4 sm:px-6 py-2 rounded-xl font-semibold flex-shrink-0"
+             className="bg-zinc-600 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2 rounded-xl font-semibold flex-shrink-0"
            >
              <Filter size={14} />
            </Button>
@@ -1145,12 +1145,12 @@ const ShopPage: React.FC = () => {
              {/* Header */}
              <div className="flex items-center justify-between mb-6">
                <h3 className="text-xl font-bold text-gray-900">Filters & Sort</h3>
-               <button
+               <Button variant="ghost"
                  onClick={() => setShowMobileMenu(false)}
                  className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
                >
                  <X size={20} className="text-gray-600" />
-               </button>
+               </Button>
              </div>
 
                           {/* Sort Options */}
@@ -1162,7 +1162,7 @@ const ShopPage: React.FC = () => {
                    { value: "price", label: "Price" },
                    { value: "stock", label: "Stock" }
                  ].map((option) => (
-                   <button
+                   <Button variant="ghost"
                      key={option.value}
                      onClick={() => {
                        setSortBy(option.value as any)
@@ -1170,12 +1170,12 @@ const ShopPage: React.FC = () => {
                      }}
                      className={`flex-1 py-2 px-2 rounded-md border transition-all text-xs font-medium ${
                        sortBy === option.value
-                         ? "border-purple-600 bg-purple-600 text-white shadow-sm"
-                         : "border-gray-300 bg-white text-gray-600 hover:border-purple-400 hover:bg-purple-50"
+                         ? "border-zinc-600 bg-zinc-600 text-white shadow-sm"
+                         : "border-gray-300 bg-white text-gray-600 hover:border-zinc-400 hover:bg-zinc-50"
                      }`}
                    >
                      {option.label}
-                   </button>
+                   </Button>
                  ))}
                </div>
              </div>
@@ -1185,7 +1185,7 @@ const ShopPage: React.FC = () => {
                <h4 className="text-lg font-semibold text-gray-900 mb-3">Categories</h4>
                <div className="grid grid-cols-2 gap-3">
                  {categories.map((category, index) => (
-                   <button
+                   <Button variant="ghost"
                      key={`${category || "unknown"}-${index}`}
                      onClick={() => {
                        setSelectedCategory(category)
@@ -1193,12 +1193,12 @@ const ShopPage: React.FC = () => {
                      }}
                      className={`p-3 rounded-xl border-2 transition-all text-center ${
                        selectedCategory === category
-                         ? "border-purple-600 bg-purple-600 text-white"
-                         : "border-gray-200 bg-white text-gray-700 hover:border-purple-200 hover:bg-purple-50"
+                         ? "border-zinc-600 bg-zinc-600 text-white"
+                         : "border-gray-200 bg-white text-gray-700 hover:border-zinc-200 hover:bg-zinc-50"
                      }`}
                    >
                      <span className="font-medium text-sm">{getCategoryLabel(category)}</span>
-                   </button>
+                   </Button>
                  ))}
                </div>
              </div>
@@ -1209,18 +1209,18 @@ const ShopPage: React.FC = () => {
              {searchQuery && (
                <div className="mb-6">
                  <h4 className="text-lg font-semibold text-gray-900 mb-3">Current Search</h4>
-                 <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-xl border border-purple-200">
-                   <Search size={16} className="text-purple-600" />
-                   <span className="text-purple-700 font-medium">"{searchQuery}"</span>
-                   <button
+                 <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200">
+                   <Search size={16} className="text-zinc-600" />
+                   <span className="text-zinc-700 font-medium">"{searchQuery}"</span>
+                   <Button variant="ghost"
                      onClick={() => {
                        clearSearch()
                        setShowMobileMenu(false)
                      }}
-                     className="ml-auto p-1 rounded-full bg-purple-200 hover:bg-purple-300 transition-colors"
+                     className="ml-auto p-1 rounded-full bg-zinc-200 hover:bg-zinc-300 transition-colors"
                    >
-                     <X size={14} className="text-purple-700" />
-                   </button>
+                     <X size={14} className="text-zinc-700" />
+                   </Button>
                  </div>
                </div>
              )}

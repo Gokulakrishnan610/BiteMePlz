@@ -4,15 +4,16 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 export default defineConfig({
+  resolve: { alias: { "@": new URL("./src", import.meta.url).pathname.replace(/^\/(?:([A-Za-z]:))/, "$1") } },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo.png'],
       manifest: {
-        name: 'REC Kiosk',
+        name: 'Campus Kiosk',
         short_name: 'Kiosk',
-        description: 'REC Kiosk Webapp - Campus Food Ordering',
+        description: 'Campus Kiosk Webapp - Food Ordering',
         theme_color: '#6a1b9a',
         background_color: '#ffffff',
         display: 'standalone',
@@ -78,14 +79,14 @@ export default defineConfig({
             sizes: '1280x720',
             type: 'image/png',
             form_factor: 'wide',
-            label: 'REC Kiosk Desktop View',
+            label: 'Campus Kiosk Desktop View',
           },
           {
             src: '/images/logo.png',
             sizes: '750x1334',
             type: 'image/png',
             form_factor: 'narrow',
-            label: 'REC Kiosk Mobile View',
+            label: 'Campus Kiosk Mobile View',
           },
         ],
       },

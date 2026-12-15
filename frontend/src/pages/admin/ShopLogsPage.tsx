@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import { 
@@ -293,29 +296,29 @@ const ShopLogsPage: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-4 sm:space-y-0">
-        <h1 className="text-xl sm:text-2xl font-bold">Shop Activity Logs</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Shop Activity Logs</h1>
         <div className="flex flex-col sm:flex-row gap-2">
-          <button
+          <Button variant="ghost"
             onClick={fetchLogs}
             className="btn-secondary flex items-center justify-center w-full sm:w-auto"
           >
             <RefreshCw size={20} className="mr-2" />
             <span className="hidden sm:inline">Refresh</span>
             <span className="sm:hidden">Refresh</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="default"
             onClick={exportLogs}
             className="btn-primary flex items-center justify-center w-full sm:w-auto"
           >
             <Download size={20} className="mr-2" />
             <span className="hidden sm:inline">Export CSV</span>
             <span className="sm:hidden">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-3 sm:p-4">
+      <Card className="min-w-0 p-3 sm:p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 items-end">
           <div>
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
@@ -357,7 +360,7 @@ const ShopLogsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               Start Date
             </label>
-            <input
+            <Input
               type="date"
               value={filters.startDate}
               onChange={(e) => setFilters({ ...filters, startDate: e.target.value, page: 1 })}
@@ -369,7 +372,7 @@ const ShopLogsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               End Date
             </label>
-            <input
+            <Input
               type="date"
               value={filters.endDate}
               onChange={(e) => setFilters({ ...filters, endDate: e.target.value, page: 1 })}
@@ -381,7 +384,7 @@ const ShopLogsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
               Performed By
             </label>
-            <input
+            <Input
               type="text"
               value={filters.performedBy}
               onChange={(e) => setFilters({ ...filters, performedBy: e.target.value, page: 1 })}
@@ -390,17 +393,17 @@ const ShopLogsPage: React.FC = () => {
             />
           </div>
 
-          <button
+          <Button variant="ghost"
             onClick={resetFilters}
             className="btn-secondary"
           >
             Reset Filters
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Logs Table */}
-      <div className="card">
+      <Card className="min-w-0">
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--accent-purple)]"></div>
@@ -421,7 +424,7 @@ const ShopLogsPage: React.FC = () => {
                 </thead>
                 <tbody>
                   {logs.map((log) => (
-                    <tr key={log.id} className="border-b border-[var(--border)]">
+                    <tr key={log.id} className="border-b border-border">
                       <td className="py-2 px-2">
                         <div className="flex items-center">
                           <Calendar size={16} className="mr-2 text-[var(--muted-text)] flex-shrink-0" />
@@ -455,13 +458,13 @@ const ShopLogsPage: React.FC = () => {
                       </td>
                       <td className="py-2 px-2 hidden xl:table-cell text-sm max-w-xs truncate">{JSON.stringify(log.details)}</td>
                       <td className="py-2 px-2">
-                        <button
+                        <Button variant="ghost"
                           onClick={() => handleLogClick(log)}
-                          className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200"
+                          className="p-2 text-[var(--accent-purple)] hover:bg-[var(--hover-bg)] hover:text-[var(--accent-violet)] rounded transition-all duration-200 size-9 shrink-0"
                           title="View Details"
                         >
                           <Eye size={18} />
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -476,23 +479,23 @@ const ShopLogsPage: React.FC = () => {
                   Showing {((pagination.currentPage - 1) * filters.limit) + 1} to {Math.min(pagination.currentPage * filters.limit, pagination.total)} of {pagination.total} logs
                 </div>
                 <div className="flex gap-2">
-                  <button
+                  <Button variant="ghost"
                     onClick={() => handlePageChange(pagination.currentPage - 1)}
                     disabled={pagination.currentPage === 1}
                     className="btn-secondary px-3 py-1 disabled:opacity-50"
                   >
                     Previous
-                  </button>
+                  </Button>
                   <span className="px-3 py-1 bg-[var(--card-bg)] rounded border border-[var(--border-color)]">
                     {pagination.currentPage} of {pagination.totalPages}
                   </span>
-                  <button
+                  <Button variant="ghost"
                     onClick={() => handlePageChange(pagination.currentPage + 1)}
                     disabled={pagination.currentPage === pagination.totalPages}
                     className="btn-secondary px-3 py-1 disabled:opacity-50"
                   >
                     Next
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -502,7 +505,7 @@ const ShopLogsPage: React.FC = () => {
         {!loading && logs.length === 0 && (
           <div className="text-center py-12">
             <Activity size={48} className="text-[var(--muted-text)] mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-[var(--secondary-text)] mb-2">
+            <h2 className="text-base leading-6 font-semibold text-[var(--secondary-text)] mb-2">
               No Activity Logs Found
             </h2>
             <p className="text-[var(--muted-text)]">
@@ -510,7 +513,7 @@ const ShopLogsPage: React.FC = () => {
             </p>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Log Details Modal */}
       {selectedLog && (
@@ -518,13 +521,13 @@ const ShopLogsPage: React.FC = () => {
           <div className="bg-[var(--card-bg)] rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-[var(--border-color)]">
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-semibold text-[var(--primary-text)]">Activity Log Details</h3>
-                <button
+                <h3 className="text-sm leading-5 font-semibold text-[var(--primary-text)]">Activity Log Details</h3>
+                <Button variant="ghost"
                   onClick={() => setSelectedLog(null)}
                   className="text-[var(--muted-text)] hover:text-[var(--accent-purple)] transition-colors"
                 >
                   <X size={24} />
-                </button>
+                </Button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

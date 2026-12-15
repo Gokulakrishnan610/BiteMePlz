@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import { 
@@ -582,9 +585,9 @@ const AnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-4 sm:space-y-0">
-        <h1 className="text-xl sm:text-2xl font-bold">Real-time Advanced Analytics</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Real-time Advanced Analytics</h1>
         <div className="flex flex-col sm:flex-row gap-2">
-          <button
+          <Button variant="ghost"
             onClick={handleRefresh}
             disabled={refreshing}
             className="btn-secondary flex items-center justify-center w-full sm:w-auto"
@@ -592,20 +595,20 @@ const AnalyticsPage: React.FC = () => {
             <RefreshCw size={20} className={`mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             <span className="sm:hidden">{refreshing ? '...' : 'Refresh'}</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="default"
             onClick={exportAnalyticsData}
             className="btn-primary flex items-center justify-center w-full sm:w-auto"
           >
             <Download size={20} className="mr-2" />
             <span className="hidden sm:inline">Export CSV</span>
             <span className="sm:hidden">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-3 sm:p-4">
+      <Card className="min-w-0 p-3 sm:p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
@@ -644,7 +647,7 @@ const AnalyticsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
               Start Date
             </label>
-            <input
+            <Input
               type="date"
               value={dateRange.startDate}
               onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
@@ -656,7 +659,7 @@ const AnalyticsPage: React.FC = () => {
             <label className="block text-sm font-medium text-[var(--gray-700)] mb-1">
               End Date
             </label>
-            <input
+            <Input
               type="date"
               value={dateRange.endDate}
               onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
@@ -664,7 +667,7 @@ const AnalyticsPage: React.FC = () => {
             />
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Tab Navigation */}
       <div className="border-b border-[var(--gray-200)] overflow-x-auto">
@@ -675,7 +678,7 @@ const AnalyticsPage: React.FC = () => {
             { id: 'performance', label: 'Performance', icon: Target },
             { id: 'customers', label: 'Customers', icon: Users }
           ].map(({ id, label, icon: Icon }) => (
-            <button
+            <Button variant="ghost"
               key={id}
               onClick={() => setActiveTab(id as any)}
               className={`flex items-center py-2 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
@@ -688,14 +691,14 @@ const AnalyticsPage: React.FC = () => {
               <Icon size={20} className="hidden sm:block mr-2" />
               <span className="hidden sm:inline">{label}</span>
               <span className="sm:hidden">{label.charAt(0)}</span>
-            </button>
+            </Button>
           ))}
         </nav>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600"></div>
         </div>
       ) : (
         <>
@@ -703,59 +706,59 @@ const AnalyticsPage: React.FC = () => {
           {activeTab === 'overview' && analytics && (
             <div className="space-y-6">
               {/* Key Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                <Card className="min-w-0 bg-card text-card-foreground">
                   <div className="p-6 flex items-center">
-                    <DollarSign size={40} className="mr-4" />
+                    <DollarSign size={20} className="mr-4" />
                     <div>
-                      <p className="text-lg font-semibold">Total Revenue</p>
-                      <p className="text-3xl font-bold">₹{analytics.totalRevenue.toFixed(2)}</p>
+                      <p className="text-sm font-medium">Total Revenue</p>
+                      <p className="text-2xl font-semibold tabular-nums">₹{analytics.totalRevenue.toFixed(2)}</p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                <Card className="min-w-0 bg-card text-card-foreground">
                   <div className="p-6 flex items-center">
-                    <ShoppingCart size={40} className="mr-4" />
+                    <ShoppingCart size={20} className="mr-4" />
                     <div>
-                      <p className="text-lg font-semibold">Total Transactions</p>
-                      <p className="text-3xl font-bold">{analytics.totalTransactions}</p>
+                      <p className="text-sm font-medium">Total Transactions</p>
+                      <p className="text-2xl font-semibold tabular-nums">{analytics.totalTransactions}</p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+                <Card className="min-w-0 bg-card text-card-foreground">
                   <div className="p-6 flex items-center">
-                    <Activity size={40} className="mr-4" />
+                    <Activity size={20} className="mr-4" />
                     <div>
-                      <p className="text-lg font-semibold">Avg Order Value</p>
-                      <p className="text-3xl font-bold">₹{analytics.averageOrderValue.toFixed(2)}</p>
+                      <p className="text-sm font-medium">Avg Order Value</p>
+                      <p className="text-2xl font-semibold tabular-nums">₹{analytics.averageOrderValue.toFixed(2)}</p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+                <Card className="min-w-0 bg-card text-card-foreground">
                   <div className="p-6 flex items-center">
-                    <Target size={40} className="mr-4" />
+                    <Target size={20} className="mr-4" />
                     <div>
-                      <p className="text-lg font-semibold">Success Rate</p>
-                      <p className="text-3xl font-bold">{analytics.successRate.toFixed(1)}%</p>
+                      <p className="text-sm font-medium">Success Rate</p>
+                      <p className="text-2xl font-semibold tabular-nums">{analytics.successRate.toFixed(1)}%</p>
                     </div>
                   </div>
-                </div>
+                </Card>
               </div>
 
               {/* Charts Row */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-6">
-                  <h3 className="text-xl font-semibold mb-4">Payment Methods (Real-time)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-semibold mb-4">Payment Methods (Real-time)</h3>
                   <div className="h-[300px]">
                     <Pie data={paymentMethodChartData} options={{ maintainAspectRatio: false }} />
                   </div>
-                </div>
+                </Card>
 
-              <div className="card p-6 bg-white shadow-lg rounded-2xl">
-  <h3 className="text-xl font-semibold mb-4 text-gray-800">Conversion Funnel (Live)</h3>
+              <Card className="min-w-0 card p-6 bg-white shadow-sm rounded-lg">
+  <h3 className="text-sm leading-5 font-semibold mb-4 text-gray-800">Conversion Funnel (Live)</h3>
   <div className="space-y-4">
     {analytics.conversionFunnel && (
       <>
@@ -771,20 +774,20 @@ const AnalyticsPage: React.FC = () => {
           <span>Orders Paid</span>
           <span className="font-bold">{analytics.conversionFunnel.ordersPaid}</span>
         </div>
-        <div className="flex justify-between items-center p-4 bg-purple-100 text-purple-900 rounded-lg font-medium">
+        <div className="flex justify-between items-center p-4 bg-zinc-100 text-zinc-900 rounded-lg font-medium">
           <span>Orders Verified</span>
           <span className="font-bold">{analytics.conversionFunnel.ordersVerified}</span>
         </div>
       </>
     )}
   </div>
-</div>
+</Card>
 
               </div>
 
               {/* Top shops */}
-              <div className="card p-6">
-                <h3 className="text-xl font-semibold mb-4">Top Performing shops (Real-time)</h3>
+              <Card className="min-w-0 p-6">
+                <h3 className="text-sm leading-5 font-semibold mb-4">Top Performing shops (Real-time)</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -807,26 +810,26 @@ const AnalyticsPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </Card>
             </div>
           )}
 
           {/* Trends Tab */}
           {activeTab === 'trends' && analytics && (
             <div className="space-y-6">
-              <div className="card p-6">
-                <h3 className="text-xl font-semibold mb-4">Revenue Trends (Real-time)</h3>
+              <Card className="min-w-0 p-6">
+                <h3 className="text-sm leading-5 font-semibold mb-4">Revenue Trends (Real-time)</h3>
                 <div className="h-[400px]">
                   <Line data={revenueChartData} options={{ maintainAspectRatio: false }} />
                 </div>
-              </div>
+              </Card>
 
-              <div className="card p-6">
-                <h3 className="text-xl font-semibold mb-4">Hourly Order Distribution (Live)</h3>
+              <Card className="min-w-0 p-6">
+                <h3 className="text-sm leading-5 font-semibold mb-4">Hourly Order Distribution (Live)</h3>
                 <div className="h-[400px]">
                   <Bar data={hourlyChartData} options={{ maintainAspectRatio: false }} />
                 </div>
-              </div>
+              </Card>
             </div>
           )}
 
@@ -834,8 +837,8 @@ const AnalyticsPage: React.FC = () => {
           {activeTab === 'performance' && analytics && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="card p-6">
-                  <h3 className="text-lg font-semibold mb-4">Peak Hours (Live)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-medium mb-4">Peak Hours (Live)</h3>
                   <div className="space-y-2">
                     {analytics.hourlyDistribution
                       .sort((a, b) => b.orders - a.orders)
@@ -847,10 +850,10 @@ const AnalyticsPage: React.FC = () => {
                         </div>
                       ))}
                   </div>
-                </div>
+                </Card>
 
-                <div className="card p-6">
-                  <h3 className="text-lg font-semibold mb-4">Payment Success Rate (Real-time)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-medium mb-4">Payment Success Rate (Real-time)</h3>
                   <div className="space-y-2">
                     {analytics.paymentMethodStats.map((method, index) => (
                       <div key={index} className="flex justify-between">
@@ -859,10 +862,10 @@ const AnalyticsPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </div>
+                </Card>
 
-                <div className="card p-6">
-                  <h3 className="text-lg font-semibold mb-4">Weekly Performance (Live)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-medium mb-4">Weekly Performance (Live)</h3>
                   <div className="space-y-2">
                     {analytics.weeklyTrends.slice(-3).map((week, index) => (
                       <div key={index}>
@@ -876,7 +879,7 @@ const AnalyticsPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </div>
+                </Card>
               </div>
             </div>
           )}
@@ -884,16 +887,16 @@ const AnalyticsPage: React.FC = () => {
           {/* Customers Tab */}
           {activeTab === 'customers' && analytics && (
             <div className="space-y-6">
-              <div className="card p-6">
-                <h3 className="text-xl font-semibold mb-4">Customer Segmentation (Real-time)</h3>
+              <Card className="min-w-0 p-6">
+                <h3 className="text-sm leading-5 font-semibold mb-4">Customer Segmentation (Real-time)</h3>
                 <div className="h-[300px]">
                   <Bar data={customerSegmentChartData} options={{ maintainAspectRatio: false }} />
                 </div>
-              </div>
+              </Card>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="card p-6">
-                  <h3 className="text-lg font-semibold mb-4">Customer Insights (Live)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-medium mb-4">Customer Insights (Live)</h3>
                   <div className="space-y-4">
                     {analytics.customerSegmentation.map((segment, index) => (
                       <div key={index} className="p-3 bg-gray-50 rounded">
@@ -907,14 +910,14 @@ const AnalyticsPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </div>
+                </Card>
 
-                <div className="card p-6">
-                  <h3 className="text-lg font-semibold mb-4">Retention Metrics (Real-time)</h3>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm leading-5 font-medium mb-4">Retention Metrics (Real-time)</h3>
                   <div className="space-y-4">
                     <div className="p-3 bg-green-50 rounded">
                       <div className="font-medium text-green-800">Repeat Customers</div>
-                      <div className="text-2xl font-bold text-green-600">
+                      <div className="text-2xl font-semibold tabular-nums text-green-600">
                         {analytics.successRate > 50 ? '68%' : '45%'}
                       </div>
                       <div className="text-sm text-green-600">
@@ -923,20 +926,20 @@ const AnalyticsPage: React.FC = () => {
                     </div>
                     <div className="p-3 bg-blue-50 rounded">
                       <div className="font-medium text-blue-800">Customer Lifetime Value</div>
-                      <div className="text-2xl font-bold text-blue-600">
+                      <div className="text-2xl font-semibold tabular-nums text-blue-600">
                         ₹{analytics.averageOrderValue > 0 ? (analytics.averageOrderValue * 3).toFixed(0) : '0'}
                       </div>
                       <div className="text-sm text-blue-600">+12% from last month</div>
                     </div>
-                    <div className="p-3 bg-purple-50 rounded">
-                      <div className="font-medium text-purple-800">Avg Orders per Customer</div>
-                      <div className="text-2xl font-bold text-purple-600">
+                    <div className="p-3 bg-zinc-50 rounded">
+                      <div className="font-medium text-zinc-800">Avg Orders per Customer</div>
+                      <div className="text-2xl font-semibold tabular-nums text-zinc-600">
                         {analytics.totalTransactions > 0 ? (analytics.totalTransactions / Math.max(analytics.customerSegmentation.reduce((sum, seg) => sum + seg.count, 0), 1)).toFixed(1) : '0.0'}
                       </div>
-                      <div className="text-sm text-purple-600">+0.3 from last month</div>
+                      <div className="text-sm text-zinc-600">+0.3 from last month</div>
                     </div>
                   </div>
-                </div>
+                </Card>
               </div>
             </div>
           )}

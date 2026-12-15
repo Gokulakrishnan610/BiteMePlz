@@ -1,7 +1,10 @@
+import { Input } from '../components/ui/input';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { UserPlus, Eye, EyeOff, Zap, Mail, Lock, User, CreditCard, AlertCircle, GraduationCap, Briefcase } from 'lucide-react';
+import { UserPlus, Eye, EyeOff, Zap, Mail, Lock, User, CreditCard, AlertCircle, GraduationCap, Briefcase, Store } from 'lucide-react';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import api from '../api';
 import { toast } from 'sonner';
@@ -292,56 +295,57 @@ const RegisterPage: React.FC = () => {
 
   if (configLoading || dataLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-zinc-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-purple-100">
-          {/* Logo */}
+        <Card className="bg-white rounded-lg shadow-sm p-8 border border-zinc-100">
+          {/* Header */}
           <div className="text-center mb-8">
-            <div className="flex justify-center mb-6">
-              <img 
-                src="/images/rec college.png" 
-                alt="REC College Logo" 
-                className="h-20 w-auto object-contain"
-              />
-            </div>
+            <Link to="/" className="inline-flex items-center space-x-1.5 mb-4 group">
+              <span className="text-3xl font-semibold tracking-tight text-gray-900 group-hover:text-zinc-600 transition-colors">
+                KIOSK
+              </span>
+              <span className="w-2 h-2 rounded-full bg-zinc-600"></span>
+            </Link>
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900">Create account</h1>
+            <p className="text-sm text-gray-500 mt-1">Get started with Kiosk food ordering</p>
           </div>
 
           {/* Role Selection */}
           {step === 'register' && (
             <div className="mb-6">
               <div className="flex gap-3">
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => handleRoleChange('student')}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg border-2 transition-all duration-200 ${
                     selectedRole === 'student'
-                      ? 'border-purple-600 bg-purple-50 text-purple-700'
-                      : 'border-gray-300 bg-white text-gray-600 hover:border-purple-300 hover:bg-purple-25'
+                      ? 'border-zinc-600 bg-zinc-50 text-zinc-700'
+                      : 'border-gray-300 bg-white text-gray-600 hover:border-zinc-300 hover:bg-purple-25'
                   }`}
                 >
                   <GraduationCap size={20} />
                   <span className="font-medium">Student</span>
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   onClick={() => handleRoleChange('staff')}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg border-2 transition-all duration-200 ${
                     selectedRole === 'staff'
-                      ? 'border-purple-600 bg-purple-50 text-purple-700'
-                      : 'border-gray-300 bg-white text-gray-600 hover:border-purple-300 hover:bg-purple-25'
+                      ? 'border-zinc-600 bg-zinc-50 text-zinc-700'
+                      : 'border-gray-300 bg-white text-gray-600 hover:border-zinc-300 hover:bg-purple-25'
                   }`}
                 >
                   <Briefcase size={20} />
                   <span className="font-medium">Staff</span>
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -365,13 +369,13 @@ const RegisterPage: React.FC = () => {
                   <User size={16} className="inline mr-2" />
                   Full Name
                 </label>
-                <input
+                <Input
                   type="text"
                   id="name"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.name ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.name ? 'border-red-400' : 'border-gray-300'}`}
                   placeholder="Enter your full name"
                   required
                 />
@@ -385,13 +389,13 @@ const RegisterPage: React.FC = () => {
                     <CreditCard size={16} className="inline mr-2" />
                     Staff Code
                   </label>
-                  <input
+                  <Input
                     type="text"
                     id="staffCode"
                     name="staffCode"
                     value={formData.staffCode}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.staffCode ? 'border-red-400' : 'border-gray-300'}`}
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.staffCode ? 'border-red-400' : 'border-gray-300'}`}
                     placeholder="Enter your staff code"
                     required
                   />
@@ -407,13 +411,13 @@ const RegisterPage: React.FC = () => {
                       <CreditCard size={16} className="inline mr-2" />
                       Roll Number
                     </label>
-                    <input
+                    <Input
                       type="text"
                       id="rollNo"
                       name="rollNo"
                       value={formData.rollNo}
                       onChange={handleChange}
-                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.rollNo ? 'border-red-400' : 'border-gray-300'}`}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.rollNo ? 'border-red-400' : 'border-gray-300'}`}
                       placeholder="Enter your roll number"
                       required
                     />
@@ -430,7 +434,7 @@ const RegisterPage: React.FC = () => {
                         name="year"
                         value={formData.year}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.year ? 'border-red-400' : 'border-gray-300'}`}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.year ? 'border-red-400' : 'border-gray-300'}`}
                         required
                         disabled={dataLoading}
                       >
@@ -453,7 +457,7 @@ const RegisterPage: React.FC = () => {
                         name="department"
                         value={formData.department}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.department ? 'border-red-400' : 'border-gray-300'}`}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.department ? 'border-red-400' : 'border-gray-300'}`}
                         required
                         disabled={dataLoading}
                       >
@@ -475,13 +479,13 @@ const RegisterPage: React.FC = () => {
                   <Mail size={16} className="inline mr-2" />
                   Email Address
                 </label>
-                <input
+                <Input
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.email ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.email ? 'border-red-400' : 'border-gray-300'}`}
                   placeholder="Enter your email"
                   required
                 />
@@ -500,18 +504,18 @@ const RegisterPage: React.FC = () => {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.password ? 'border-red-400' : 'border-gray-300'}`}
+                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.password ? 'border-red-400' : 'border-gray-300'}`}
                     placeholder="Create a password"
                     required
                     minLength={6}
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={togglePasswordVisibility}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-purple-600 transition-colors"
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-zinc-600 transition-colors"
                   >
                     {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
+                  </Button>
                 </div>
                 {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
                 <p className="text-xs text-gray-500">Minimum 6 characters</p>
@@ -529,26 +533,26 @@ const RegisterPage: React.FC = () => {
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.confirmPassword ? 'border-red-400' : 'border-gray-300'}`}
+                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.confirmPassword ? 'border-red-400' : 'border-gray-300'}`}
                     placeholder="Confirm your password"
                     required
                     minLength={6}
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={toggleConfirmPasswordVisibility}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-purple-600 transition-colors"
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-zinc-600 transition-colors"
                   >
                     {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
+                  </Button>
                 </div>
                 {errors.confirmPassword && <p className="text-sm text-red-600">{errors.confirmPassword}</p>}
               </div>
 
-              <button
+              <Button variant="default"
                 type="submit"
-                disabled={loading || (config && !config.registration_enabled)}
-                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={loading || Boolean(config && !config.registration_enabled)}
+                className="w-full bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform  disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center">
@@ -561,7 +565,7 @@ const RegisterPage: React.FC = () => {
                     Create Account
                   </>
                 )}
-              </button>
+              </Button>
             </form>
           ) : (
             <form onSubmit={handleVerify} className="space-y-6">
@@ -570,13 +574,13 @@ const RegisterPage: React.FC = () => {
                   <Mail size={16} className="inline mr-2" />
                   Enter OTP
                 </label>
-                <input
+                <Input
                   type="text"
                   id="otp"
                   name="otp"
                   value={formData.otp}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 text-center text-xl tracking-widest border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors ${errors.otp ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-4 py-3 text-center text-xl tracking-widest border rounded-lg focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 transition-colors ${errors.otp ? 'border-red-400' : 'border-gray-300'}`}
                   required
                   maxLength={6}
                   placeholder="000000"
@@ -587,10 +591,10 @@ const RegisterPage: React.FC = () => {
                 </p>
               </div>
 
-              <button
+              <Button variant="default"
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg transition-all duration-200 transform  disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center">
@@ -600,16 +604,16 @@ const RegisterPage: React.FC = () => {
                 ) : (
                   'Verify OTP'
                 )}
-              </button>
+              </Button>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={handleResendOTP}
                 disabled={loading}
-                className="w-full border border-gray-300 hover:border-purple-500 hover:bg-purple-50 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full border border-gray-300 hover:border-zinc-500 hover:bg-zinc-50 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Resend OTP
-              </button>
+              </Button>
             </form>
           )}
 
@@ -618,18 +622,18 @@ const RegisterPage: React.FC = () => {
               Already have an account?{' '}
               <Link 
                 to="/login" 
-                className="text-purple-600 hover:text-purple-700 font-medium transition-colors"
+                className="text-zinc-600 hover:text-zinc-700 font-medium transition-colors"
               >
                 Sign in here
               </Link>
             </p>
           </div>
-        </div>
+        </Card>
 
         {/* Footer */}
         <div className="text-center mt-8">
           <p className="text-gray-500 text-sm">
-            © 2024 REC College. All rights reserved.
+            © {new Date().getFullYear()} Campus Kiosk. All rights reserved.
           </p>
         </div>
       </div>
