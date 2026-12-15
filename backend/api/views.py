@@ -1965,7 +1965,6 @@ class OrderViewSet(viewsets.ModelViewSet):
         for attempt in range(3):
             try:
                 with transaction.atomic():
-                    reserve_stock(lines)
                     order = Order.objects.create(
                         order_id=next_order_id(),
                         user=acting_user,
@@ -1995,6 +1994,9 @@ class OrderViewSet(viewsets.ModelViewSet):
                                      'payment_method': 'balance', 'items_count': len(lines),
                                      'customer_name': acting_user.name},
                         )
+                    # Take stock LAST: the product row stays locked only until commit
+                    # (a few ms), so a popular item doesn't make everyone queue.
+                    reserve_stock(lines)
                     broadcast_stock([str(l['product'].id) for l in lines], shop.id)
                 break
             except InsufficientBalance:
