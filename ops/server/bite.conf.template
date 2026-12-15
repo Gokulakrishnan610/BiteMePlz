@@ -137,6 +137,14 @@ server {
         include /etc/nginx/snippets/bite-headers.conf;
         try_files $uri =404;
     }
+    # PWA manifest needs its own type for "Add to Home Screen"
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        types { }
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+        try_files $uri =404;
+    }
     location = /index.html {
         add_header Cache-Control "no-cache" always;
         include /etc/nginx/snippets/bite-headers.conf;
