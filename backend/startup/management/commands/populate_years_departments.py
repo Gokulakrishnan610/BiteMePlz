@@ -1,57 +1,70 @@
 from django.core.management.base import BaseCommand
 from startup.models import AcademicYear, Department
 
+# Rajalakshmi Engineering College programmes (UG, PG, Ph.D.), in the order shown at sign-up.
+# Codes are stored on each student; existing codes (CSE, ECE, ...) are kept as they were.
+DEPARTMENTS = [
+    # Under Graduate
+    ('AERO', 'B.E. Aeronautical Engineering'),
+    ('AUTO', 'B.E. Automobile Engineering'),
+    ('BME', 'B.E. BioMedical Engineering'),
+    ('CIVIL', 'B.E. Civil Engineering'),
+    ('CSD', 'B.E. Computer Science & Design'),
+    ('CSE', 'B.E. Computer Science & Engineering'),
+    ('CSE-CS', 'B.E. Computer Science & Engineering (Cyber Security)'),
+    ('EEE', 'B.E. Electrical & Electronics Engineering'),
+    ('ECE', 'B.E. Electronics & Communication Engineering'),
+    ('MECH', 'B.E. Mechanical Engineering'),
+    ('MCT', 'B.E. Mechatronics Engineering'),
+    ('RA', 'B.E. Robotics and Automation'),
+    ('AIDS', 'B.Tech. Artificial Intelligence & Data Science'),
+    ('AIML', 'B.Tech. Artificial Intelligence & Machine Learning'),
+    ('BT', 'B.Tech. Bio Technology'),
+    ('CHEM', 'B.Tech. Chemical Engineering'),
+    ('CSBS', 'B.Tech. Computer Science and Business Systems'),
+    ('FT', 'B.Tech. Food Technology'),
+    ('IT', 'B.Tech. Information Technology'),
+    # Post Graduate
+    ('ME-AVI', 'M.E. Avionics'),
+    ('ME-COMM', 'M.E. Communication Systems'),
+    ('ME-ED', 'M.E. Engineering Design'),
+    ('ME-EST', 'M.E. Embedded System Technologies'),
+    ('ME-MEDE', 'M.E. Medical Electronics'),
+    ('ME-CSE', 'M.E. Computer Science & Engineering'),
+    ('MTECH-BT', 'M.Tech. Bio-Technology'),
+    ('MTECH-DS', 'M.Tech. Data Science'),
+    ('MBA', 'M.B.A. Master of Business Administration'),
+    # Ph.D.
+    ('PHD-BT', 'Ph.D. Biotechnology'),
+    ('PHD-BME', 'Ph.D. Biomedical Engineering'),
+    ('PHD-CHEM', 'Ph.D. Chemistry'),
+    ('PHD-CSE', 'Ph.D. Computer Science and Engineering'),
+    ('PHD-ECE', 'Ph.D. Electronics and Communication Engineering'),
+    ('PHD-EEE', 'Ph.D. Electrical and Electronics Engineering'),
+    ('PHD-MATHS', 'Ph.D. Mathematics'),
+    ('PHD-MECH', 'Ph.D. Mechanical Engineering'),
+]
+
+YEARS = [
+    ('1', 'First Year'),
+    ('2', 'Second Year'),
+    ('3', 'Third Year'),
+    ('4', 'Fourth Year'),
+    ('PHD', 'Ph.D. Research Scholar'),
+]
+
 
 class Command(BaseCommand):
-    help = 'Populate default academic years and departments'
+    help = 'Load REC academic years and departments (safe to run again: updates names and order)'
 
     def handle(self, *args, **options):
-        # Create default academic years
-        years_data = [
-            {'code': '1', 'name': 'First Year', 'order': 1},
-            {'code': '2', 'name': 'Second Year', 'order': 2},
-            {'code': '3', 'name': 'Third Year', 'order': 3},
-            {'code': '4', 'name': 'Fourth Year', 'order': 4},
-        ]
-        
-        for year_data in years_data:
-            year, created = AcademicYear.objects.get_or_create(
-                code=year_data['code'],
-                defaults={
-                    'name': year_data['name'],
-                    'order': year_data['order'],
-                    'is_active': True
-                }
-            )
-            if created:
-                self.stdout.write(self.style.SUCCESS(f'Created academic year: {year.name}'))
-            else:
-                self.stdout.write(self.style.WARNING(f'Academic year already exists: {year.name}'))
-        
-        # Create default departments
-        departments_data = [
-            {'code': 'CSE', 'name': 'Computer Science and Engineering', 'order': 1},
-            {'code': 'ECE', 'name': 'Electronics and Communication Engineering', 'order': 2},
-            {'code': 'EEE', 'name': 'Electrical and Electronics Engineering', 'order': 3},
-            {'code': 'MECH', 'name': 'Mechanical Engineering', 'order': 4},
-            {'code': 'CIVIL', 'name': 'Civil Engineering', 'order': 5},
-            {'code': 'IT', 'name': 'Information Technology', 'order': 6},
-            {'code': 'AIDS', 'name': 'Artificial Intelligence and Data Science', 'order': 7},
-            {'code': 'CSBS', 'name': 'Computer Science and Business Systems', 'order': 8},
-        ]
-        
-        for dept_data in departments_data:
-            dept, created = Department.objects.get_or_create(
-                code=dept_data['code'],
-                defaults={
-                    'name': dept_data['name'],
-                    'order': dept_data['order'],
-                    'is_active': True
-                }
-            )
-            if created:
-                self.stdout.write(self.style.SUCCESS(f'Created department: {dept.code} - {dept.name}'))
-            else:
-                self.stdout.write(self.style.WARNING(f'Department already exists: {dept.code} - {dept.name}'))
-        
-        self.stdout.write(self.style.SUCCESS('\nSuccessfully populated academic years and departments!'))
+        for order, (code, name) in enumerate(YEARS, start=1):
+            _, created = AcademicYear.objects.update_or_create(
+                code=code, defaults={'name': name, 'order': order, 'is_active': True})
+            self.stdout.write(f"{'added  ' if created else 'updated'} year {code}: {name}")
+        for order, (code, name) in enumerate(DEPARTMENTS, start=1):
+            _, created = Department.objects.update_or_create(
+                code=code, defaults={'name': name, 'order': order, 'is_active': True})
+            self.stdout.write(f"{'added  ' if created else 'updated'} dept {code}: {name}")
+        self.stdout.write(self.style.SUCCESS(
+            f'{len(YEARS)} years and {len(DEPARTMENTS)} departments ready'))

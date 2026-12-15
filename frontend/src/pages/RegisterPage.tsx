@@ -460,7 +460,7 @@ const RegisterPage: React.FC = () => {
                         <option value="">Select Dept</option>
                         {departments.map((dept) => (
                           <option key={dept.id} value={dept.code}>
-                            {dept.code}
+                            {dept.name || dept.code}
                           </option>
                         ))}
                       </select>
