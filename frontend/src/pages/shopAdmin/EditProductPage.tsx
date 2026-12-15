@@ -1,6 +1,7 @@
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import ItemTypeChoice from '../../components/ItemTypeChoice';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -31,6 +32,7 @@ const EditProductPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [madeToOrder, setMadeToOrder] = useState(false);
   const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
@@ -67,6 +69,7 @@ const EditProductPage: React.FC = () => {
         const validCategories = ['breakfast', 'lunch', 'food', 'beverages', 'snacks', 'stationery', 'electronics', 'others'];
         const finalCategory = validCategories.includes(normalizedCategory) ? normalizedCategory : 'others';
         
+        setMadeToOrder(Boolean(data.made_to_order));
         setFormData({
           name: data.name || '',
           description: data.description || '',
@@ -116,6 +119,7 @@ const EditProductPage: React.FC = () => {
         price: Number(formData.price),
         stock: Number(formData.stock),
         stock_mode: formData.stock_mode,
+        made_to_order: madeToOrder,
         image: formData.image,
         is_available: formData.is_available,
         shop_id: effectiveShopId // Include shop_id from effective shop
@@ -283,6 +287,9 @@ const EditProductPage: React.FC = () => {
                 </p>
               </div>
             )}
+
+            <ItemTypeChoice shopId={effectiveShopId ? String(effectiveShopId) : null} value={madeToOrder} onChange={setMadeToOrder} />
+
 
             <div>
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">

@@ -164,6 +164,9 @@ class Product(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     stock = models.IntegerField(default=0)
     stock_mode = models.CharField(max_length=20, choices=STOCK_MODE_CHOICES, default='stock')
+    # Only matters in made-to-order shops: True = cooked after ordering (order goes
+    # through the shop's status steps), False = ready item (normal pickup flow).
+    made_to_order = models.BooleanField(default=False)
     image = models.CharField(max_length=500, blank=True, null=True)  # Changed to CharField to store image path
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='others')
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name='products')
@@ -186,6 +189,7 @@ class Product(models.Model):
             'price': float(self.price),
             'stock': self.stock,
             'stock_mode': self.stock_mode,
+            'made_to_order': self.made_to_order,
             'image': self.image,
             'category': self.category,
             'shop': str(self.shop.id),

@@ -1,6 +1,7 @@
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import ItemTypeChoice from '../../components/ItemTypeChoice';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
@@ -23,6 +24,7 @@ const CreateProductPage: React.FC = () => {
     image: '',
     category: 'others',
   });
+  const [madeToOrder, setMadeToOrder] = useState(false);
 
   // Determine the effective shop ID
   const effectiveShopId = user?.role === 'admin' && selectedShop ? selectedShop.id : user?.shop;
@@ -79,6 +81,7 @@ const CreateProductPage: React.FC = () => {
         price: price,
         stock: formData.stock_mode === 'stock' ? Number(formData.stock) : 0,
         stock_mode: formData.stock_mode,
+        made_to_order: madeToOrder,
         image: formData.image || '',
         shop_id: effectiveShopId,
         category: formData.category,
@@ -210,6 +213,9 @@ const CreateProductPage: React.FC = () => {
                 Price must be greater than ₹0
               </p>
             </div>
+
+            <ItemTypeChoice shopId={effectiveShopId ? String(effectiveShopId) : null} value={madeToOrder} onChange={setMadeToOrder} />
+
 
             <div>
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">

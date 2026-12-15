@@ -1977,7 +1977,11 @@ class OrderViewSet(viewsets.ModelViewSet):
                         stock_reserved=True,
                         status='pending',
                         payment_result={'method': payment_method, 'status': 'pending'},
-                        flow_stages=list(shop.order_flow_stages or []) if shop.order_flow_enabled else [],
+                        # Status steps only when the shop is made-to-order AND the cart has an
+                        # item that is cooked after ordering (ready items keep the normal flow).
+                        flow_stages=(list(shop.order_flow_stages or [])
+                                     if shop.order_flow_enabled and any(l['product'].made_to_order for l in lines)
+                                     else []),
                     )
                     if payment_method == 'balance':
                         new_balance = debit_wallet(acting_user.id, total)

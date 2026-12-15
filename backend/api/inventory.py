@@ -272,6 +272,7 @@ def items_json(lines, shop) -> list[dict]:
             'is_bought': False,
             'price': str(l['unit_price']),
             'quantity': l['quantity'],
+            'made_to_order': bool(shop.order_flow_enabled and l['product'].made_to_order),
             'shop_id': str(shop.id),
             'shop_name': shop.name,
         }

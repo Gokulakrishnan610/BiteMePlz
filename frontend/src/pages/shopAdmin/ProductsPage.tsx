@@ -6,7 +6,7 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import api from "../../api"
-import { Package, Plus, Edit, Trash2 } from "lucide-react"
+import { ChefHat, Package, Plus, Edit, Trash2 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { useAdminShop } from "../../context/AdminShopContext"
 import { toast } from "sonner"
@@ -224,7 +224,7 @@ const ProductsPage: React.FC = () => {
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50">
                         <Package size={14} className="text-blue-600" />
                       </div>
-                      <span className="font-medium text-foreground text-sm">{product.name}</span>
+                      <span className="font-medium text-foreground text-sm">{product.name}</span>{(product as any).made_to_order && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 align-middle"><ChefHat size={11} />Made to order</span>}
                     </div>
                   </td>
                   <td className="py-3 px-5 font-semibold text-foreground text-sm tabular-nums">₹{product.price}</td>
@@ -297,7 +297,7 @@ const ProductsPage: React.FC = () => {
                     <Package size={16} className="text-blue-600" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold text-foreground truncate">{product.name}</h3>
+                    <h3 className="text-sm font-semibold text-foreground truncate">{product.name}{(product as any).made_to_order && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 align-middle"><ChefHat size={11} />Made to order</span>}</h3>
                     <p className="text-base font-bold text-foreground mt-0.5 tabular-nums">₹{product.price}</p>
                   </div>
                 </div>
