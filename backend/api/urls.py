@@ -113,12 +113,12 @@ class RegisterView(APIView):
                             user.otp_email_sent = True
                             user.save()
                         else:
-                            print(f"❌ EMAIL FAILED - OTP for {user.email}: {otp}")
+                            print(f"❌ EMAIL FAILED - OTP for {user.email}: (hidden)")
                             print(f"⚠️  User ID: {user.id}")
                             user.otp_email_sent = False
                             user.save()
                     except Exception as e:
-                        print(f"❌ EMAIL ERROR - OTP for {user.email}: {otp}")
+                        print(f"❌ EMAIL ERROR - OTP for {user.email}: (hidden)")
                         print(f"⚠️  User ID: {user.id}")
                         print(f"⚠️  Error: {e}")
                         user.otp_email_sent = False
@@ -130,7 +130,7 @@ class RegisterView(APIView):
                 Thread(target=send_email_async, daemon=True).start()
                 
                 # Print OTP to console for development
-                print(f"✅ OTP for {user.email}: {otp}")
+                print(f"✅ OTP for {user.email}: (hidden)")
                 print(f"✅ User ID: {user.id}")
                 
                 return Response({
@@ -253,9 +253,9 @@ class ResendOTPView(APIView):
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:
-                        print(f"❌ EMAIL FAILED - OTP for {user.email}: {otp}")
+                        print(f"❌ EMAIL FAILED - OTP for {user.email}: (hidden)")
                 except Exception as e:
-                    print(f"❌ EMAIL ERROR - OTP for {user.email}: {otp}")
+                    print(f"❌ EMAIL ERROR - OTP for {user.email}: (hidden)")
                     print(f"⚠️  Error: {e}")
                     import traceback
                     traceback.print_exc()
@@ -263,7 +263,7 @@ class ResendOTPView(APIView):
             Thread(target=send_email_async, daemon=True).start()
             
             # Print OTP to console for development
-            print(f"✅ RESEND OTP for {user.email}: {otp}")
+            print(f"✅ RESEND OTP for {user.email}: (hidden)")
             
             return Response({
                 'message': 'New OTP sent to your email'
@@ -315,15 +315,15 @@ class ResendOTPByEmailView(APIView):
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:
-                        print(f"❌ EMAIL FAILED - OTP for {user.email}: {otp}")
+                        print(f"❌ EMAIL FAILED - OTP for {user.email}: (hidden)")
                 except Exception as e:
-                    print(f"❌ EMAIL ERROR - OTP for {user.email}: {otp}")
+                    print(f"❌ EMAIL ERROR - OTP for {user.email}: (hidden)")
                     print(f"⚠️  Error: {e}")
                     import traceback
                     traceback.print_exc()
             
             Thread(target=send_email_async, daemon=True).start()
-            print(f"✅ OTP for {user.email}: {otp}")
+            print(f"✅ OTP for {user.email}: (hidden)")
             
             return Response({'message': 'New OTP sent to your email', 'userId': str(user.id)}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -368,15 +368,15 @@ class ForgotPasswordRequestView(APIView):
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:
-                        print(f"❌ EMAIL FAILED - Password Reset OTP for {user.email}: {otp}")
+                        print(f"❌ EMAIL FAILED - Password Reset OTP for {user.email}: (hidden)")
                 except Exception as e:
-                    print(f"❌ EMAIL ERROR - Password Reset OTP for {user.email}: {otp}")
+                    print(f"❌ EMAIL ERROR - Password Reset OTP for {user.email}: (hidden)")
                     print(f"⚠️  Error: {e}")
                     import traceback
                     traceback.print_exc()
             
             Thread(target=send_email_async, daemon=True).start()
-            print(f"✅ Password Reset OTP for {user.email}: {otp}")
+            print(f"✅ Password Reset OTP for {user.email}: (hidden)")
 
             return Response({'message': 'OTP sent', 'userId': str(user.id)}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -489,15 +489,15 @@ class ResendResetOTPView(APIView):
                     if email_sent:
                         print(f"✅ EMAIL SENT SUCCESSFULLY to {user.email}")
                     else:
-                        print(f"❌ EMAIL FAILED - Resend Password Reset OTP for {user.email}: {otp}")
+                        print(f"❌ EMAIL FAILED - Resend Password Reset OTP for {user.email}: (hidden)")
                 except Exception as e:
-                    print(f"❌ EMAIL ERROR - Resend Password Reset OTP for {user.email}: {otp}")
+                    print(f"❌ EMAIL ERROR - Resend Password Reset OTP for {user.email}: (hidden)")
                     print(f"⚠️  Error: {e}")
                     import traceback
                     traceback.print_exc()
             
             Thread(target=send_email_async, daemon=True).start()
-            print(f"✅ Resend Password Reset OTP for {user.email}: {otp}")
+            print(f"✅ Resend Password Reset OTP for {user.email}: (hidden)")
             
             return Response({'message': 'New OTP sent'}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -520,7 +520,7 @@ class TestEmailView(APIView):
             otp = str(random.randint(100000, 999999))
             
             print(f"🧪 TEST EMAIL: Sending to {email}")
-            print(f"🧪 TEST OTP: {otp}")
+            print(f"🧪 TEST OTP: (hidden)")
             
             # Send test email
             email_sent = send_otp_email(email, otp, "Test User")

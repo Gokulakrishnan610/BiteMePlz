@@ -119,7 +119,7 @@ def send_otp_email(email, otp, user_name):
     try:
         print(f"📧 Sending OTP email from {settings.DEFAULT_FROM_EMAIL} to {email}")
         print(f"📧 Subject: {subject}")
-        print(f"📧 OTP: {otp}")
+        print(f"📧 OTP: (hidden)")
         
         # Try Brevo API first (works on Render free tier)
         try:
