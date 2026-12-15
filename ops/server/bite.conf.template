@@ -12,15 +12,13 @@ limit_req_zone $binary_remote_addr zone=bite_ipcap:20m rate=3000r/s;
 upstream bite_api { server 127.0.0.1:8101; keepalive 64; }
 upstream bite_sse { server 127.0.0.1:8102; keepalive 32; }
 
+# One server block for http AND https, so it works with every Cloudflare SSL mode:
+#  - "Full"/"Full (strict)": Cloudflare -> this server on 443 (Let's Encrypt cert below)
+#  - "Flexible": Cloudflare -> this server on 80 with X-Forwarded-Proto: https (served, not redirected)
+# Plain http from a browser is redirected to https.
 server {
     listen 80;
     listen [::]:80;
-    server_name __DOMAIN__;
-    location ^~ /.well-known/acme-challenge/ { root /var/www/bitemeplz/web; default_type text/plain; }
-    location / { return 301 https://$host$request_uri; }
-}
-
-server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
@@ -31,6 +29,14 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    include /etc/nginx/snippets/bite-cloudflare-realip.conf;
+
+    set $bite_to_https 0;
+    if ($scheme = http) { set $bite_to_https 1; }
+    if ($http_x_forwarded_proto = https) { set $bite_to_https 0; }
+    if ($uri ~ "^/\.well-known/acme-challenge/") { set $bite_to_https 0; }
+    if ($bite_to_https) { return 301 https://$host$request_uri; }
 
     root /var/www/bitemeplz/web;
     index index.html;
@@ -50,7 +56,7 @@ server {
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto https;
         proxy_buffering off;
         proxy_cache off;
         gzip off;
