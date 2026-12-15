@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 "use client"
 
 import type React from "react"
@@ -199,34 +202,34 @@ const FinancialReportsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 max-w-7xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-5 max-w-7xl mx-auto">
       <div className="flex flex-col space-y-4 sm:space-y-0 sm:flex-row sm:justify-between sm:items-center">
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Financial Reports</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold text-foreground">Financial Reports</h1>
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <button
+          <Button variant="ghost"
             onClick={fetchFinancialData}
             disabled={loading}
             className="flex items-center justify-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors disabled:opacity-50"
           >
             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             <span>Refresh</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="default"
             onClick={exportFinancialReport}
             className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
           >
             <Download size={18} />
             <span className="hidden sm:inline">Export Report</span>
             <span className="sm:hidden">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div className="bg-card border rounded-lg p-4 sm:p-6">
+      <Card className="min-w-0 bg-card border rounded-lg p-4 sm:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
           <div className="space-y-2">
             <label className="block text-sm font-medium text-muted-foreground">Start Date</label>
-            <input
+            <Input
               type="date"
               value={dateRange.startDate}
               onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
@@ -236,7 +239,7 @@ const FinancialReportsPage: React.FC = () => {
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-muted-foreground">End Date</label>
-            <input
+            <Input
               type="date"
               value={dateRange.endDate}
               onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
@@ -255,59 +258,59 @@ const FinancialReportsPage: React.FC = () => {
             </span>
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg overflow-hidden">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="min-w-0 bg-card text-card-foreground rounded-lg overflow-hidden">
+          <div className="p-4 sm:p-5 flex items-center gap-4">
+            <Card className="min-w-0 p-2 bg-white/20 rounded-lg">
               <DollarSign size={24} />
-            </div>
+            </Card>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium opacity-90 truncate">Total Revenue</p>
-              <p className="text-xl sm:text-2xl font-bold">₹{totals.totalRevenue.toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-semibold tabular-nums">₹{totals.totalRevenue.toFixed(2)}</p>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-gradient-to-br from-red-500 to-red-600 text-white rounded-lg overflow-hidden">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
+        <Card className="min-w-0 bg-card text-card-foreground rounded-lg overflow-hidden">
+          <div className="p-4 sm:p-5 flex items-center gap-4">
+            <Card className="min-w-0 p-2 bg-white/20 rounded-lg">
               <TrendingDown size={24} />
-            </div>
+            </Card>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium opacity-90 truncate">Total Refunds</p>
-              <p className="text-xl sm:text-2xl font-bold">₹{totals.totalRefunds.toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-semibold tabular-nums">₹{totals.totalRefunds.toFixed(2)}</p>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg overflow-hidden">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
+        <Card className="min-w-0 bg-card text-card-foreground rounded-lg overflow-hidden">
+          <div className="p-4 sm:p-5 flex items-center gap-4">
+            <Card className="min-w-0 p-2 bg-white/20 rounded-lg">
               <TrendingUp size={24} />
-            </div>
+            </Card>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium opacity-90 truncate">Net Revenue</p>
-              <p className="text-xl sm:text-2xl font-bold">₹{totals.netRevenue.toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-semibold tabular-nums">₹{totals.netRevenue.toFixed(2)}</p>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg overflow-hidden">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
+        <Card className="min-w-0 bg-card text-card-foreground rounded-lg overflow-hidden">
+          <div className="p-4 sm:p-5 flex items-center gap-4">
+            <Card className="min-w-0 p-2 bg-white/20 rounded-lg">
               <FileText size={24} />
-            </div>
+            </Card>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium opacity-90 truncate">Total Transactions</p>
-              <p className="text-xl sm:text-2xl font-bold">{totals.totalTransactions}</p>
+              <p className="text-xl sm:text-2xl font-semibold tabular-nums">{totals.totalTransactions}</p>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
-      <div className="bg-card border rounded-lg overflow-hidden">
+      <Card className="min-w-0 bg-card border rounded-lg overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary border-t-transparent"></div>
@@ -321,7 +324,7 @@ const FinancialReportsPage: React.FC = () => {
                   {financialData.map((data, index) => (
                     <div key={index} className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-foreground truncate">{data.shopName}</h3>
+                        <h3 className="text-sm leading-5 font-semibold text-foreground truncate">{data.shopName}</h3>
                         <span
                           className={`text-sm font-medium px-2 py-1 rounded ${
                             data.netRevenue >= 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
@@ -359,7 +362,7 @@ const FinancialReportsPage: React.FC = () => {
 
                   {/* Mobile Totals */}
                   <div className="p-4 bg-muted/50">
-                    <h3 className="font-bold text-foreground mb-3">TOTALS</h3>
+                    <h3 className="text-sm leading-5 font-semibold text-foreground mb-3">TOTALS</h3>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
                         <span className="text-muted-foreground">Total Revenue:</span>
@@ -447,13 +450,13 @@ const FinancialReportsPage: React.FC = () => {
             <div className="p-3 bg-muted rounded-full w-fit mx-auto mb-4">
               <FileText size={32} className="text-muted-foreground" />
             </div>
-            <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-2">No Financial Data Found</h2>
+            <h2 className="text-base leading-6 font-semibold text-foreground mb-2">No Financial Data Found</h2>
             <p className="text-muted-foreground max-w-md mx-auto">
               Try adjusting your date range to see financial reports for your shops.
             </p>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

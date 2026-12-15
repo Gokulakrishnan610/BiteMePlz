@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 "use client"
 
 import type React from "react"
@@ -154,23 +157,23 @@ const StudentLogsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Student & Staff Activity Logs</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold text-gray-900">Student & Staff Activity Logs</h1>
         <div className="flex flex-col sm:flex-row gap-2">
-          <button onClick={fetchLogs} className="btn-secondary flex items-center justify-center">
+          <Button variant="ghost" onClick={fetchLogs} className="btn-secondary flex items-center justify-center">
             <RefreshCw size={20} className="mr-2" />
             Refresh
-          </button>
-          <button onClick={exportLogs} className="btn-primary flex items-center justify-center">
+          </Button>
+          <Button variant="default" onClick={exportLogs} className="btn-primary flex items-center justify-center">
             <Download size={20} className="mr-2" />
             Export CSV
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-4 sm:p-6">
+      <Card className="min-w-0 p-4 sm:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Action</label>
@@ -190,7 +193,7 @@ const StudentLogsPage: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-            <input
+            <Input
               type="date"
               value={filters.start_date}
               onChange={(e) => setFilters({ ...filters, start_date: e.target.value, page: 1 })}
@@ -200,7 +203,7 @@ const StudentLogsPage: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-            <input
+            <Input
               type="date"
               value={filters.end_date}
               onChange={(e) => setFilters({ ...filters, end_date: e.target.value, page: 1 })}
@@ -212,7 +215,7 @@ const StudentLogsPage: React.FC = () => {
             <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-              <input
+              <Input
                 type="text"
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })}
@@ -222,83 +225,83 @@ const StudentLogsPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white p-4">
+        <Card className="min-w-0 bg-card text-card-foreground p-4">
           <div className="flex items-center">
             <Activity size={32} className="mr-3" />
             <div>
               <p className="text-sm font-semibold">Total Logs</p>
-              <p className="text-2xl font-bold">{pagination.total}</p>
+              <p className="text-2xl font-semibold tabular-nums">{pagination.total}</p>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white p-4">
+        <Card className="min-w-0 bg-card text-card-foreground p-4">
           <div className="flex items-center">
             <User size={32} className="mr-3" />
             <div>
               <p className="text-sm font-semibold">Unique Students</p>
-              <p className="text-2xl font-bold">{new Set(logs.map((l) => l.user._id)).size}</p>
+              <p className="text-2xl font-semibold tabular-nums">{new Set(logs.map((l) => l.user._id)).size}</p>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white p-4">
+        <Card className="min-w-0 bg-card text-card-foreground p-4">
           <div className="flex items-center">
             <Activity size={32} className="mr-3" />
             <div>
               <p className="text-sm font-semibold">Showing</p>
-              <p className="text-2xl font-bold">{logs.length}</p>
+              <p className="text-2xl font-semibold tabular-nums">{logs.length}</p>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Logs Table */}
-      <div className="card">
+      <Card className="min-w-0">
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Date & Time</th>
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Student</th>
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Action</th>
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Description</th>
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Shop</th>
-                <th className="text-left py-4 px-4 font-semibold text-gray-900">Actions</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Date & Time</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Student</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Action</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Description</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Shop</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-900">Actions</th>
               </tr>
             </thead>
             <tbody>
               {logs.map((log) => (
                 <tr key={log._id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="py-4 px-4 text-sm text-gray-600">
+                  <td className="py-3 px-4 text-sm text-gray-600">
                     {new Date(log.created_at).toLocaleString()}
                   </td>
-                  <td className="py-4 px-4">
+                  <td className="py-3 px-4">
                     <div>
                       <div className="font-medium text-gray-900">{log.user.name}</div>
                       <div className="text-sm text-gray-500">{log.user.rollNo}</div>
                     </div>
                   </td>
-                  <td className="py-4 px-4">
+                  <td className="py-3 px-4">
                     <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                       {actionLabels[log.action] || log.action}
                     </span>
                   </td>
-                  <td className="py-4 px-4 text-sm text-gray-600">
+                  <td className="py-3 px-4 text-sm text-gray-600">
                     {log.description ? (log.description.length > 50 ? log.description.substring(0, 50) + "..." : log.description) : "-"}
                   </td>
-                  <td className="py-4 px-4 text-sm text-gray-600">{log.shop?.name || "-"}</td>
-                  <td className="py-4 px-4">
-                    <button
+                  <td className="py-3 px-4 text-sm text-gray-600">{log.shop?.name || "-"}</td>
+                  <td className="py-3 px-4">
+                    <Button variant="ghost"
                       onClick={() => setSelectedLog(log)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-md transition-colors size-9 shrink-0"
                     >
                       <Eye size={16} />
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -309,7 +312,7 @@ const StudentLogsPage: React.FC = () => {
         {/* Mobile Card View */}
         <div className="lg:hidden space-y-4 p-4">
           {logs.map((log) => (
-            <div key={log._id} className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+            <Card key={log._id} className="min-w-0 bg-white border border-gray-200 rounded-lg p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="font-semibold text-gray-900">{log.user.name}</div>
@@ -326,67 +329,67 @@ const StudentLogsPage: React.FC = () => {
                 {log.shop && <div className="mt-1">Shop: {log.shop.name}</div>}
               </div>
 
-              <button
+              <Button variant="ghost"
                 onClick={() => setSelectedLog(log)}
                 className="w-full px-3 py-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors text-sm font-medium"
               >
                 View Details
-              </button>
-            </div>
+              </Button>
+            </Card>
           ))}
         </div>
 
         {logs.length === 0 && (
           <div className="text-center py-12 px-4">
             <Activity size={48} className="text-gray-400 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-600 mb-2">No Logs Found</h2>
+            <h2 className="text-base leading-6 font-semibold text-gray-600 mb-2">No Logs Found</h2>
             <p className="text-gray-500">No student activity logs match your filters.</p>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
         <div className="flex justify-center items-center gap-2">
-          <button
+          <Button variant="ghost"
             onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
             disabled={!pagination.hasPrev}
             className="btn-secondary disabled:opacity-50"
           >
             Previous
-          </button>
+          </Button>
           <span className="text-gray-700">
             Page {pagination.currentPage} of {pagination.totalPages}
           </span>
-          <button
+          <Button variant="ghost"
             onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
             disabled={!pagination.hasNext}
             className="btn-secondary disabled:opacity-50"
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Log Details Modal */}
       {selectedLog && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <Card className="min-w-0 bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-start mb-4">
-                <h2 className="text-2xl font-bold text-gray-900">Log Details</h2>
-                <button
+                <h2 className="text-base leading-6 font-semibold text-gray-900">Log Details</h2>
+                <Button variant="ghost"
                   onClick={() => setSelectedLog(null)}
-                  className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+                  className="p-2 hover:bg-gray-100 rounded-md transition-colors size-9 shrink-0"
                 >
                   <X size={20} />
-                </button>
+                </Button>
               </div>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-500">Student</label>
-                  <p className="text-lg font-semibold text-gray-900">{selectedLog.user.name}</p>
+                  <p className="text-sm font-medium text-gray-900">{selectedLog.user.name}</p>
                   <p className="text-sm text-gray-600">{selectedLog.user.email}</p>
                   <p className="text-sm text-gray-600">Roll No: {selectedLog.user.rollNo}</p>
                 </div>
@@ -453,7 +456,7 @@ const StudentLogsPage: React.FC = () => {
                 )}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

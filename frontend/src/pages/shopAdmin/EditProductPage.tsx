@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -190,16 +193,16 @@ const EditProductPage: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Edit Product</h1>
+      <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold mb-6">Edit Product</h1>
 
-      <div className="card">
+      <Card className="min-w-0">
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                 Product Name *
               </label>
-              <input
+              <Input
                 type="text"
                 name="name"
                 value={formData.name}
@@ -249,7 +252,7 @@ const EditProductPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                 Price (₹) *
               </label>
-              <input
+              <Input
                 type="number"
                 name="price"
                 value={formData.price}
@@ -266,7 +269,7 @@ const EditProductPage: React.FC = () => {
                 <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                   Stock Quantity *
                 </label>
-                <input
+                <Input
                   type="number"
                   name="stock"
                   value={formData.stock}
@@ -328,14 +331,14 @@ const EditProductPage: React.FC = () => {
           </div>
 
           <div className="flex justify-end space-x-4">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => navigate('/shopadmin/products')}
               className="btn-secondary"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="default"
               type="submit"
               disabled={saving}
               className="btn-primary"
@@ -348,10 +351,10 @@ const EditProductPage: React.FC = () => {
               ) : (
                 'Save Changes'
               )}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 };

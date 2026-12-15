@@ -1,3 +1,5 @@
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
 "use client"
 
 import type React from "react"
@@ -12,6 +14,8 @@ interface UserData {
   email: string
   role: string
   createdAt: string
+  created_at?: string
+  roll_no?: string
   rollNo?: string
 }
 
@@ -52,22 +56,22 @@ const UsersPage: React.FC = () => {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case "admin":
-        return <Crown size={16} className="text-yellow-400" />
+        return <Crown size={14} className="text-amber-500" />
       case "shopAdmin":
-        return <Shield size={16} className="text-blue-400" />
+        return <Shield size={14} className="text-blue-500" />
       default:
-        return <GraduationCap size={16} className="text-green-400" />
+        return <GraduationCap size={14} className="text-emerald-500" />
     }
   }
 
   const getRoleColor = (role: string) => {
     switch (role) {
       case "admin":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+        return "bg-amber-50 text-amber-700 border border-amber-200"
       case "shopAdmin":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+        return "bg-blue-50 text-blue-700 border border-blue-200"
       default:
-        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+        return "bg-emerald-50 text-emerald-700 border border-emerald-200"
     }
   }
 
@@ -85,213 +89,199 @@ const UsersPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent"></div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 lg:space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto py-6">
+    <div className="space-y-6 fade-in">
       {/* Header */}
-      <div className="text-center sm:text-left">
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-          User Management
-        </h1>
-        <p className="text-muted-foreground mt-2 text-sm sm:text-base lg:text-lg">
-          Manage all system users and their roles
-        </p>
+      <div>
+        <h1 className="page-title">User Management</h1>
+        <p className="page-subtitle">Manage all system users and their roles</p>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg shadow-lg">
-          <div className="p-3 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-center sm:items-start">
-            <Users size={20} className="sm:hidden mb-2 flex-shrink-0" />
-            <Users size={24} className="hidden sm:block lg:hidden mr-3 flex-shrink-0" />
-            <Users size={32} className="hidden lg:block mr-4 flex-shrink-0" />
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-xs sm:text-sm lg:text-base font-semibold truncate">Total Users</p>
-              <p className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold">{userStats.total}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--blue">
+              <Users size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">Total Users</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{userStats.total}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 text-white rounded-lg shadow-lg">
-          <div className="p-3 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-center sm:items-start">
-            <Crown size={20} className="sm:hidden mb-2 flex-shrink-0" />
-            <Crown size={24} className="hidden sm:block lg:hidden mr-3 flex-shrink-0" />
-            <Crown size={32} className="hidden lg:block mr-4 flex-shrink-0" />
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-xs sm:text-sm lg:text-base font-semibold truncate">Admins</p>
-              <p className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold">{userStats.admin}</p>
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--amber">
+              <Crown size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">Admins</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{userStats.admin}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg shadow-lg">
-          <div className="p-3 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-center sm:items-start">
-            <Shield size={20} className="sm:hidden mb-2 flex-shrink-0" />
-            <Shield size={24} className="hidden sm:block lg:hidden mr-3 flex-shrink-0" />
-            <Shield size={32} className="hidden lg:block mr-4 flex-shrink-0" />
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-xs sm:text-sm lg:text-base font-semibold truncate">Shop Admins</p>
-              <p className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold">{userStats.shopAdmin}</p>
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--violet">
+              <Shield size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">Shop Admins</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{userStats.shopAdmin}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg shadow-lg">
-          <div className="p-3 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-center sm:items-start">
-            <GraduationCap size={20} className="sm:hidden mb-2 flex-shrink-0" />
-            <GraduationCap size={24} className="hidden sm:block lg:hidden mr-3 flex-shrink-0" />
-            <GraduationCap size={32} className="hidden lg:block mr-4 flex-shrink-0" />
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-xs sm:text-sm lg:text-base font-semibold truncate">Students</p>
-              <p className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold">{userStats.student}</p>
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--emerald">
+              <GraduationCap size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">Students</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{userStats.student}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-card border rounded-lg shadow-sm p-3 sm:p-4 lg:p-6">
-        <div className="flex flex-wrap gap-2 sm:gap-3 justify-center sm:justify-start">
-          {[
-            { key: "all", label: "All Users", count: userStats.total },
-            { key: "admin", label: "Admins", count: userStats.admin },
-            { key: "shopAdmin", label: "Shop Admins", count: userStats.shopAdmin },
-            { key: "student", label: "Students", count: userStats.student },
-          ].map(({ key, label, count }) => (
-            <button
-              key={key}
-              onClick={() => setFilter(key)}
-              className={`px-3 sm:px-4 lg:px-5 py-2 lg:py-3 rounded-lg font-medium transition-all duration-200 text-xs sm:text-sm lg:text-base whitespace-nowrap ${
-                filter === key
-                  ? "bg-primary text-primary-foreground shadow-lg"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:scale-105"
-              }`}
-            >
-              <span className="hidden sm:inline">
-                {label} ({count})
-              </span>
-              <span className="sm:hidden">{label.split(" ")[0]}</span>
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {[
+          { key: "all", label: "All Users", count: userStats.total },
+          { key: "admin", label: "Admins", count: userStats.admin },
+          { key: "shopAdmin", label: "Shop Admins", count: userStats.shopAdmin },
+          { key: "student", label: "Students", count: userStats.student },
+        ].map(({ key, label, count }) => (
+          <Button variant="ghost"
+            key={key}
+            onClick={() => setFilter(key)}
+            className={`filter-pill ${
+              filter === key ? 'filter-pill--active' : 'filter-pill--inactive'
+            }`}
+          >
+            {label} ({count})
+          </Button>
+        ))}
       </div>
 
       {/* Mobile Card Layout */}
       <div className="block md:hidden space-y-3">
         {filteredUsers.map((user) => (
-          <div key={user.id} className="bg-card border rounded-lg shadow-sm p-4 space-y-3">
+          <Card key={user.id} className="min-w-0 p-4 space-y-3">
             <div className="flex items-start justify-between">
-              <div className="flex items-center flex-1 min-w-0">
-                <div className="p-2 bg-primary rounded-lg mr-3 flex-shrink-0">
-                  <User size={16} className="text-primary-foreground" />
+              <div className="flex items-center flex-1 min-w-0 gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                  <User size={16} className="text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-foreground truncate">{user.name}</h3>
-                  <p className="text-sm text-muted-foreground truncate">{user.email}</p>
+                  <h3 className="text-sm font-semibold text-foreground truncate">{user.name}</h3>
+                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                 </div>
               </div>
-              <button
+              <Button variant="ghost"
                 onClick={() => handleDelete(user.id)}
-                className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors shrink-0 h-8 w-8"
                 disabled={user.role === "admin"}
                 title={user.role === "admin" ? "Cannot delete admin user" : "Delete user"}
               >
-                <Trash2 size={16} />
-              </button>
+                <Trash2 size={14} />
+              </Button>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t">
+            <div className="flex items-center justify-between pt-2 border-t border-border">
               <span
-                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRoleColor(user.role)}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${getRoleColor(user.role)}`}
               >
                 {getRoleIcon(user.role)}
-                <span className="ml-1 capitalize">{user.role}</span>
+                <span className="capitalize">{user.role}</span>
               </span>
               <div className="text-right">
-                {user.rollNo && <p className="text-xs text-muted-foreground">Roll: {user.rollNo}</p>}
-                <p className="text-xs text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</p>
+                {(user.rollNo || user.roll_no) && <p className="text-xs text-muted-foreground">Roll: {user.rollNo || user.roll_no}</p>}
+                <p className="text-xs text-muted-foreground">{new Date(user.createdAt || user.created_at || "").toLocaleDateString()}</p>
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Desktop Table Layout */}
-      <div className="hidden md:block bg-card border rounded-lg shadow-sm overflow-hidden">
+      <Card className="min-w-0 hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted/50">
-              <tr>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold">User</th>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold">Email</th>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold">Role</th>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold hidden lg:table-cell">
+            <thead>
+              <tr className="border-b border-border bg-muted/30">
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">User</th>
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Email</th>
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Role</th>
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground hidden lg:table-cell">
                   Roll Number
                 </th>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold hidden xl:table-cell">Joined</th>
-                <th className="text-left py-3 px-4 text-sm lg:text-base font-semibold">Actions</th>
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground hidden xl:table-cell">Joined</th>
+                <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredUsers.map((user) => (
-                <tr key={user.id} className="border-b hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center">
-                      <div className="p-2 bg-primary rounded-lg mr-3 flex-shrink-0">
-                        <User size={16} className="text-primary-foreground" />
+                <tr key={user.id} className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors">
+                  <td className="py-3 px-5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                        <User size={14} className="text-primary" />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="font-medium text-foreground truncate block text-sm lg:text-base">
-                          {user.name}
-                        </span>
-                      </div>
+                      <span className="font-medium text-foreground text-sm truncate">
+                        {user.name}
+                      </span>
                     </div>
                   </td>
-                  <td className="text-muted-foreground py-3 px-4 text-sm lg:text-base max-w-xs truncate">
+                  <td className="text-muted-foreground py-3 px-5 text-sm max-w-xs truncate">
                     {user.email}
                   </td>
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-5">
                     <span
-                      className={`inline-flex items-center px-2 py-1 rounded-full text-xs lg:text-sm font-medium ${getRoleColor(user.role)}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${getRoleColor(user.role)}`}
                     >
                       {getRoleIcon(user.role)}
-                      <span className="ml-1 capitalize">{user.role}</span>
+                      <span className="capitalize">{user.role}</span>
                     </span>
                   </td>
-                  <td className="text-muted-foreground py-3 px-4 hidden lg:table-cell text-sm lg:text-base">
-                    {user.rollNo || "-"}
+                  <td className="text-muted-foreground py-3 px-5 hidden lg:table-cell text-sm">
+                    {user.rollNo || user.roll_no || "—"}
                   </td>
-                  <td className="text-muted-foreground py-3 px-4 hidden xl:table-cell text-sm lg:text-base">
-                    {new Date(user.createdAt).toLocaleDateString()}
+                  <td className="text-muted-foreground py-3 px-5 hidden xl:table-cell text-sm">
+                    {new Date(user.createdAt || user.created_at || "").toLocaleDateString()}
                   </td>
-                  <td className="py-3 px-4">
-                    <button
+                  <td className="py-3 px-5">
+                    <Button variant="ghost"
                       onClick={() => handleDelete(user.id)}
-                      className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors hover:scale-110"
+                      className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors h-8 w-8"
                       disabled={user.role === "admin"}
                       title={user.role === "admin" ? "Cannot delete admin user" : "Delete user"}
                     >
-                      <Trash2 size={16} />
-                    </button>
+                      <Trash2 size={14} />
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       {filteredUsers.length === 0 && (
-        <div className="text-center py-12 sm:py-16 lg:py-20">
-          <User size={48} className="md:hidden text-muted-foreground mx-auto mb-4" />
-          <User size={64} className="hidden md:block text-muted-foreground mx-auto mb-6" />
-          <h3 className="text-lg sm:text-xl lg:text-2xl font-semibold text-muted-foreground mb-2">No Users Found</h3>
-          <p className="text-muted-foreground text-sm sm:text-base lg:text-lg max-w-md mx-auto">
+        <div className="empty-state">
+          <User size={48} className="empty-state-icon" />
+          <h3 className="empty-state-title">No Users Found</h3>
+          <p className="empty-state-desc">
             {filter === "all" ? "No users in the system yet." : `No ${filter} users found.`}
           </p>
         </div>

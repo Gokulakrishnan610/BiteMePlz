@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
@@ -142,7 +145,7 @@ const CreateProductPage: React.FC = () => {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Add New Product</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Add New Product</h1>
         {effectiveShopId && (
           <div className="text-sm text-[var(--muted-text)]">
             Shop: {selectedShop?.name || 'Selected Shop'}
@@ -155,14 +158,14 @@ const CreateProductPage: React.FC = () => {
         )}
       </div>
 
-      <div className="card">
+      <Card className="min-w-0">
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                 Product Name *
               </label>
-              <input
+              <Input
                 type="text"
                 name="name"
                 value={formData.name}
@@ -192,7 +195,7 @@ const CreateProductPage: React.FC = () => {
               <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                 Price (₹) *
               </label>
-              <input
+              <Input
                 type="number"
                 name="price"
                 value={formData.price}
@@ -234,7 +237,7 @@ const CreateProductPage: React.FC = () => {
                 <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
                   Stock Quantity *
                 </label>
-                <input
+                <Input
                   type="number"
                   name="stock"
                   value={formData.stock}
@@ -287,7 +290,7 @@ const CreateProductPage: React.FC = () => {
           </div>
 
           <div className="flex justify-end space-x-4">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 // Navigate based on user role and context
@@ -301,8 +304,8 @@ const CreateProductPage: React.FC = () => {
               disabled={loading}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="default"
               type="submit"
               disabled={loading}
               className="btn-primary"
@@ -315,10 +318,10 @@ const CreateProductPage: React.FC = () => {
               ) : (
                 'Create Product'
               )}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 };

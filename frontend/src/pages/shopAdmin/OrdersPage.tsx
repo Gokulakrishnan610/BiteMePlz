@@ -1,3 +1,6 @@
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
 "use client"
 
 import type React from "react"
@@ -208,37 +211,37 @@ const OrdersPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
-        <h1 className="text-xl sm:text-2xl font-bold">Orders</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Orders</h1>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <div className="flex items-center gap-2 bg-black border border-purple-500 rounded-lg p-2 sm:p-3 shadow-sm w-full sm:w-auto">
-            <Calendar size={18} className="text-purple-400 flex-shrink-0" />
-            <input
+          <div className="flex items-center gap-2 bg-black border border-zinc-500 rounded-lg p-2 sm:p-3 shadow-sm w-full sm:w-auto">
+            <Calendar size={18} className="text-zinc-400 flex-shrink-0" />
+            <Input
               type="date"
               value={selectedDate}
               onChange={(e) => handleDateFilter(e.target.value)}
-              className="bg-black text-white border-none focus:ring-purple-500 p-0 text-sm sm:text-base flex-1 sm:flex-initial"
+              className="bg-black text-white border-none focus:ring-zinc-500 p-0 text-sm flex-1 sm:flex-initial"
             />
             {selectedDate && (
-              <button onClick={clearDateFilter} className="text-gray-400 hover:text-white flex-shrink-0">
+              <Button variant="ghost" onClick={clearDateFilter} className="text-gray-400 hover:text-white flex-shrink-0">
                 <X size={14} />
-              </button>
+              </Button>
             )}
           </div>
-          <button
+          <Button variant="default"
             onClick={fetchOrders}
-            className="ml-0 sm:ml-2 px-3 py-2 text-sm rounded-md bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 font-bold"
+            className="ml-0 sm:ml-2 px-3 py-2 text-sm rounded-md bg-zinc-600 text-white hover:bg-zinc-700 disabled:opacity-60 font-bold"
             disabled={loading}
             style={{ minWidth: 110 }}
           >
             {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
      
 
-      <div className="card">
+      <Card className="min-w-0">
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -247,36 +250,36 @@ const OrdersPage: React.FC = () => {
                 <th className="text-left p-3 font-semibold">Customer</th>
                 <th className="text-left p-3 font-semibold">Items</th>
                 <th
-                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-purple-100 ${
-                    sortField === "total" ? "bg-purple-100 text-purple-800" : ""
+                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-zinc-100 ${
+                    sortField === "total" ? "bg-zinc-100 text-zinc-800" : ""
                   }`}
                   onClick={() => handleSort("total")}
                 >
                   <div className="flex items-center">
                     Total
-                    <ArrowUpDown size={16} className="ml-1 text-purple-700" />
+                    <ArrowUpDown size={16} className="ml-1 text-zinc-700" />
                   </div>
                 </th>
                 <th
-                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-purple-100 ${
-                    sortField === "status" ? "bg-purple-100 text-purple-800" : ""
+                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-zinc-100 ${
+                    sortField === "status" ? "bg-zinc-100 text-zinc-800" : ""
                   }`}
                   onClick={() => handleSort("status")}
                 >
                   <div className="flex items-center">
                     Status
-                    <ArrowUpDown size={16} className="ml-1 text-purple-700" />
+                    <ArrowUpDown size={16} className="ml-1 text-zinc-700" />
                   </div>
                 </th>
                 <th
-                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-purple-100 ${
-                    sortField === "date" ? "bg-purple-100 text-purple-800" : ""
+                  className={`text-left p-3 font-semibold cursor-pointer transition hover:bg-zinc-100 ${
+                    sortField === "date" ? "bg-zinc-100 text-zinc-800" : ""
                   }`}
                   onClick={() => handleSort("date")}
                 >
                   <div className="flex items-center">
                     Date
-                    <ArrowUpDown size={16} className="ml-1 text-purple-700" />
+                    <ArrowUpDown size={16} className="ml-1 text-zinc-700" />
                   </div>
                 </th>
               </tr>
@@ -344,34 +347,34 @@ const OrdersPage: React.FC = () => {
 
         <div className="lg:hidden space-y-4">
           <div className="flex flex-wrap gap-2 p-4 bg-gray-50 rounded-lg">
-            <button
+            <Button variant="ghost"
               onClick={() => handleSort("date")}
               className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition ${
-                sortField === "date" ? "bg-purple-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
+                sortField === "date" ? "bg-zinc-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
               }`}
             >
               Date <ArrowUpDown size={14} />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => handleSort("total")}
               className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition ${
-                sortField === "total" ? "bg-purple-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
+                sortField === "total" ? "bg-zinc-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
               }`}
             >
               Total <ArrowUpDown size={14} />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => handleSort("status")}
               className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition ${
-                sortField === "status" ? "bg-purple-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
+                sortField === "status" ? "bg-zinc-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
               }`}
             >
               Status <ArrowUpDown size={14} />
-            </button>
+            </Button>
           </div>
 
           {sortedOrders.map((order) => (
-            <div key={order._id} className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+            <Card key={order._id} className="min-w-0 bg-white border border-gray-200 rounded-lg p-4 space-y-3">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="font-semibold text-lg">#{order.order_id}</p>
@@ -430,18 +433,18 @@ const OrdersPage: React.FC = () => {
                   {/* Accept/Reject buttons removed */}
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
 
         {orders.length === 0 && (
           <div className="text-center py-8 sm:py-12 px-4">
-            <ShoppingBag size={40} className="text-gray-400 mx-auto mb-4 sm:mb-6" />
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-600 mb-2">No Orders Yet</h2>
-            <p className="text-sm sm:text-base text-gray-500">Orders will appear here once customers make purchases.</p>
+            <ShoppingBag size={20} className="text-gray-400 mx-auto mb-4 sm:mb-6" />
+            <h2 className="text-base leading-6 font-semibold text-gray-600 mb-2">No Orders Yet</h2>
+            <p className="text-sm text-gray-500">Orders will appear here once customers make purchases.</p>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

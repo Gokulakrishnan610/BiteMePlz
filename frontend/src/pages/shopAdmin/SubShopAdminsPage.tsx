@@ -1,15 +1,18 @@
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useAdminShop } from '../../context/AdminShopContext';
-import { 
-  Users, 
-  Plus, 
-  Trash2, 
-  UserPlus, 
-  AlertCircle, 
-  Shield, 
-  Mail, 
+import {
+  Users,
+  Plus,
+  Trash2,
+  UserPlus,
+  AlertCircle,
+  Shield,
+  Mail,
   User,
   X,
   Eye,
@@ -70,12 +73,12 @@ const SubShopAdminsPage: React.FC = () => {
     try {
       setLoading(true);
       let url = '/api/users/sub_shop_admins/';
-      
+
       // If user is admin and has a selected shop, include shop_id
       if (user?.role === 'admin' && selectedShop) {
         url += `?shop_id=${selectedShop.id}`;
       }
-      
+
       const response = await api.get(url);
       setSubAdmins(response.data);
     } catch (error: any) {
@@ -88,7 +91,7 @@ const SubShopAdminsPage: React.FC = () => {
 
   const handleCreateSubAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
       toast.error('Please fill in all fields');
       return;
@@ -111,12 +114,12 @@ const SubShopAdminsPage: React.FC = () => {
         email: formData.email,
         password: formData.password
       };
-      
+
       // If user is admin and has a selected shop, include shop_id
       if (user?.role === 'admin' && selectedShop) {
         payload.shop_id = selectedShop.id;
       }
-      
+
       await api.post('/api/users/sub_shop_admin/', payload);
       toast.success('Sub-shop admin created successfully! 🎉');
       setFormData({ name: '', email: '', password: '', confirmPassword: '' });
@@ -124,7 +127,7 @@ const SubShopAdminsPage: React.FC = () => {
       fetchSubAdmins();
     } catch (error: any) {
       console.error('Error creating sub-admin:', error.response?.data);
-      const errorMessage = error.response?.data?.details 
+      const errorMessage = error.response?.data?.details
         ? `Validation failed: ${JSON.stringify(error.response.data.details)}`
         : error.response?.data?.error || error.response?.data?.message || 'Failed to create sub-shop admin';
       toast.error(errorMessage);
@@ -164,7 +167,7 @@ const SubShopAdminsPage: React.FC = () => {
     const now = new Date();
     const created = new Date(dateString);
     const diffInHours = Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 1) return 'Just now';
     if (diffInHours < 24) return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
     if (diffInHours < 168) return `${Math.floor(diffInHours / 24)} day${Math.floor(diffInHours / 24) > 1 ? 's' : ''} ago`;
@@ -194,12 +197,12 @@ const SubShopAdminsPage: React.FC = () => {
         <div className="text-center">
           <AlertCircle className="mx-auto text-[var(--error)] mb-4" size={48} />
           <p className="text-[var(--error)] mb-4">{error}</p>
-          <button 
+          <Button variant="default"
             onClick={fetchSubAdmins}
             className="btn-primary"
           >
             Try Again
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -211,7 +214,7 @@ const SubShopAdminsPage: React.FC = () => {
       <div className="flex items-center justify-center h-full">
         <div className="text-center max-w-md">
           <Store className="mx-auto text-blue-500 mb-4" size={48} />
-          <h2 className="text-xl font-semibold text-[var(--primary-text)] mb-2">Select a Shop</h2>
+          <h2 className="text-base leading-6 font-semibold text-[var(--primary-text)] mb-2">Select a Shop</h2>
           <p className="text-[var(--secondary-text)]">
             Please select a shop from the dropdown above to manage its sub-admins.
           </p>
@@ -225,23 +228,23 @@ const SubShopAdminsPage: React.FC = () => {
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--primary-text)]">Sub-Shop Admins</h1>
+          <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold text-[var(--primary-text)]">Sub-Shop Admins</h1>
           <p className="text-[var(--secondary-text)] mt-1">
             Manage additional admin accounts for your shop
           </p>
         </div>
-        <button
+        <Button variant="ghost"
           onClick={() => setShowCreateForm(true)}
-          className="btn-primary flex items-center gap-2"
+          className="btn-primary flex items-center gap-2 size-9 shrink-0"
         >
           <Plus size={18} />
           Add Sub-Admin
-        </button>
+        </Button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card p-4">
+        <Card className="min-w-0 p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-[var(--secondary-text)]">Total Sub-Admins</p>
@@ -249,9 +252,9 @@ const SubShopAdminsPage: React.FC = () => {
             </div>
             <Users size={24} className="text-blue-500" />
           </div>
-        </div>
-        
-        <div className="card p-4">
+        </Card>
+
+        <Card className="min-w-0 p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-[var(--secondary-text)]">Active</p>
@@ -259,9 +262,9 @@ const SubShopAdminsPage: React.FC = () => {
             </div>
             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
           </div>
-        </div>
-        
-        <div className="card p-4">
+        </Card>
+
+        <Card className="min-w-0 p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-[var(--secondary-text)]">Available Slots</p>
@@ -269,19 +272,19 @@ const SubShopAdminsPage: React.FC = () => {
             </div>
             <Shield size={24} className="text-blue-500" />
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Search */}
       <div className="flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--secondary-text)]" size={18} />
-          <input
+          <Input
             type="text"
             placeholder="Search sub-admins..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-[var(--card-bg)] border border-[var(--border)] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full pl-10 pr-4 py-2 bg-[var(--card-bg)] border border-border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
         <div className="text-sm text-[var(--secondary-text)]">
@@ -292,23 +295,23 @@ const SubShopAdminsPage: React.FC = () => {
       {/* Create Form Modal */}
       {showCreateForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="card max-w-lg w-full">
+          <Card className="min-w-0 max-w-lg w-full">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-semibold text-[var(--primary-text)]">
+              <h3 className="text-sm leading-5 font-semibold text-[var(--primary-text)]">
                 Create Sub-Admin
               </h3>
-              <button
+              <Button variant="ghost"
                 onClick={() => setShowCreateForm(false)}
                 className="text-[var(--secondary-text)] hover:text-[var(--primary-text)]"
               >
                 <X size={20} />
-              </button>
+              </Button>
             </div>
-            
+
             <form onSubmit={handleCreateSubAdmin} className="space-y-4">
               <div>
                 <label className="form-label">Full Name</label>
-                <input
+                <Input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -317,10 +320,10 @@ const SubShopAdminsPage: React.FC = () => {
                   required
                 />
               </div>
-              
+
               <div>
                 <label className="form-label">Email Address</label>
-                <input
+                <Input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -329,7 +332,7 @@ const SubShopAdminsPage: React.FC = () => {
                   required
                 />
               </div>
-              
+
               <div>
                 <label className="form-label">Password</label>
                 <div className="relative">
@@ -342,13 +345,13 @@ const SubShopAdminsPage: React.FC = () => {
                     required
                     minLength={6}
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[var(--secondary-text)]"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -364,28 +367,28 @@ const SubShopAdminsPage: React.FC = () => {
                     required
                     minLength={6}
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[var(--secondary-text)]"
                   >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
+                  </Button>
                 </div>
               </div>
-              
+
               <div className="flex gap-3 pt-4">
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setShowCreateForm(false)}
                   className="btn-secondary flex-1"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button variant="default"
                   type="submit"
                   disabled={creating}
-                  className="btn-primary flex-1 flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 flex items-center justify-center gap-2 size-9 shrink-0"
                 >
                   {creating ? (
                     <>
@@ -398,42 +401,42 @@ const SubShopAdminsPage: React.FC = () => {
                       Create
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Sub-Admins List */}
-      <div className="card">
+      <Card className="min-w-0">
         {filteredSubAdmins.length === 0 ? (
           <div className="text-center py-12">
             <Users size={48} className="mx-auto text-[var(--secondary-text)] mb-4" />
-            <h3 className="text-lg font-medium text-[var(--primary-text)] mb-2">
+            <h3 className="text-sm leading-5 font-medium text-[var(--primary-text)] mb-2">
               {searchTerm ? 'No matching sub-admins' : 'No sub-admins yet'}
             </h3>
             <p className="text-[var(--secondary-text)] mb-6">
-              {searchTerm 
+              {searchTerm
                 ? 'Try adjusting your search terms'
                 : 'Create your first sub-admin to help manage orders and scan QR codes.'
               }
             </p>
             {!searchTerm && (
-              <button
+              <Button variant="ghost"
                 onClick={() => setShowCreateForm(true)}
-                className="btn-primary flex items-center gap-2 mx-auto"
+                className="btn-primary flex items-center gap-2 mx-auto size-9 shrink-0"
               >
                 <Plus size={18} />
                 Create First Sub-Admin
-              </button>
+              </Button>
             )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[var(--border)]">
+                <tr className="border-b border-border">
                   <th className="text-left py-3 px-4 text-sm font-medium text-[var(--secondary-text)]">Name</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-[var(--secondary-text)]">Email</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-[var(--secondary-text)]">Roll No</th>
@@ -444,7 +447,7 @@ const SubShopAdminsPage: React.FC = () => {
               </thead>
               <tbody>
                 {filteredSubAdmins.map((admin) => (
-                  <tr key={admin._id} className="border-b border-[var(--border)] hover:bg-[var(--hover)]">
+                  <tr key={admin._id} className="border-b border-border hover:bg-[var(--hover)]">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
@@ -464,10 +467,10 @@ const SubShopAdminsPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <Button variant="ghost"
                           onClick={() => handleDeleteSubAdmin(admin._id, admin.name)}
                           disabled={deleting === admin._id}
-                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors size-9 shrink-0"
                           title="Delete"
                         >
                           {deleting === admin._id ? (
@@ -475,7 +478,7 @@ const SubShopAdminsPage: React.FC = () => {
                           ) : (
                             <Trash2 size={16} />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -484,9 +487,9 @@ const SubShopAdminsPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
 
-export default SubShopAdminsPage; 
+export default SubShopAdminsPage;

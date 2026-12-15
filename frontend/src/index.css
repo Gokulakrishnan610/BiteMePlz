@@ -517,3 +517,447 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     @apply mx-2 rounded-lg;
   }
 }
+/* =====================================================================
+   Back office (admin + shop admin) modern design, from REC-KIOSK e30bcd6.
+   Everything is scoped to :where(.backoffice) (zero extra specificity), so the
+   student app, login pages and footer keep their original look.
+   ===================================================================== */
+/* body:has(...) also covers pop-ups (menus, dialogs) that React renders outside the shell */
+.backoffice, body:has(.backoffice) {
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 222 47% 11%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222 47% 11%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 222 47% 11%;
+  --radius: 0.5rem;
+
+  /* Custom design tokens */
+  --primary-bg: #ffffff;
+  --secondary-bg: #f8fafc;
+  --card-bg: #ffffff;
+  --primary-text: #0f172a;
+  --secondary-text: #475569;
+  --muted-text: #94a3b8;
+  --accent-purple: #1e293b;
+  --accent-violet: #334155;
+  --border-color: #e2e8f0;
+  --hover-bg: #f1f5f9;
+  --success: #059669;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-focus: #1e293b;
+  --sidebar-bg: #ffffff;
+  --header-bg: #ffffff;
+  --icon-color: #334155;
+  --icon-hover: #64748b;
+
+  /* Admin accent colors */
+  --stat-blue: #3b82f6;
+  --stat-emerald: #059669;
+  --stat-amber: #d97706;
+  --stat-rose: #e11d48;
+  --stat-violet: #7c3aed;
+  --stat-cyan: #0891b2;
+}
+
+@layer base {
+  :where(.backoffice) {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(.backoffice) h1, :where(.backoffice) h2, :where(.backoffice) h3, :where(.backoffice) h4, :where(.backoffice) h5, :where(.backoffice) h6 {
+    @apply font-semibold text-foreground;
+  }
+
+  :where(.backoffice) h1 {
+    @apply text-xl sm:text-2xl tracking-tight;
+  }
+
+  :where(.backoffice) h2 {
+    @apply text-lg leading-6;
+  }
+
+  :where(.backoffice) h3 {
+    @apply text-base leading-6;
+  }
+
+  :where(.backoffice) button {
+    @apply font-medium transition-colors duration-150;
+  }
+
+  :where(.backoffice) table {
+    @apply w-full border-collapse;
+  }
+
+  :where(.backoffice) th {
+    @apply text-left text-xs font-medium uppercase tracking-wider text-muted-foreground;
+  }
+
+  :where(.backoffice) td {
+    @apply text-sm;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Input styles */
+  :where(.backoffice) input, :where(.backoffice) textarea, :where(.backoffice) select {
+    @apply bg-background border border-input text-foreground placeholder-muted-foreground;
+  }
+
+  :where(.backoffice) input:focus, :where(.backoffice) textarea:focus, :where(.backoffice) select:focus {
+    @apply border-ring ring-2 ring-ring/10 outline-none;
+  }
+
+  /* Label styles */
+  :where(.backoffice) label {
+    @apply text-sm font-medium text-foreground;
+  }
+
+  :where(.backoffice), :where(.backoffice) * { @apply border-border; }
+  :where(.backoffice) button, :where(.backoffice) a, :where(.backoffice) input, :where(.backoffice) select, :where(.backoffice) textarea { touch-action: manipulation; }
+  :where(.backoffice) :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  :where(.backoffice) button:disabled { cursor: not-allowed; opacity: 0.6; }
+}
+
+@layer components {
+
+  /* ─── Buttons ─── */
+  :where(.backoffice) .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm border-0;
+  }
+
+  :where(.backoffice) .btn-secondary {
+    @apply bg-card text-foreground border border-border hover:bg-muted font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm;
+  }
+
+  :where(.backoffice) .btn-accent {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm;
+  }
+
+  :where(.backoffice) .btn-success {
+    @apply bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm;
+  }
+
+  :where(.backoffice) .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700 shadow-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm;
+  }
+
+  :where(.backoffice) .btn-warning {
+    @apply bg-amber-500 text-white hover:bg-amber-600 shadow-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200 text-sm;
+  }
+
+  /* ─── Cards ─── */
+  :where(.backoffice) .card {
+    @apply bg-card rounded-xl shadow-sm border border-border;
+  }
+
+  /* ─── Inputs ─── */
+  :where(.backoffice) .input {
+    @apply w-full px-3.5 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/10 focus:border-ring transition-all duration-200 text-sm;
+  }
+
+  /* ─── Badges ─── */
+  :where(.backoffice) .badge {
+    @apply px-2.5 py-1 text-xs font-medium rounded-full;
+  }
+
+  :where(.backoffice) .badge-primary {
+    @apply bg-primary/10 text-primary;
+  }
+
+  :where(.backoffice) .badge-success {
+    @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+
+  :where(.backoffice) .badge-warning {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+
+  :where(.backoffice) .badge-error {
+    @apply bg-red-50 text-red-700 border border-red-200;
+  }
+
+  :where(.backoffice) .badge-info {
+    @apply bg-blue-50 text-blue-700 border border-blue-200;
+  }
+
+  /* ─── Sidebar ─── */
+  :where(.backoffice) .sidebar {
+    @apply bg-background border-r border-border;
+  }
+
+  :where(.backoffice) .sidebar-item {
+    @apply flex items-center px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-150 rounded-md text-sm font-normal;
+  }
+
+  :where(.backoffice) .sidebar-item.active {
+    @apply bg-secondary text-foreground font-medium;
+  }
+
+  /* ─── Cards parts ─── */
+  :where(.backoffice) .card-header {
+    @apply p-5 sm:p-6 border-b border-border;
+  }
+
+  :where(.backoffice) .card-body {
+    @apply p-5 sm:p-6;
+  }
+
+  :where(.backoffice) .card-footer {
+    @apply p-4 sm:p-5 border-t border-border bg-muted/30;
+  }
+
+  /* ─── Stat Cards ─── */
+  :where(.backoffice) .stat-card {
+    @apply bg-card border border-border rounded-xl p-5 transition-all duration-200;
+  }
+  :where(.backoffice) .stat-card:hover {
+    @apply shadow-md border-border;
+  }
+
+  :where(.backoffice) .stat-card-icon {
+    @apply flex items-center justify-center w-10 h-10 rounded-lg shrink-0;
+  }
+
+  :where(.backoffice) .stat-card-icon--blue { @apply bg-blue-50 text-blue-600; }
+  :where(.backoffice) .stat-card-icon--emerald { @apply bg-emerald-50 text-emerald-600; }
+  :where(.backoffice) .stat-card-icon--amber { @apply bg-amber-50 text-amber-600; }
+  :where(.backoffice) .stat-card-icon--rose { @apply bg-rose-50 text-rose-600; }
+  :where(.backoffice) .stat-card-icon--violet { @apply bg-violet-50 text-violet-600; }
+  :where(.backoffice) .stat-card-icon--cyan { @apply bg-cyan-50 text-cyan-600; }
+
+  /* ─── Tables ─── */
+  :where(.backoffice) .table-container {
+    @apply bg-card rounded-xl border border-border overflow-hidden;
+  }
+
+  :where(.backoffice) .table-header {
+    @apply bg-muted/50 border-b border-border;
+  }
+
+  /* Enhanced table */
+  :where(.backoffice) .enhanced-table {
+    @apply bg-card border border-border rounded-xl overflow-hidden;
+  }
+
+  :where(.backoffice) .enhanced-table th {
+    @apply bg-muted/50 text-xs font-medium uppercase tracking-wider text-muted-foreground p-4 border-b border-border text-left;
+  }
+
+  :where(.backoffice) .enhanced-table td {
+    @apply bg-card text-sm text-foreground p-4 border-b border-border;
+  }
+
+  :where(.backoffice) .enhanced-table tr:last-child td {
+    @apply border-b-0;
+  }
+
+  :where(.backoffice) .enhanced-table tbody tr {
+    @apply transition-colors duration-100;
+  }
+
+  :where(.backoffice) .enhanced-table tbody tr:hover {
+    @apply bg-muted/50;
+  }
+
+  /* ─── Forms ─── */
+  :where(.backoffice) .form-container {
+    @apply bg-card rounded-xl shadow-sm border border-border;
+  }
+
+  :where(.backoffice) .form-group {
+    @apply space-y-1.5;
+  }
+
+  :where(.backoffice) .form-label {
+    @apply block text-sm font-medium text-foreground mb-1.5;
+  }
+
+  :where(.backoffice) .form-error {
+    @apply text-red-600 text-sm mt-1;
+  }
+
+  :where(.backoffice) .form-help {
+    @apply text-muted-foreground text-sm mt-1;
+  }
+
+  :where(.backoffice) .form-control {
+    @apply bg-background border border-input text-foreground px-3.5 py-2.5 rounded-lg focus:ring-2 focus:ring-ring/10 focus:border-ring focus:outline-none transition-all duration-200 text-sm;
+  }
+
+  /* ─── Page header ─── */
+  :where(.backoffice) .page-header {
+    @apply bg-muted/30 border-b border-border;
+  }
+
+  /* ─── Status indicators ─── */
+  :where(.backoffice) .status-online {
+    @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+
+  :where(.backoffice) .status-offline {
+    @apply bg-red-50 text-red-700 border border-red-200;
+  }
+
+  :where(.backoffice) .status-pending {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+
+  /* ─── Input field enhancements ─── */
+  :where(.backoffice) .input-group {
+    @apply relative;
+  }
+
+  :where(.backoffice) .input-icon {
+    @apply absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground;
+  }
+
+  :where(.backoffice) .input-with-icon {
+    @apply pl-10;
+  }
+
+  /* ─── Glass effect ─── */
+  :where(.backoffice) .glass-effect {
+    @apply bg-white/80 backdrop-blur-sm border border-border shadow-sm;
+  }
+
+  :where(.backoffice) .gradient-text {
+    @apply text-foreground;
+  }
+
+  /* ─── Time/Number inputs ─── */
+  :where(.backoffice) input[type="time"], :where(.backoffice) input[type="number"] {
+    @apply bg-background border border-input text-foreground px-3 py-2 rounded-lg text-sm;
+    color-scheme: light;
+  }
+
+  :where(.backoffice) input[type="time"]:focus, :where(.backoffice) input[type="number"]:focus {
+    @apply ring-2 ring-ring/10 border-ring outline-none;
+  }
+
+  :where(.backoffice) input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: none;
+    cursor: pointer;
+  }
+
+  /* ─── Select ─── */
+  :where(.backoffice) select {
+    @apply bg-background border border-input text-foreground px-3 py-2 rounded-lg text-sm appearance-none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem;
+  }
+
+  :where(.backoffice) select:focus {
+    @apply ring-2 ring-ring/10 border-ring outline-none;
+  }
+
+  :where(.backoffice) select option {
+    @apply bg-background text-foreground;
+  }
+
+  /* ─── Button groups ─── */
+  :where(.backoffice) .btn-group {
+    @apply flex gap-2;
+  }
+
+  :where(.backoffice) .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+
+  :where(.backoffice) .btn-lg {
+    @apply px-6 py-3.5 text-base;
+  }
+
+  /* ─── Modal styles ─── */
+  :where(.backoffice) .modal-overlay {
+    @apply fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4;
+  }
+
+  :where(.backoffice) .modal-content {
+    @apply bg-card rounded-xl border border-border shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto;
+  }
+
+  /* ─── Instruction text ─── */
+  :where(.backoffice) .instruction-text {
+    @apply text-muted-foreground bg-muted/50 p-3 rounded-lg border border-border text-sm;
+  }
+
+  /* ─── Shadow input ─── */
+  :where(.backoffice) .shadow-input {
+    box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ─── Admin-specific ─── */
+  :where(.backoffice) .admin-option {
+    @apply bg-card border border-border rounded-xl shadow-sm hover:shadow-md transition-all duration-200;
+  }
+
+  :where(.backoffice) .admin-button {
+    @apply bg-primary text-primary-foreground font-medium py-2.5 px-4 rounded-lg hover:bg-primary/90 transition-all duration-200 shadow-sm text-sm;
+  }
+
+  :where(.backoffice) .admin-card {
+    @apply bg-card rounded-xl shadow-sm border border-border overflow-hidden;
+  }
+
+  /* ─── Empty states ─── */
+  :where(.backoffice) .empty-state {
+    @apply flex flex-col items-center justify-center py-16 px-6 text-center;
+  }
+
+  :where(.backoffice) .empty-state-icon {
+    @apply text-muted-foreground/40 mb-4;
+  }
+
+  :where(.backoffice) .empty-state-title {
+    @apply text-base font-semibold text-foreground mb-2;
+  }
+
+  :where(.backoffice) .empty-state-desc {
+    @apply text-sm text-muted-foreground max-w-sm;
+  }
+
+  /* ─── Page title ─── */
+  :where(.backoffice) .page-title {
+    @apply text-xl sm:text-2xl font-semibold tracking-tight text-foreground;
+  }
+
+  :where(.backoffice) .page-subtitle {
+    @apply text-sm text-muted-foreground mt-1;
+  }
+
+  /* ─── Filter pills ─── */
+  :where(.backoffice) .filter-pill {
+    @apply px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap;
+  }
+
+  :where(.backoffice) .filter-pill--active {
+    @apply bg-primary text-primary-foreground shadow-sm;
+  }
+
+  :where(.backoffice) .filter-pill--inactive {
+    @apply bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground;
+  }
+}

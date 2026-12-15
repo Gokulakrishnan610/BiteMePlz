@@ -1,3 +1,6 @@
+import { Input } from '../../components/ui/input';
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
 "use client"
 
 import type React from "react"
@@ -275,188 +278,160 @@ const TransactionsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 max-w-7xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-5 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-4 sm:space-y-0">
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">All Transactions</h1>
+        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold text-foreground">All Transactions</h1>
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <button
+          <Button variant="ghost"
             onClick={fetchTransactions}
             className="btn-secondary flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors"
           >
             <RefreshCw size={18} />
             <span>Refresh</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="default"
             onClick={exportTransactions}
             className="btn-primary flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors"
           >
             <Download size={18} />
             <span className="hidden sm:inline">Export CSV</span>
             <span className="sm:hidden">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
-              <Receipt size={24} className="sm:hidden" />
-              <Receipt size={32} className="hidden sm:block" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--blue">
+              <Receipt size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm sm:text-base font-medium opacity-90">Total Transactions</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold">{stats.totalTransactions}</p>
+              <p className="text-xs font-medium text-muted-foreground">Total Transactions</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.totalTransactions}</p>
             </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl shadow-lg">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
-              <DollarSign size={24} className="sm:hidden" />
-              <DollarSign size={32} className="hidden sm:block" />
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--emerald">
+              <DollarSign size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm sm:text-base font-medium opacity-90">Total Amount</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold">₹{stats.totalAmount}</p>
+              <p className="text-xs font-medium text-muted-foreground">Total Amount</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">₹{stats.totalAmount}</p>
             </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
-              <TrendingUp size={24} className="sm:hidden" />
-              <TrendingUp size={32} className="hidden sm:block" />
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--violet">
+              <TrendingUp size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm sm:text-base font-medium opacity-90">Successful</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold">{stats.successfulTransactions}</p>
+              <p className="text-xs font-medium text-muted-foreground">Successful</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.successfulTransactions}</p>
             </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white rounded-xl shadow-lg">
-          <div className="p-4 sm:p-6 flex items-center gap-4">
-            <div className="p-2 bg-white/20 rounded-lg">
-              <TrendingDown size={24} className="sm:hidden" />
-              <TrendingDown size={32} className="hidden sm:block" />
+        <div className="stat-card">
+          <div className="flex items-center gap-3">
+            <div className="stat-card-icon stat-card-icon--rose">
+              <TrendingDown size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm sm:text-base font-medium opacity-90">Failed</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold">{stats.failedTransactions}</p>
+              <p className="text-xs font-medium text-muted-foreground">Failed</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground mt-0.5">{stats.failedTransactions}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-4 sm:p-6 rounded-xl shadow-sm">
+      <Card className="min-w-0 p-5">
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">Shop</label>
+              <label className="form-label">Shop</label>
               <select
                 value={filters.shop}
                 onChange={(e) => setFilters({ ...filters, shop: e.target.value, page: 1 })}
-                className="input w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full mt-1.5"
               >
-                <option key="all-shops" value="">
-                  All shops
-                </option>
+                <option key="all-shops" value="">All shops</option>
                 {shops.map((shop) => (
-                  <option key={shop.id} value={shop.id}>
-                    {shop.name}
-                  </option>
+                  <option key={shop.id} value={shop.id}>{shop.name}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">Type</label>
+              <label className="form-label">Type</label>
               <select
                 value={filters.type}
                 onChange={(e) => setFilters({ ...filters, type: e.target.value, page: 1 })}
-                className="input w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full mt-1.5"
               >
-                <option key="all-types" value="">
-                  All Types
-                </option>
-                <option key="payment" value="payment">
-                  Payment
-                </option>
-                <option key="refund" value="refund">
-                  Refund
-                </option>
-                <option key="verification" value="verification">
-                  Verification
-                </option>
-                <option key="expiry" value="expiry">
-                  Expiry
-                </option>
-                <option key="cancellation" value="cancellation">
-                  Cancellation
-                </option>
+                <option key="all-types" value="">All Types</option>
+                <option key="payment" value="payment">Payment</option>
+                <option key="refund" value="refund">Refund</option>
+                <option key="verification" value="verification">Verification</option>
+                <option key="expiry" value="expiry">Expiry</option>
+                <option key="cancellation" value="cancellation">Cancellation</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">Status</label>
+              <label className="form-label">Status</label>
               <select
                 value={filters.status}
                 onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
-                className="input w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full mt-1.5"
               >
-                <option key="all-status" value="">
-                  All Status
-                </option>
-                <option key="success" value="success">
-                  Success
-                </option>
-                <option key="failed" value="failed">
-                  Failed
-                </option>
-                <option key="pending" value="pending">
-                  Pending
-                </option>
+                <option key="all-status" value="">All Status</option>
+                <option key="success" value="success">Success</option>
+                <option key="failed" value="failed">Failed</option>
+                <option key="pending" value="pending">Pending</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">Start Date</label>
-              <input
+              <label className="form-label">Start Date</label>
+              <Input
                 type="date"
                 value={filters.startDate}
                 onChange={(e) => setFilters({ ...filters, startDate: e.target.value, page: 1 })}
-                className="input w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full mt-1.5"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">End Date</label>
-              <input
+              <label className="form-label">End Date</label>
+              <Input
                 type="date"
                 value={filters.endDate}
                 onChange={(e) => setFilters({ ...filters, endDate: e.target.value, page: 1 })}
-                className="input w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full mt-1.5"
               />
             </div>
 
             <div className="flex items-end">
-              <button onClick={resetFilters} className="btn-secondary w-full px-4 py-2 rounded-lg transition-colors">
+              <Button variant="outline" size="sm" onClick={resetFilters} className="w-full">
                 Reset Filters
-              </button>
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Transactions */}
-      <div className="card rounded-xl shadow-sm">
+      <Card className="min-w-0 overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
@@ -504,12 +479,12 @@ const TransactionsPage: React.FC = () => {
                             {transaction.shop?.name || "Unknown"}
                           </p>
                         </div>
-                        <button
+                        <Button variant="ghost"
                           onClick={() => handleTransactionClick(transaction)}
-                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors flex-shrink-0"
+                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors flex-shrink-0 size-9 shrink-0"
                         >
                           <Eye size={18} />
-                        </button>
+                        </Button>
                       </div>
                       <div className="space-y-1 text-sm">
                         <div className="flex justify-between">
@@ -535,7 +510,7 @@ const TransactionsPage: React.FC = () => {
               ) : (
                 <div className="text-center py-12 px-4">
                   <Receipt size={48} className="text-muted-foreground mx-auto mb-4" />
-                  <h2 className="text-xl font-semibold text-foreground mb-2">No Transactions Found</h2>
+                  <h2 className="text-base leading-6 font-semibold text-foreground mb-2">No Transactions Found</h2>
                   <p className="text-muted-foreground">Try adjusting your filters to see more results.</p>
                 </div>
               )}
@@ -545,30 +520,30 @@ const TransactionsPage: React.FC = () => {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Date</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Shop</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Type</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Amount</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Status</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground hidden lg:table-cell">
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Shop</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Type</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Amount</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground hidden lg:table-cell">
                       Verified By
                     </th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">User</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground hidden xl:table-cell">
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">User</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground hidden xl:table-cell">
                       Order
                     </th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground">Actions</th>
+                    <th className="text-left py-3 px-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {transactions.map((transaction) => (
-                    <tr key={transaction._id} className="border-b border-border hover:bg-muted/50 transition-colors">
-                      <td className="py-3 px-4 text-muted-foreground text-sm">
+                    <tr key={transaction._id} className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors">
+                      <td className="py-3 px-5 text-muted-foreground text-sm">
                         {new Date(transaction.createdAt).toLocaleString()}
                       </td>
-                      <td className="py-3 px-4 text-foreground font-medium">{transaction.shop?.name || "Unknown"}</td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-5 text-foreground font-medium text-sm">{transaction.shop?.name || "Unknown"}</td>
+                      <td className="py-3 px-5">
                         <span
                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                             transaction.type === "payment"
@@ -585,8 +560,8 @@ const TransactionsPage: React.FC = () => {
                           {transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-foreground font-semibold">₹{transaction.amount}</td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-5 text-foreground font-semibold text-sm tabular-nums">₹{transaction.amount}</td>
+                      <td className="py-3 px-5">
                         <span
                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                             transaction.status === "success"
@@ -624,12 +599,12 @@ const TransactionsPage: React.FC = () => {
                         {transaction.order?.order_id || "-"}
                       </td>
                       <td className="py-3 px-4">
-                        <button
+                        <Button variant="ghost"
                           onClick={() => handleTransactionClick(transaction)}
-                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors size-9 shrink-0"
                         >
                           <Eye size={18} />
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -639,32 +614,32 @@ const TransactionsPage: React.FC = () => {
               {transactions.length === 0 && (
                 <div className="text-center py-12">
                   <Receipt size={48} className="text-muted-foreground mx-auto mb-4" />
-                  <h2 className="text-xl font-semibold text-foreground mb-2">No Transactions Found</h2>
+                  <h2 className="text-base leading-6 font-semibold text-foreground mb-2">No Transactions Found</h2>
                   <p className="text-muted-foreground">Try adjusting your filters to see more results.</p>
                 </div>
               )}
             </div>
           </>
         )}
-      </div>
+      </Card>
 
       {/* Transaction Details Modal */}
       {selectedTransaction && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-background rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-border shadow-xl">
-            <div className="p-4 sm:p-6">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-card rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-border shadow-xl">
+            <div className="p-4 sm:p-5">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl sm:text-2xl font-semibold text-foreground">Transaction Details</h3>
-                <button
+                <h3 className="text-sm leading-5 font-semibold text-foreground">Transaction Details</h3>
+                <Button variant="ghost"
                   onClick={() => setSelectedTransaction(null)}
                   className="text-muted-foreground hover:text-foreground transition-colors p-1"
                 >
                   <X size={24} />
-                </button>
+                </Button>
               </div>
 
               <div className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-muted-foreground mb-1">Shop</label>
                     <p className="text-foreground font-medium">{selectedTransaction.shop?.name || "Unknown"}</p>
