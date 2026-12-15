@@ -1,5 +1,5 @@
 """
-BiteMePlz (REC-KIOSK) settings.
+REC Food (Rajalakshmi Engineering College) settings.
 
 Everything that differs between a laptop and the server comes from the
 environment / backend/.env (see .env.example). With DEBUG off, a missing

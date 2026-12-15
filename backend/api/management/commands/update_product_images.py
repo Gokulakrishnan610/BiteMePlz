@@ -95,7 +95,7 @@ class Command(BaseCommand):
         if updated_count > 0 or created_count > 0:
             self.stdout.write(self.style.SUCCESS(f"\n🎉 Database updated successfully!"))
             self.stdout.write(f"   Images are now accessible at:")
-            self.stdout.write(f"   https://rec-kiosk.onrender.com/media/products/[filename]")
+            self.stdout.write(f"   <your site>/media/products/[filename]")
         else:
             self.stdout.write(self.style.WARNING(f"\n⚠️  No database changes were made."))
             self.stdout.write(f"   Use --create-missing flag to create products for missing images.")

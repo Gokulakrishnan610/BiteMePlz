@@ -1711,10 +1711,11 @@ class OrderViewSet(viewsets.ModelViewSet):
 
             html = f"""
 <!doctype html>
-<html><head><meta charset='utf-8'><title>Bill {order.order_id}</title></head>
+<html><head><meta charset='utf-8'><title>REC Food bill {order.order_id}</title></head>
 <body style='font-family:Arial,Helvetica,sans-serif;color:#111827'>
   <div style='max-width:720px;margin:24px auto;padding:16px;border:1px solid #e5e7eb;border-radius:8px'>
-    <h2 style='margin:0 0 8px 0'>Bill</h2>
+    <div style='font-size:13px;color:#6d28d9;font-weight:700;letter-spacing:.02em'>REC Food · Rajalakshmi Engineering College</div>
+    <h2 style='margin:4px 0 8px 0'>Bill</h2>
     <div style='font-size:14px;color:#374151'>
       <div><strong>Order ID:</strong> {order.order_id}</div>
       <div><strong>Date:</strong> {display_dt_str}</div>
@@ -3565,7 +3566,7 @@ def test_websocket(request):
     return Response({
         'status': 'success',
         'message': 'WebSocket test endpoint working',
-        'websocket_url': 'wss://rec-kiosk.onrender.com/ws/stock/?shop_id=test',
+        'websocket_url': None,  # WebSockets replaced by SSE (/api/events/stream)
         'timestamp': timezone.now().isoformat()
     })
 

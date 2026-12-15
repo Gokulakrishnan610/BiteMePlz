@@ -91,6 +91,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         navigateFallback: '/index.html',
+        // A new release takes over at once (no old cached copy, e.g. the old name, lingering in open tabs)
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // API, admin panel, payment callbacks and files must always reach the server.
         navigateFallbackDenylist: [/^\/api\//, /^\/admin/, /^\/static\//, /^\/media\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
         runtimeCaching: [
@@ -119,10 +123,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target:
-          process.env.NODE_ENV === 'production'
-            ? 'https://rec-kiosk.onrender.com'
-            : 'http://localhost:8000',
+        target: 'http://localhost:8000',  // dev only; production serves /api from the same domain
         changeOrigin: true,
       },
       '/media': {
@@ -141,6 +142,5 @@ export default defineConfig({
   preview: {
     port: 4173,
     strictPort: true,
-    allowedHosts: ['https://rec-kiosk.onrender.com'], // ✅ corrected hostname
   },
 });
