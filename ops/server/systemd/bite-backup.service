@@ -1,0 +1,7 @@
+[Unit]
+Description=BiteMePlz nightly backup
+[Service]
+Type=oneshot
+Slice=bite.slice
+ExecStart=/bin/bash /home/gymrec/apps/bitemeplz/backup.sh daily
+Nice=10

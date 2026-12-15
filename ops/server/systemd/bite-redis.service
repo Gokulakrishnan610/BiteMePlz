@@ -1,0 +1,12 @@
+[Unit]
+Description=BiteMePlz private Redis (127.0.0.1:6380)
+[Service]
+Type=simple
+Slice=bite.slice
+ExecStart=/usr/bin/redis-server /home/gymrec/apps/bitemeplz/redis/redis.conf
+Restart=on-failure
+RestartSec=3
+MemoryMax=800M
+UMask=0077
+[Install]
+WantedBy=default.target

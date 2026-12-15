@@ -1,0 +1,21 @@
+[Unit]
+Description=BiteMePlz API (gunicorn, 127.0.0.1:8101)
+After=bite-postgres.service bite-redis.service
+Wants=bite-postgres.service bite-redis.service
+[Service]
+Slice=bite.slice
+WorkingDirectory=/home/gymrec/apps/bitemeplz/app/backend
+EnvironmentFile=/home/gymrec/apps/bitemeplz/secrets/.env
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ExecStart=/home/gymrec/apps/bitemeplz/venv/bin/gunicorn rec_kiosk.wsgi:application -c /home/gymrec/apps/bitemeplz/gunicorn.conf.py
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=30
+MemoryMax=2500M
+[Install]
+WantedBy=default.target

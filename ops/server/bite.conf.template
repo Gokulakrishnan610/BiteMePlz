@@ -1,0 +1,137 @@
+# BiteMePlz (food ordering) - __DOMAIN__
+# Installed by /home/gymrec/apps/bitemeplz/deploy/install-bite-nginx.sh. Separate from the gym site.
+# Signed-in requests are limited per login token (campus NAT = one IP for many students),
+# anonymous ones per IP, with a hard per-IP ceiling on top.
+map $http_authorization $bite_anon_key { ""  $binary_remote_addr; default ""; }
+map $http_authorization $bite_user_key { ""  "";                  default $http_authorization; }
+limit_req_zone $bite_anon_key      zone=bite_anon:10m  rate=80r/s;
+limit_req_zone $bite_anon_key      zone=bite_login:10m rate=60r/s;
+limit_req_zone $bite_user_key      zone=bite_user:30m  rate=20r/s;
+limit_req_zone $binary_remote_addr zone=bite_ipcap:20m rate=3000r/s;
+
+upstream bite_api { server 127.0.0.1:8101; keepalive 64; }
+upstream bite_sse { server 127.0.0.1:8102; keepalive 32; }
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/bitemeplz/web; default_type text/plain; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name __DOMAIN__;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    root /var/www/bitemeplz/web;
+    index index.html;
+    client_max_body_size 12m;
+    access_log /var/log/nginx/bitemeplz.access.log gym buffer=64k flush=5s;
+    error_log  /var/log/nginx/bitemeplz.error.log warn;
+
+    include /etc/nginx/snippets/bite-headers.conf;
+
+    location ^~ /.well-known/acme-challenge/ { root /var/www/bitemeplz/web; default_type text/plain; }
+
+    # Live updates (SSE): long-lived, unbuffered (thousands may share one campus IP)
+    location ~ ^/api/events/stream/?$ {
+        limit_req zone=bite_ipcap burst=3000 nodelay;
+        proxy_pass http://bite_sse;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        gzip off;
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+    }
+
+    # Login / OTP / password reset: per-IP and per-account limits (the app adds per-account too)
+    location ~ ^/api/(users/(login|register|verify-otp|resend-otp|resend-otp-by-email|forgot-password|verify-reset-otp|reset-password|resend-reset-otp)|token)/? {
+        limit_req zone=bite_ipcap burst=3000 nodelay;
+        limit_req zone=bite_login burst=300 nodelay;
+        include /etc/nginx/snippets/bite-proxy.conf;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    # PayU posts the browser back here; it comes from PayU's page, so no token
+    location ^~ /api/orders/payu/ {
+        limit_req zone=bite_ipcap burst=3000 nodelay;
+        include /etc/nginx/snippets/bite-proxy.conf;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    location /api/ {
+        limit_req zone=bite_ipcap burst=6000 nodelay;
+        limit_req zone=bite_anon burst=200 nodelay;
+        limit_req zone=bite_user burst=60 nodelay;
+        include /etc/nginx/snippets/bite-proxy.conf;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    # Django admin panel
+    location /admin/ {
+        limit_req zone=bite_ipcap burst=3000 nodelay;
+        limit_req zone=bite_login burst=100 nodelay;
+        include /etc/nginx/snippets/bite-proxy.conf;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    location /static/ {
+        alias /var/www/bitemeplz/static/;
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    # Uploaded product/shop images: served as plain files, never executed
+    location /media/ {
+        alias /var/www/bitemeplz/media/;
+        expires 7d;
+        access_log off;
+        location ~* \.(?:html?|svg|xml|js|php|py|sh)$ { return 403; }
+        add_header Cache-Control "public" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    location /assets/ {
+        expires 1y;
+        access_log off;
+        add_header Cache-Control "public, immutable" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+        try_files $uri =404;
+    }
+
+    location = /sw.js {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+        try_files $uri =404;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/bite-headers.conf;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~ /\.(?!well-known) { deny all; }
+}

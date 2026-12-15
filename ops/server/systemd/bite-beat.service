@@ -1,0 +1,17 @@
+[Unit]
+Description=BiteMePlz scheduler (Celery beat: expiry every minute, PayU reconcile every 3 min)
+After=bite-celery.service
+[Service]
+Slice=bite.slice
+WorkingDirectory=/home/gymrec/apps/bitemeplz/app/backend
+EnvironmentFile=/home/gymrec/apps/bitemeplz/secrets/.env
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ExecStart=/home/gymrec/apps/bitemeplz/venv/bin/celery -A rec_kiosk beat -l warning --scheduler django_celery_beat.schedulers:DatabaseScheduler
+MemoryMax=300M
+[Install]
+WantedBy=default.target

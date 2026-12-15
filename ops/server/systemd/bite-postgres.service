@@ -1,0 +1,16 @@
+[Unit]
+Description=BiteMePlz private Postgres (127.0.0.1:5433)
+[Service]
+Type=notify
+Slice=bite.slice
+ExecStart=/usr/lib/postgresql/18/bin/postgres -D /home/gymrec/apps/bitemeplz/pgdata
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=3
+MemoryMax=2500M
+UMask=0077
+[Install]
+WantedBy=default.target

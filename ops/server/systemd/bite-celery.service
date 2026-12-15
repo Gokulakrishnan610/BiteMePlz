@@ -1,0 +1,20 @@
+[Unit]
+Description=BiteMePlz background jobs (Celery worker)
+After=bite-postgres.service bite-redis.service
+Wants=bite-postgres.service bite-redis.service
+[Service]
+Slice=bite.slice
+WorkingDirectory=/home/gymrec/apps/bitemeplz/app/backend
+EnvironmentFile=/home/gymrec/apps/bitemeplz/secrets/.env
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ExecStart=/home/gymrec/apps/bitemeplz/venv/bin/celery -A rec_kiosk worker -l warning -Q celery,default --concurrency=3 --max-tasks-per-child=500
+KillMode=mixed
+TimeoutStopSec=60
+MemoryMax=800M
+[Install]
+WantedBy=default.target

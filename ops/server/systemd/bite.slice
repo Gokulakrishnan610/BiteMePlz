@@ -1,0 +1,11 @@
+[Unit]
+Description=BiteMePlz (food ordering) - all services share these caps so the gym app keeps priority
+
+[Slice]
+# 20-core server: BiteMePlz can use at most 10 cores and 6 GB in total.
+# CPUWeight 60 (< default 100): when the gym app is busy at the same time, the gym wins.
+CPUQuota=1000%
+CPUWeight=60
+MemoryHigh=5G
+MemoryMax=6G
+TasksMax=2048
