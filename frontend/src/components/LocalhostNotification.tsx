@@ -53,14 +53,14 @@ const LocalhostNotification: React.FC = () => {
             </div>
             <div>
               <h3 className="text-white font-semibold">Development Mode</h3>
-              <p className="text-purple-300 text-sm">Campus Kiosk</p>
+              <p className="text-purple-300 text-sm">REC Food</p>
             </div>
           </div>
 
           {/* Content */}
           <div className="space-y-3 mb-4">
             <p className="text-gray-300 text-sm leading-relaxed">
-              You're running Campus Kiosk in development mode on localhost. 
+              You're running REC Food in development mode on localhost. 
               This environment includes debugging tools and enhanced logging.
             </p>
             

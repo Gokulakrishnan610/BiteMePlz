@@ -1922,6 +1922,16 @@ class OrderViewSet(viewsets.ModelViewSet):
             detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
             return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Offers: server decides the discount (coupon code or best automatic offer)
+        from .offers import OfferError, pick_offer, redeem
+        subtotal = total
+        try:
+            offer, discount, _msg = pick_offer(shop, acting_user if getattr(acting_user, 'pk', None) else None,
+                                               subtotal, request.data.get('offer_code'))
+        except OfferError as exc:
+            return Response({'error': str(exc), 'code': 'OFFER_INVALID'}, status=status.HTTP_400_BAD_REQUEST)
+        total = money(subtotal - discount)
+
         client_total = request.data.get('total_price')
         if client_total is not None:
             try:
@@ -1948,12 +1958,18 @@ class OrderViewSet(viewsets.ModelViewSet):
                         stock_reserved=True,
                         status='pending',
                         payment_result={'method': payment_method, 'status': 'pending'},
+                        subtotal=subtotal,
+                        discount_amount=discount,
+                        offer_title=offer.title if offer else '',
+                        offer_code=offer.code if offer else '',
                         # Status steps only when the shop is made-to-order AND the cart has an
                         # item that is cooked after ordering (ready items keep the normal flow).
                         flow_stages=(list(shop.order_flow_stages or [])
                                      if shop.order_flow_enabled and any(l['product'].made_to_order for l in lines)
                                      else []),
                     )
+                    if offer and redeem(offer, acting_user, order, subtotal) != discount:
+                        raise OfferError('This offer just changed. Please review your cart.')
                     if payment_method == 'balance':
                         new_balance = debit_wallet(acting_user.id, total)
                         order.is_paid = True
@@ -1979,6 +1995,8 @@ class OrderViewSet(viewsets.ModelViewSet):
                 break
             except InsufficientBalance:
                 return Response({'error': 'Insufficient balance'}, status=status.HTTP_400_BAD_REQUEST)
+            except OfferError as exc:
+                return Response({'error': str(exc), 'code': 'OFFER_INVALID'}, status=status.HTTP_409_CONFLICT)
             except serializers.ValidationError as exc:
                 detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
                 return Response({'error': str(detail)}, status=status.HTTP_409_CONFLICT)

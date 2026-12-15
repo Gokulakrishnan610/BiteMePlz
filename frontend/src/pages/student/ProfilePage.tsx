@@ -455,7 +455,7 @@ const ProfilePage: React.FC = () => {
         >
           <LogOut size={18} /> Log out
         </button>
-        <p className="text-center text-xs text-gray-400">REC Kiosk · Rajalakshmi Engineering College</p>
+        <p className="text-center text-xs text-gray-400">REC Food · Rajalakshmi Engineering College</p>
       </div>
     </div>
   )

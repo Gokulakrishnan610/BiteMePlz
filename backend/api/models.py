@@ -231,6 +231,11 @@ class Order(models.Model):
     flow_stages = models.JSONField(default=list, blank=True)
     flow_stage = models.CharField(max_length=40, blank=True, default='')
     flow_history = models.JSONField(default=list, blank=True)
+    # Offers: subtotal = item total, total_price = what the student pays
+    subtotal = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    offer_title = models.CharField(max_length=80, blank=True, default='')
+    offer_code = models.CharField(max_length=20, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -391,3 +396,49 @@ class StudentLog(models.Model):
 
     def __str__(self):
         return f"{self.user.name} - {self.action} - {self.created_at}" 
+
+class Offer(models.Model):
+    """A discount at checkout. With a code the student types it; without a code it is
+    applied automatically (the best automatic offer for the cart wins).
+    shop = None means the offer works in every shop."""
+    TYPE_CHOICES = [('percent', 'Percent off'), ('flat', 'Flat amount off')]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=200, blank=True, default='')
+    code = models.CharField(max_length=20, blank=True, default='', db_index=True,
+                            help_text='Leave empty for an automatic offer')
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, null=True, blank=True, related_name='offers')
+    discount_type = models.CharField(max_length=10, choices=TYPE_CHOICES, default='percent')
+    value = models.DecimalField(max_digits=8, decimal_places=2)
+    max_discount = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    min_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    usage_limit_total = models.PositiveIntegerField(null=True, blank=True)
+    usage_limit_per_user = models.PositiveIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='offers_created')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'offers'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.code or 'auto'})"
+
+
+class OfferRedemption(models.Model):
+    """One use of an offer. Deleted again if the order is refunded, so the use comes back."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name='redemptions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='offer_redemptions')
+    order = models.OneToOneField('Order', on_delete=models.CASCADE, related_name='offer_redemption')
+    discount = models.DecimalField(max_digits=8, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'offer_redemptions'
+        indexes = [models.Index(fields=['offer', 'user'], name='offer_user_idx')]

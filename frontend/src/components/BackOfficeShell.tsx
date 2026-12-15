@@ -28,11 +28,11 @@ export default function BackOfficeShell({ title, name, groups, selector, action,
       <Link to="/" className="flex h-[60px] shrink-0 items-center gap-3 border-b border-border px-5">
         <img
           src="https://students.rajalakshmi.org/images/rec_logo.png"
-          alt="REC KIOSK Logo"
+          alt="REC Food Logo"
           className="h-8 w-auto object-contain"
         />
         <div className="flex flex-col">
-          <span className="text-sm font-semibold tracking-tight text-foreground">REC Kiosk</span>
+          <span className="text-sm font-semibold tracking-tight text-foreground">REC Food</span>
           <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Back Office</span>
         </div>
       </Link>

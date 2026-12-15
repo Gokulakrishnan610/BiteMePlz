@@ -209,8 +209,8 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'order_id', 'user', 'user_id', 'shop', 'shop_id', 'order_items', 
                  'total_price', 'payment_result', 'is_paid', 'paid_at', 'qr_code', 'qr_valid_until',
                  'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at',
-                 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history']
+                 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code']
 
     def create(self, validated_data):
         # Handle order_items from request data

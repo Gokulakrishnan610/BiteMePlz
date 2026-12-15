@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Store, Users, Receipt, TrendingUp, FileText, Package, ShoppingBag, UserPlus, ArrowLeft } from 'lucide-react';
+import { BarChart3, Store, Users, Receipt, TrendingUp, FileText, Package, ShoppingBag, UserPlus, ArrowLeft, BadgePercent } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAdminShop } from '../context/AdminShopContext';
 import BackOfficeShell from '../components/BackOfficeShell';
@@ -22,6 +22,7 @@ export default function AdminLayout() {
     { label: 'Orders', to: `${shopBase}/orders`, icon: ShoppingBag },
     { label: 'Order verification', to: `${shopBase}/order-verification`, icon: Receipt },
     { label: 'Transactions', to: `${shopBase}/transactions`, icon: Receipt },
+    { label: 'Offers', to: `${shopBase}/offers`, icon: BadgePercent },
     { label: 'Sub-admins', to: `${shopBase}/sub-admins`, icon: UserPlus },
   ] }] : [
     { label: 'Manage', items: [
@@ -31,6 +32,7 @@ export default function AdminLayout() {
     ] },
     { label: 'Finance', items: [
       { label: 'Transactions', to: `${base}/transactions`, icon: Receipt },
+      { label: 'Offers', to: `${base}/offers`, icon: BadgePercent },
       { label: 'Analytics', to: `${base}/analytics`, icon: TrendingUp },
       { label: 'Financial reports', to: `${base}/financial-reports`, icon: FileText },
     ] },

@@ -84,7 +84,7 @@ def build_payu_params(order, user, txnid: str | None = None) -> dict:
         raise ValueError('Cannot initiate PayU payment for zero or negative amount')
 
     txnid = txnid or generate_txnid(order.order_id)
-    productinfo = f"Food Order - {getattr(order.shop, 'name', 'Campus Kiosk')}"[:100]
+    productinfo = f"Food Order - {getattr(order.shop, 'name', 'REC Food')}"[:100]
     
     # Clean user info
     name = (getattr(user, 'name', None) or 'Student').strip()

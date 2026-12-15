@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, Package, ShoppingBag, Receipt, Users } from 'lucide-react';
+import { BarChart3, Package, ShoppingBag, Receipt, Users, BadgePercent } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import BackOfficeShell from '../components/BackOfficeShell';
 
@@ -17,6 +17,7 @@ export default function ShopAdminLayout() {
     { label: 'Products', to: `${base}/products`, icon: Package },
     { label: 'Orders', to: `${base}/orders`, icon: ShoppingBag },
     { label: 'Transactions', to: `${base}/transactions`, icon: Receipt },
+    { label: 'Offers', to: `${base}/offers`, icon: BadgePercent },
     ...(!user?.is_sub_admin ? [
       { label: 'Order verification', to: `${base}/order-verification`, icon: Receipt },
       { label: 'Sub-admins', to: `${base}/sub-admins`, icon: Users },

@@ -90,12 +90,12 @@ class CustomUserAdmin(UserAdmin):
     otp_status.short_description = 'Email Sent'
     
     fieldsets = UserAdmin.fieldsets + (
-        ('REC Kiosk Info', {'fields': ('name', 'role', 'shop', 'is_verified', 'otp', 'password_reset_otp', 'password_reset_token', 'balance')}),
+        ('REC Food Info', {'fields': ('name', 'role', 'shop', 'is_verified', 'otp', 'password_reset_otp', 'password_reset_token', 'balance')}),
         ('Student Info', {'fields': ('roll_no', 'year', 'department'), 'classes': ('collapse',)}),
         ('Staff Info', {'fields': ('staff_code',), 'classes': ('collapse',)}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
-        ('REC Kiosk Info', {'fields': ('name', 'role', 'shop', 'is_verified', 'otp', 'password_reset_otp', 'password_reset_token', 'balance')}),
+        ('REC Food Info', {'fields': ('name', 'role', 'shop', 'is_verified', 'otp', 'password_reset_otp', 'password_reset_token', 'balance')}),
         ('Student Info', {'fields': ('roll_no', 'year', 'department')}),
         ('Staff Info', {'fields': ('staff_code',)}),
     )
@@ -539,9 +539,9 @@ class StudentLogAdmin(admin.ModelAdmin):
 
 
 class CustomAdminSite(admin.AdminSite):
-    site_header = 'REC Kiosk Admin'
-    site_title = 'REC Kiosk Admin Portal'
-    index_title = 'Welcome to REC Kiosk Admin'
+    site_header = 'REC Food Admin'
+    site_title = 'REC Food Admin Portal'
+    index_title = 'Welcome to REC Food Admin'
 
     def get_urls(self):
         urls = super().get_urls()

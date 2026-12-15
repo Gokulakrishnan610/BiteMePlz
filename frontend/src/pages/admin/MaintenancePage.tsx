@@ -24,7 +24,7 @@ const MaintenancePage: React.FC = () => {
         </Button>
       </div>
       <footer className="mt-8 text-[var(--muted-text)] text-sm">
-        &copy; {new Date().getFullYear()} REC KIOSK. All rights reserved.
+        &copy; {new Date().getFullYear()} REC Food. All rights reserved.
       </footer>
     </div>
   );

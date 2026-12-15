@@ -1,758 +1,405 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { getMediaUrl } from "../../lib/utils"
 import {
-  Trash2,
-  ShoppingBag,
-  Timer,
-  AlertCircle,
-  X,
-  Wallet,
-  CreditCard,
-  Plus,
-  Minus,
-  ArrowLeft,
-  // CheckCircle,
-  Package,
-  Shield,
-  Zap,
+  AlertCircle, ArrowLeft, BadgePercent, Check, ChevronDown, CreditCard, Minus, Plus, ShieldCheck,
+  ShoppingBag, Store, Tag, Trash2, Wallet, X, Loader2, Sparkles,
 } from "lucide-react"
+import { toast } from "sonner"
+import api from "../../api"
+import { getMediaUrl } from "../../lib/utils"
 import { useCart } from "../../context/CartContext"
 import { useAuth } from "../../context/AuthContext"
 import { useSiteConfig } from "../../context/SiteConfigContext"
-import api from "../../api"
-import { toast } from 'sonner'
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
-import { Badge } from "../../components/ui/badge"
-import { Button } from "../../components/ui/button"
-import Navbar from "../../components/Navbar"
 import { useWallet } from "../../context/WalletContext"
+import Navbar from "../../components/Navbar"
+import OrderSuccess from "../../components/OrderSuccess"
+
+const idOf = (v: any): string => (typeof v === "object" && v !== null ? v.id : v) || ""
+const UUID = /^[0-9a-fA-F-]{36}$/
+
+interface Bill { subtotal: number; discount: number; total: number; offer: { title: string; code: string; summary: string } | null; message: string; error: string; hint: string }
+interface AvailableOffer { id: string; title: string; description: string; code: string; automatic: boolean; summary: string; usable: boolean; reason: string }
 
 const CartPage: React.FC = () => {
-  const { cartItems, removeFromCart, updateQuantity, clearCart, getTotalPrice, getItemsByShop } = useCart()
-
-  // Safe getShopIds: never return [undefined]
-  const getShopIds = () => {
-    const ids = Array.from(new Set((cartItems || []).map((item) => typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id).filter((id) => typeof id === 'string' && !!id)));
-    return ids;
-  };
-
+  const { cartItems, removeFromCart, updateQuantity, getItemsByShop } = useCart()
   const { user } = useAuth()
   const { balance, refreshBalance } = useWallet()
   const { config, isOrderingAllowed } = useSiteConfig()
   const navigate = useNavigate()
-  const [paymentInitiated, setPaymentInitiated] = useState(false)
-  const [timeLeft] = useState(180) // 3 minutes in seconds
-  const [showDisclaimer, setShowDisclaimer] = useState(false)
-  const [showPaymentOptions, setShowPaymentOptions] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [redirectingToPayU, setRedirectingToPayU] = useState(false)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [itemToDelete, setItemToDelete] = useState<{ product: string; shop_id: string; name: string } | null>(null)
 
-  // Debug: Log all cart items and their IDs before payment
+  const groups = getItemsByShop()
+  const shopIds = Object.keys(groups).filter((id) => UUID.test(id))
+  const [shopId, setShopId] = useState<string>("")
   useEffect(() => {
-    // no-op debug removed
-  }, [cartItems]);
+    if (!shopIds.includes(shopId)) setShopId(shopIds[0] || "")
+  }, [shopIds.join(","), shopId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // removed unused isshopAcceptingOrders
+  const items = useMemo(() => (groups[shopId]?.items || []).filter((i) => UUID.test(idOf(i.product_id))), [groups, shopId])
+  const shopName = groups[shopId]?.shop_name || "Shop"
+  const localTotal = items.reduce((s, i) => s + Number(i.price) * i.quantity, 0)
 
-  // removed unused getTimeUntilClosure
+  const [couponInput, setCouponInput] = useState("")
+  const [appliedCode, setAppliedCode] = useState("")
+  const [bill, setBill] = useState<Bill | null>(null)
+  const [billLoading, setBillLoading] = useState(false)
+  const [offers, setOffers] = useState<AvailableOffer[]>([])
+  const [showAllOffers, setShowAllOffers] = useState(false)
+  const [sheet, setSheet] = useState(false)
+  const [agree, setAgree] = useState(false)
+  const [paying, setPaying] = useState<"" | "balance" | "payu">("")
+  const [success, setSuccess] = useState<{ orderId: string; saved: number } | null>(null)
 
-  const handleQuantityChange = (productId: string | { id: string }, shop_id: string | { id: string }, newQuantity: number) => {
-    const pId = typeof productId === 'object' ? productId.id : productId;
-    const sId = typeof shop_id === 'object' ? shop_id.id : shop_id;
-    if (newQuantity <= 0) {
-      removeFromCart(pId, sId)
-      // toast.success("Item removed from cart")
+  const payload = useMemo(() => items.map((i) => ({ product_id: idOf(i.product_id), quantity: i.quantity })), [items])
+
+  // Server-side bill (prices + offers). Re-checked whenever the cart or coupon changes.
+  useEffect(() => {
+    if (!shopId || payload.length === 0) { setBill(null); return }
+    let alive = true
+    setBillLoading(true)
+    const t = window.setTimeout(async () => {
+      try {
+        const { data } = await api.post("/api/offers/preview/", { shop_id: shopId, order_items: payload, offer_code: appliedCode || undefined })
+        if (!alive) return
+        setBill({ subtotal: Number(data.subtotal), discount: Number(data.discount), total: Number(data.total), offer: data.offer, message: data.message, error: data.error, hint: data.hint })
+        if (data.error && appliedCode) { toast.error(data.error); setAppliedCode("") }
+      } catch (e: any) {
+        if (alive) setBill({ subtotal: localTotal, discount: 0, total: localTotal, offer: null, message: "", error: e.response?.data?.error || "", hint: "" })
+      } finally {
+        if (alive) setBillLoading(false)
+      }
+    }, 250)
+    return () => { alive = false; window.clearTimeout(t) }
+  }, [shopId, JSON.stringify(payload), appliedCode]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!shopId) return
+    api.get(`/api/offers/available/?shop_id=${shopId}`).then(({ data }) => setOffers(Array.isArray(data) ? data : [])).catch(() => setOffers([]))
+  }, [shopId])
+
+  const toPay = bill ? bill.total : localTotal
+  const saved = bill?.discount || 0
+  const blocked = !!config && (!config.ordering_enabled || !isOrderingAllowed(user?.year, user?.department))
+  const blockedMsg = config && !config.ordering_enabled
+    ? "Ordering is paused right now. Please try again later."
+    : "Ordering is currently restricted for your year or department."
+
+  const applyCode = (code: string) => {
+    const c = code.trim().toUpperCase()
+    if (!c) return
+    setAppliedCode(c)
+    setCouponInput("")
+  }
+
+  const changeQty = (item: any, q: number) => {
+    const pid = idOf(item.product_id), sid = idOf(item.shop_id)
+    if (q <= 0) removeFromCart(pid, sid)
+    else if (item.stock_mode === "stock" && q > item.stock) toast.error(`Only ${item.stock} left of ${item.name}`)
+    else updateQuantity(pid, sid, q)
+  }
+
+  const clearThisShop = () => items.forEach((i) => removeFromCart(idOf(i.product_id), idOf(i.shop_id)))
+
+  const placeOrder = useCallback(async (method: "balance" | "payu") => {
+    if (blocked) { toast.error(blockedMsg); return }
+    if (!agree) { toast.error("Please accept the order and refund rules first"); return }
+    if (method === "balance" && balance < toPay) {
+      toast.error(`Not enough wallet balance. You need ₹${(toPay - balance).toFixed(2)} more.`)
       return
     }
-    updateQuantity(pId, sId, newQuantity)
-  }
-
-  const handleBalancePayment = async () => {
-    if (balance < getTotalPrice()) {
-      const shortfall = getTotalPrice() - balance;
-      toast.error(`Insufficient balance. You need ₹${shortfall.toFixed(2)} more.`);
-      return;
-    }
-    // Filter out invalid cart items
-    const validCartItems = cartItems.filter(
-      (item) => {
-        const productId = typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id;
-        const shopId = typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id;
-        return productId && shopId && /^[0-9a-fA-F-]{36}$/.test(productId) && /^[0-9a-fA-F-]{36}$/.test(shopId);
-      }
-    );
-    if (validCartItems.length !== cartItems.length) {
-      toast.error("Some cart items are invalid. Please review your cart.");
-      return;
-    }
-    const shopIds = getShopIds();
+    setPaying(method)
     try {
-      setIsLoading(true);
-      setPaymentInitiated(true);
-
-      const endpoint = "/api/orders/";
-      const requestData = {
-              order_items: validCartItems.map((item) => ({
-                product_id: typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id,
-                quantity: item.quantity,
-                shop_id: typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id,
-                shop_name: item.shop_name,
-                price: item.price,
-              })),
-              shop_id: shopIds[0],
-              total_price: getTotalPrice(),
-              paymentMethod: "balance",
-            };
-
-      const orderResponse = await api.post(endpoint, requestData);
-      clearCart();
-      toast.success("Order placed successfully!");
-      try { await refreshBalance(); } catch {}
-      navigate(`/order/${orderResponse.data.order.id}`, { replace: true });
+      const { data } = await api.post("/api/orders/", {
+        order_items: payload, shop_id: shopId, total_price: toPay, paymentMethod: method,
+        offer_code: appliedCode || undefined,
+      })
+      if (method === "payu") {
+        const url = data.payu_url, params = data.payu_params
+        if (!url || !params) throw new Error("Payment gateway did not respond. Please try again.")
+        clearThisShop()
+        const form = document.createElement("form")
+        form.method = "POST"; form.action = url; form.style.display = "none"
+        Object.entries(params).forEach(([k, v]) => {
+          const input = document.createElement("input"); input.type = "hidden"; input.name = k; input.value = String(v ?? ""); form.appendChild(input)
+        })
+        document.body.appendChild(form); form.submit()
+        return
+      }
+      clearThisShop()
+      setSheet(false)
+      try { await refreshBalance() } catch { /* ignore */ }
+      setSuccess({ orderId: data.order.id, saved })
     } catch (error: any) {
-      toast.error(error.response?.data?.error || error.message || "Payment failed");
-      setPaymentInitiated(false);
-    } finally {
-      setIsLoading(false);
+      const d = error.response?.data || {}
+      if (d.code === "PRICE_CHANGED") toast.error("Prices changed. Your bill has been updated — please check and pay again.")
+      else toast.error(d.error || error.message || "Could not place the order")
+      if (d.code === "OFFER_INVALID") setAppliedCode("")
+      setPaying("")
     }
-  }
+  }, [agree, appliedCode, balance, blocked, blockedMsg, payload, refreshBalance, saved, shopId, toPay]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const initiatePayUPayment = async () => {
-    const shopIds = getShopIds();
+  const visibleOffers = showAllOffers ? offers : offers.slice(0, 2)
 
-    // Filter out invalid cart items
-    const validCartItems = cartItems.filter(
-      (item: any) => {
-        const productId = typeof item.product_id === 'object' ? item.product_id.id : item.product_id;
-        const shopId = typeof item.shop_id === 'object' ? item.shop_id.id : item.shop_id;
-        return productId && shopId && /^[0-9a-fA-F-]{36}$/.test(productId) && /^[0-9a-fA-F-]{36}$/.test(shopId);
-      }
-    );
-    if (validCartItems.length !== cartItems.length) {
-      toast.error("Some cart items are invalid. Please review your cart.");
-      return;
-    }
-
-    const hasInvalidCartItems = cartItems.some(
-      (item: any) =>
-        !(typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id) ||
-        !(typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id)
-    );
-    if (hasInvalidCartItems) {
-      toast.error('Your cart contains items with missing product or shop IDs. Please remove them and try again.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setRedirectingToPayU(true);
-
-      const endpoint = "/api/orders/";
-      const mappedOrderItems = validCartItems.map((item: any) => ({
-        product_id: typeof item.product_id === 'object' && item.product_id !== null ? item.product_id.id : item.product_id,
-        quantity: item.quantity,
-        shop_id: typeof item.shop_id === 'object' && item.shop_id !== null ? item.shop_id.id : item.shop_id,
-        shop_name: item.shop_name,
-        price: item.price,
-        image: item.image && item.image.trim() !== "" ? item.image : "https://via.placeholder.com/150",
-      }));
-
-      const requestData = {
-        order_items: mappedOrderItems,
-        shop_id: shopIds[0],
-        total_price: getTotalPrice(),
-        paymentMethod: "payu",
-      };
-
-      const response = await api.post(endpoint, requestData);
-      const { payu_url, payu_params } = response.data;
-
-      if (!payu_url || !payu_params) {
-        throw new Error("Invalid PayU response from server");
-      }
-
-      toast.info("Connecting to PayU Secure Gateway...");
-
-      // Clear cart before redirection so duplicate orders aren't submitted
-      clearCart();
-
-      // Submit hidden HTML form to PayU gateway
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = payu_url;
-      form.style.display = "none";
-
-      Object.entries(payu_params).forEach(([key, value]) => {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = String(value ?? "");
-        form.appendChild(input);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || error.message || "Failed to initiate PayU payment");
-      setIsLoading(false);
-      setRedirectingToPayU(false);
-    }
-  };
-
-  const handleCheckout = () => {
-    // Check if ordering is enabled
-    if (config && !config.ordering_enabled) {
-      toast.error('Ordering is currently disabled. Please try again later.');
-      return;
-    }
-    
-    // Check year and department restrictions
-    if (!isOrderingAllowed(user?.year, user?.department)) {
-      toast.error('Ordering is currently restricted for your year or department. Please contact administration.');
-      return;
-    }
-    
-    setShowDisclaimer(true)
-  }
-
-  const handleClearCart = () => {
-    clearCart()
-    // toast.success("Cart cleared successfully")
-  }
-
-  // removed unused handleDeleteItem – using direct delete instead
-
-  const confirmDelete = () => {
-    if (itemToDelete) {
-      removeFromCart(itemToDelete.product, itemToDelete.shop_id);
-      // toast.success(`${itemToDelete.name} removed from cart`)
-      setShowDeleteConfirm(false)
-      setItemToDelete(null)
-    }
-  }
-
-  const handleDirectDelete = (product: string | { id: string }, shop_id: string | { id: string }, name: string) => {
-    const pId = typeof product === 'object' ? product.id : product;
-    const sId = typeof shop_id === 'object' ? shop_id.id : shop_id;
-    try {
-       removeFromCart(pId, sId)
-      // toast.success(`${name} removed from cart`)
-    } catch (error) {
-      console.error("Error removing item:", error)
-      // toast.error("Failed to remove item")
-    }
-  }
-
-  if (cartItems.length === 0) {
+  // ---------- empty cart
+  if (cartItems.length === 0 && !success) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <div className="pt-20 md:pt-32">
-          <div className="max-w-7xl mx-auto px-4 py-8">
-            <div className="flex items-center mb-8">
-              <button
-                onClick={() => navigate(-1)}
-                className="flex items-center text-purple-600 hover:text-purple-700 transition-colors mr-4"
-              >
-                <ArrowLeft size={20} className="mr-2" />
-                <span className="font-medium">Back</span>
-              </button>
-              <h1 className="text-3xl font-bold text-gray-900">Shopping Cart</h1>
-            </div>
-
-            <div className="text-center py-20">
-              <Card className="max-w-md mx-auto">
-                <CardContent className="p-12 text-center">
-                  <div className="w-24 h-24 mx-auto bg-purple-100 rounded-full flex items-center justify-center mb-6">
-                    <ShoppingBag size={48} className="text-purple-600" />
-                  </div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Cart is Empty</h2>
-                  <p className="text-gray-600 mb-8">
-                    Looks like you haven't added any items to your cart yet. Start shopping to discover amazing
-                    products!
-                  </p>
-                  <Link to="/">
-                    <Button className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3">
-                      <ShoppingBag size={20} className="mr-2" />
-                      Start Shopping
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            </div>
+        <div className="max-w-xl mx-auto px-4 pt-28 md:pt-36 pb-12 text-center">
+          <div className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-purple-100">
+            <ShoppingBag size={52} className="text-purple-600" />
           </div>
+          <h1 className="text-2xl font-bold text-gray-900">Your cart is empty</h1>
+          <p className="mt-2 text-gray-600">Hungry? Browse the canteens and shops on campus and add something tasty.</p>
+          <Link to="/" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:bg-purple-700">
+            <Store size={18} /> Browse shops
+          </Link>
         </div>
       </div>
     )
   }
 
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
+      <OrderSuccess
+        open={!!success}
+        subtitle={`${shopName} has your order`}
+        saved={success?.saved}
+        onDone={() => success && navigate(`/order/${success.orderId}`, { replace: true })}
+      />
 
-      <div className="pt-20 md:pt-32">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-            <div className="flex items-center">
-              <button
-                onClick={() => navigate(-1)}
-                className="flex items-center text-purple-600 hover:text-purple-700 transition-colors mr-4"
-              >
-                <ArrowLeft size={20} className="mr-2" />
-                <span className="font-medium">Back</span>
-              </button>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">Shopping Cart</h1>
-                <p className="text-gray-600 mt-1">
-                  {totalItems} item{totalItems !== 1 ? "s" : ""} • {getShopIds().length} shop
-                  {getShopIds().length !== 1 ? "s" : ""}
-                </p>
-              </div>
-            </div>
-
-            <Button
-              onClick={handleClearCart}
-              variant="outline"
-              disabled={paymentInitiated}
-              className="flex items-center text-red-600 border-red-200 hover:bg-red-50 bg-transparent"
-            >
-              <Trash2 size={16} className="mr-2" />
-              Clear Cart
-            </Button>
+      <div className="max-w-5xl mx-auto px-4 pt-24 md:pt-32 pb-36 lg:pb-12">
+        <div className="mb-5 flex items-center gap-3">
+          <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-0 text-gray-700 shadow-sm hover:bg-gray-100">
+            <ArrowLeft size={20} />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-gray-900">Cart</h1>
+            <p className="text-sm text-gray-500 truncate">{items.length} item{items.length === 1 ? "" : "s"} from {shopName}</p>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-6">
-              {Object.entries(getItemsByShop()).map(([shop_id, shopData]) => (
-                <Card key={shop_id} className="overflow-hidden">
-                  {/* Shop Header */}
-                  <CardHeader className="bg-purple-600 text-white p-4 sm:p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <div className="bg-white/20 p-2 rounded-full mr-3">
-                          <ShoppingBag className="text-white" size={20} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-white text-lg">{shopData.shop_name}</CardTitle>
-                          <p className="text-white/80 text-sm">
-                            {shopData.items.length} item{shopData.items.length !== 1 ? "s" : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-white/80 text-sm">Shop Total</p>
-                        <p className="text-white font-bold text-lg">
-                          ₹{shopData.items.reduce((sum, item) => sum + item.price * item.quantity, 0)}
-                        </p>
-                      </div>
-                    </div>
-                  </CardHeader>
-
-                  {/* Items */}
-                  <CardContent className="p-4 sm:p-6">
-                    <div className="space-y-4">
-                      {shopData.items.map((item, index) => (
-                        <div
-                          key={`${item.product_id}-${item.shop_id}`}
-                          className={`flex items-center justify-between py-4 sm:py-6 gap-4 ${index !== shopData.items.length - 1 ? "border-b border-gray-200" : ""}`}
-                        >
-                          <div className="flex items-center flex-1 min-w-0">
-                            <div className="relative flex-shrink-0">
-                              <img
-                                src={item.image ? getMediaUrl(item.image) : "https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg"}
-                                alt={item.name}
-                                className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg border border-gray-200"
-                                onError={(e) => {
-                                  e.currentTarget.src = "https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg"
-                                }}
-                              />
-                              {item.quantity > 1 && (
-                                <Badge className="absolute -top-2 -right-2 bg-purple-600 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center p-0">
-                                  {item.quantity}
-                                </Badge>
-                              )}
-                            </div>
-
-                            <div className="ml-4 flex-1 min-w-0">
-                              <h4 className="font-semibold text-gray-900 text-base truncate">{item.name}</h4>
-                              <p className="text-purple-600 font-semibold text-lg">₹{item.price}</p>
-                              <p className="text-gray-500 text-sm">
-                                {item.stock_mode === 'live_stock' ? 'Livestock' : `Stock: ${item.stock} available`}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center space-x-2 sm:space-x-4 sm:flex-shrink-0">
-                            {/* Quantity Controls */}
-                            <div className="flex items-center bg-gray-100 rounded-lg border border-gray-200">
-                              <button
-                                onClick={() => {
-                                  const newQuantity = item.quantity - 1
-                                  handleQuantityChange(item.product_id, item.shop_id, newQuantity)
-                                }}
-                                className="p-1.5 sm:p-2 hover:bg-gray-200 transition-colors rounded-l-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                                title="Decrease quantity"
-                                disabled={item.quantity <= 1}
-                              >
-                                <Minus size={16} className="text-gray-600" />
-                              </button>
-                              <span className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-900 font-semibold min-w-[2.5rem] sm:min-w-[3rem] text-center bg-white border-x border-gray-200 text-sm sm:text-base">
-                                {item.quantity}
-                              </span>
-                              <button
-                                onClick={() => {
-                                  const newQuantity = item.quantity + 1
-                                  handleQuantityChange(item.product_id, item.shop_id, newQuantity)
-                                }}
-                                className="p-1.5 sm:p-2 hover:bg-gray-200 transition-colors rounded-r-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                                title="Increase quantity"
-                                disabled={item.stock_mode === 'stock' && item.quantity >= item.stock}
-                              >
-                                <Plus size={16} className="text-gray-600" />
-                              </button>
-                            </div>
-
-                            <div className="hidden sm:block text-right min-w-[80px]">
-                              <p className="font-bold text-gray-900 text-lg">₹{item.price * item.quantity}</p>
-                            </div>
-
-                            {/* Delete Button */}
-                            <Button
-                              onClick={() => handleDirectDelete(item.product_id, item.shop_id, item.name)}
-                              variant="outline"
-                              size="sm"
-                              className="text-red-600 border-red-200 hover:bg-red-50 flex-shrink-0"
-                              title="Remove item from cart"
-                            >
-                              <Trash2 size={16} />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
+        {shopIds.length > 1 && (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm font-medium text-amber-900">You have items from {shopIds.length} shops. Each shop is a separate order — pick one to check out:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {shopIds.map((id) => (
+                <button key={id} onClick={() => setShopId(id)}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-medium ${id === shopId ? "border-purple-600 bg-purple-600 text-white" : "border-amber-300 bg-white text-gray-800 hover:bg-amber-100"}`}>
+                  {groups[id].shop_name} · {groups[id].items.reduce((n, i) => n + i.quantity, 0)}
+                </button>
               ))}
             </div>
+          </div>
+        )}
 
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <Card className="lg:sticky lg:top-8">
-                <CardHeader>
-                  <CardTitle className="flex items-center text-xl">
-                    <Package className="text-purple-600 mr-3" size={24} />
-                    Order Summary
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Wallet Balance */}
-                   <div className="bg-purple-600 rounded-lg p-4 text-white">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <Wallet className="mr-3" size={20} />
-                        <span className="font-medium">Wallet Balance</span>
-                      </div>
-                      <span className="font-bold text-lg">₹{Number(balance || 0).toFixed(2)}</span>
+        <div className="grid gap-4 lg:grid-cols-[1fr_380px] lg:items-start">
+          {/* ---------- left: items + offers */}
+          <div className="min-w-0 space-y-4">
+            <section className="rounded-2xl border border-gray-100 bg-white shadow-sm">
+              <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600"><Store size={18} /></span>
+                  <p className="font-semibold text-gray-900 truncate">{shopName}</p>
+                </div>
+                <button onClick={clearThisShop} className="px-0 text-xs font-medium text-gray-500 hover:text-red-600">Clear</button>
+              </div>
+              <ul className="divide-y divide-gray-100">
+                {items.map((item) => (
+                  <li key={idOf(item.product_id)} className="flex items-center gap-3 px-4 py-3">
+                    <img src={getMediaUrl(item.image)} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover bg-purple-50" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-gray-900 line-clamp-2">{item.name}</p>
+                      <p className="text-sm text-gray-500">₹{Number(item.price).toFixed(2)}</p>
                     </div>
-                     {balance === 0 ? (
-                      <p className="text-white/80 text-sm mt-2">No balance available. Use PayU to pay.</p>
-                    ) : (
-                       balance < getTotalPrice() && (
-                        <p className="text-white/80 text-sm mt-2">
-                           Need ₹{getTotalPrice() - balance} more for balance payment
-                        </p>
-                      )
-                    )}
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div className="flex items-center rounded-lg border border-purple-200 bg-purple-50 text-purple-700">
+                        <button onClick={() => changeQty(item, item.quantity - 1)} aria-label={item.quantity === 1 ? "Remove" : "One less"} className="flex h-8 w-8 items-center justify-center p-0 hover:bg-purple-100 rounded-l-lg">
+                          {item.quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
+                        </button>
+                        <span className="w-7 text-center text-sm font-bold">{item.quantity}</span>
+                        <button onClick={() => changeQty(item, item.quantity + 1)} aria-label="One more" className="flex h-8 w-8 items-center justify-center p-0 hover:bg-purple-100 rounded-r-lg">
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                      <p className="text-sm font-semibold text-gray-900">₹{(Number(item.price) * item.quantity).toFixed(2)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Link to={`/shop/${shopId}`} className="flex items-center gap-2 border-t border-gray-100 px-4 py-3 text-sm font-medium text-purple-700 hover:bg-purple-50 rounded-b-2xl">
+                <Plus size={16} /> Add more items
+              </Link>
+            </section>
+
+            {/* Offers */}
+            <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900"><BadgePercent size={18} className="text-purple-600" /> Offers & savings</h2>
+
+              {bill?.offer && saved > 0 && (
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-600 text-white"><Check size={15} /></span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-green-800 truncate">You save ₹{saved.toFixed(2)} with {bill.offer.code || bill.offer.title}</p>
+                      <p className="text-xs text-green-700 truncate">{bill.offer.summary}</p>
+                    </div>
                   </div>
-
-                  {/* Payment Timer */}
-                  {paymentInitiated && (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-center">
-                      <Timer className="text-yellow-600 mr-3" size={20} />
-                      <div>
-                        <p className="text-yellow-800 font-semibold">
-                          Complete payment within {Math.floor(timeLeft / 60)}:
-                          {(timeLeft % 60).toString().padStart(2, "0")}
-                        </p>
-                        <p className="text-yellow-600 text-sm">Time remaining</p>
-                      </div>
-                    </div>
+                  {appliedCode && (
+                    <button onClick={() => setAppliedCode("")} className="px-0 text-xs font-semibold text-green-800 hover:underline">Remove</button>
                   )}
+                </div>
+              )}
 
-                  {/* Price Breakdown */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-gray-600">
-                      <span>Subtotal ({totalItems} items)</span>
-                      <span>₹{getTotalPrice()}</span>
-                    </div>
-                    <hr className="border-gray-200" />
-                    <div className="flex justify-between text-lg font-bold text-gray-900">
-                      <span>Total</span>
-                      <span className="text-purple-600">₹{getTotalPrice()}</span>
-                    </div>
-                  </div>
+              {bill?.hint && (
+                <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  <Sparkles size={16} className="shrink-0" /> {bill.hint}
+                </p>
+              )}
 
-                  {/* Ordering Disabled Warning */}
-                  {config && (!config.ordering_enabled || !isOrderingAllowed(user?.year, user?.department)) && (
-                    <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg flex items-start gap-2">
-                      <AlertCircle className="text-yellow-600 flex-shrink-0 mt-0.5" size={18} />
-                      <p className="text-sm text-yellow-800">
-                        {!config.ordering_enabled 
-                          ? 'Ordering is currently disabled. Please try again later.'
-                          : 'Ordering is currently restricted for your year or department. Please contact administration.'}
-                      </p>
-                    </div>
+              <form onSubmit={(e) => { e.preventDefault(); applyCode(couponInput) }} className="mt-3 flex gap-2">
+                <div className="flex flex-1 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 focus-within:border-purple-400 focus-within:bg-white">
+                  <Tag size={16} className="text-gray-400" />
+                  <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Enter coupon code"
+                    aria-label="Coupon code" maxLength={20}
+                    className="h-11 min-w-0 flex-1 !border-0 !bg-transparent !p-0 !shadow-none !ring-0 text-sm font-medium uppercase tracking-wide text-gray-900 placeholder:normal-case placeholder:tracking-normal placeholder:text-gray-400 focus:outline-none" />
+                </div>
+                <button type="submit" disabled={!couponInput.trim()} className="rounded-xl bg-purple-600 px-4 text-sm font-semibold text-white disabled:opacity-40">Apply</button>
+              </form>
+
+              {offers.length > 0 && (
+                <ul className="mt-3 space-y-2">
+                  {visibleOffers.map((o) => {
+                    const isApplied = bill?.offer && ((o.code && bill.offer.code === o.code) || (!o.code && bill.offer.title === o.title))
+                    return (
+                      <li key={o.id} className={`flex items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-2.5 ${isApplied ? "border-green-300 bg-green-50/50" : "border-purple-200"}`}>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900">{o.title}</p>
+                          <p className="text-xs text-gray-600">{o.summary}{o.description ? ` · ${o.description}` : ""}</p>
+                          {o.code && <span className="mt-1 inline-block rounded-md border border-purple-200 bg-purple-50 px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-purple-700">{o.code}</span>}
+                          {!o.usable && <p className="mt-0.5 text-xs text-red-600">{o.reason}</p>}
+                        </div>
+                        {isApplied ? (
+                          <span className="shrink-0 text-xs font-semibold text-green-700">Applied</span>
+                        ) : o.automatic ? (
+                          <span className="shrink-0 text-xs text-gray-500">Auto</span>
+                        ) : (
+                          <button disabled={!o.usable} onClick={() => applyCode(o.code)} className="shrink-0 rounded-lg px-2 text-sm font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40">Apply</button>
+                        )}
+                      </li>
+                    )
+                  })}
+                  {offers.length > 2 && (
+                    <button onClick={() => setShowAllOffers((v) => !v)} className="flex items-center gap-1 px-0 text-sm font-medium text-purple-700">
+                      {showAllOffers ? "Show fewer" : `View all ${offers.length} offers`} <ChevronDown size={14} className={showAllOffers ? "rotate-180" : ""} />
+                    </button>
                   )}
-
-                  {/* Checkout Button */}
-                  <Button
-                    onClick={handleCheckout}
-                    disabled={paymentInitiated || isLoading || (config && (!config.ordering_enabled || !isOrderingAllowed(user?.year, user?.department)))}
-                    className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 text-lg"
-                  >
-                    {isLoading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Processing...
-                      </div>
-                    ) : paymentInitiated ? (
-                      "Processing..."
-                    ) : (
-                      <div className="flex items-center justify-center">
-                        <Zap className="mr-2" size={20} />
-                        Proceed to Checkout
-                      </div>
-                    )}
-                  </Button>
-
-                  {/* Security Badge */}
-                  <div className="flex items-center justify-center text-gray-500 text-sm">
-                    <Shield className="mr-2" size={16} />
-                    Secure Payment • 100% Safe
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                </ul>
+              )}
+            </section>
           </div>
 
-          {/* Payment Options Modal */}
-          {showPaymentOptions && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-              <Card className="max-w-md w-full bg-white">
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="text-2xl">Choose Payment Method</CardTitle>
-                    <Button onClick={() => setShowPaymentOptions(false)} variant="ghost" size="sm" className="p-2">
-                      <X size={20} />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Button
-                    onClick={handleBalancePayment}
-                    disabled={balance < getTotalPrice() || isLoading}
-                    variant="outline"
-                    className={`w-full p-6 h-auto ${
-                      balance >= getTotalPrice() && !isLoading
-                        ? "border-purple-600 text-purple-600 hover:bg-purple-50"
-                        : "opacity-50 cursor-not-allowed"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center">
-                        <div className="bg-purple-100 p-3 rounded-full mr-4">
-                          <Wallet size={24} className="text-purple-600" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold text-lg">Use Balance</p>
-                          <p className="text-sm text-gray-600">Available: ₹{Number(balance || 0).toFixed(2)}</p>
-                        </div>
-                      </div>
-                      {balance === 0 ? (
-                        <Badge variant="destructive" className="text-xs">
-                          No Balance
-                        </Badge>
-                      ) : (
-                        balance < getTotalPrice() && (
-                          <Badge variant="destructive" className="text-xs">
-                            Insufficient
-                          </Badge>
-                        )
-                      )}
-                    </div>
-                  </Button>
+          {/* ---------- right: bill */}
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-28">
+            <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <h2 className="text-base font-semibold text-gray-900">Bill details</h2>
+              <dl className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between text-gray-700"><dt>Item total</dt><dd>₹{(bill ? bill.subtotal : localTotal).toFixed(2)}</dd></div>
+                {saved > 0 && (
+                  <div className="flex justify-between text-green-700"><dt>Offer discount{bill?.offer?.code ? ` (${bill.offer.code})` : ""}</dt><dd>− ₹{saved.toFixed(2)}</dd></div>
+                )}
+                <div className="flex justify-between text-gray-700"><dt>Platform fee</dt><dd className="text-green-700">FREE</dd></div>
+                <div className="my-2 border-t border-dashed border-gray-200" />
+                <div className="flex justify-between text-base font-bold text-gray-900"><dt>To pay</dt><dd className="flex items-center gap-2">{billLoading && <Loader2 size={14} className="animate-spin text-gray-400" />}₹{toPay.toFixed(2)}</dd></div>
+              </dl>
+              {saved > 0 && <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-center text-sm font-semibold text-green-700">🎉 You're saving ₹{saved.toFixed(2)} on this order</p>}
+              {bill?.error && !appliedCode && <p className="mt-3 flex gap-2 text-sm text-red-600"><AlertCircle size={16} className="shrink-0" />{bill.error}</p>}
+            </section>
 
-                  <Button
-                    onClick={initiatePayUPayment}
-                    disabled={isLoading}
-                    variant="outline"
-                    className="w-full p-6 h-auto border-emerald-600 text-emerald-700 hover:bg-emerald-50 bg-white flex items-center justify-between w-full shadow-sm hover:shadow transition-all"
-                  >
-                    <div className="flex items-center">
-                      <div className="bg-emerald-100 p-3 rounded-full mr-4">
-                        <CreditCard size={24} className="text-emerald-600" />
-                      </div>
-                      <div className="text-left">
-                        <p className="font-semibold text-lg flex items-center gap-2">
-                          Pay with PayU
-                          <span className="text-xs bg-emerald-100 text-emerald-800 font-medium px-2 py-0.5 rounded-full">Secure</span>
-                        </p>
-                        <p className="text-sm text-gray-600">UPI (GPay, PhonePe, Paytm), Cards, Net Banking</p>
-                      </div>
-                    </div>
-                  </Button>
-                </CardContent>
-              </Card>
+            <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm text-sm text-gray-600">
+              <p className="flex items-center gap-2 font-semibold text-gray-900"><ShieldCheck size={17} className="text-purple-600" /> Before you pay</p>
+              <ul className="mt-2 space-y-1.5 list-disc pl-5">
+                <li>Show your order number at the counter to collect your food.</li>
+                <li>Not collected in time? The full amount goes back to your REC wallet automatically.</li>
+                <li>Once your order is handed over, it can't be refunded.</li>
+              </ul>
+            </section>
+
+            <div className="hidden lg:block">
+              <button onClick={() => (blocked ? toast.error(blockedMsg) : setSheet(true))} disabled={!bill || items.length === 0}
+                className="flex w-full items-center justify-between rounded-2xl bg-purple-600 px-5 py-4 text-white shadow-lg hover:bg-purple-700 disabled:opacity-50">
+                <span className="text-left"><span className="block text-lg font-bold">₹{toPay.toFixed(2)}</span><span className="block text-xs text-purple-100">TOTAL</span></span>
+                <span className="font-semibold">Proceed to pay →</span>
+              </button>
             </div>
-          )}
-
-          {/* Disclaimer Modal */}
-          {showDisclaimer && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-              <Card className="max-w-lg w-full bg-white">
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center">
-                      <div className="bg-purple-100 p-3 rounded-full mr-4">
-                        <AlertCircle className="text-red-600" size={24} />
-                    </div>
-                    <CardTitle className="text-2xl text-red-600">Important Information</CardTitle>
-                    </div>
-                    <Button onClick={() => setShowDisclaimer(false)} variant="ghost" size="sm" className="p-2">
-                      <X size={20} />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Important Information */}
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-                    <div className="flex items-start">
-                      <AlertCircle className="text-amber-600 mr-2 mt-0.5 flex-shrink-0" size={16} />
-                      <div className="text-xs sm:text-sm text-amber-900">
-                        <p className="font-semibold mb-1">Important Information</p>
-                        <ul className="list-disc list-inside space-y-0.5 sm:space-y-1">
-                          <li>Ensure you have a stable internet connection during payment.</li>
-                          <li>For any issues, contact support with your transaction details.</li>
-                          <li>By continuing, you agree to our digital purchase terms.</li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Refund Policy */}
-                  <div className="rounded-md border border-red-200 bg-red-50 p-3">
-                    <div className="flex items-start">
-                      <AlertCircle className="text-red-600 mr-2 mt-0.5 flex-shrink-0" size={16} />
-                      <div className="text-xs sm:text-sm text-red-900">
-                        <p className="font-semibold mb-1">Refund Policy</p>
-                        <ul className="list-disc list-inside space-y-0.5 sm:space-y-1">
-                          <li>If your order expires without verification (any payment method, including Wallet Balance, Razorpay, or other gateways), the refund will be processed only to your website wallet.</li>
-                          <li>Wallet balances reset to zero at the end of the day — use them before shop closing.</li>
-                          <li>Once your order is verified, no refund will be processed.</li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Order & QR Code Rules */}
-                  <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
-                    <div className="flex items-start">
-                      <AlertCircle className="text-blue-600 mr-2 mt-0.5 flex-shrink-0" size={16} />
-                      <div className="text-xs sm:text-sm text-blue-900">
-                        <p className="font-semibold mb-1">Order & QR Code Rules</p>
-                        <ul className="list-disc list-inside space-y-0.5 sm:space-y-1">
-                          <li>After payment, you will receive a QR code valid for 20 minutes.</li>
-                          <li>Show the QR code to the shop staff for verification.</li>
-                          <li>Orders remain valid until the shop’s closing time on the same day.</li>
-                          <li>Payment must be completed within 3 minutes after starting checkout.</li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex justify-end space-x-4">
-                    <Button
-                      onClick={() => {
-                        setShowDisclaimer(false)
-                        setShowPaymentOptions(false)
-                      }}
-                      variant="outline"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        setShowDisclaimer(false)
-                        setShowPaymentOptions(true)
-                      }}
-                      className="bg-purple-600 hover:bg-purple-700"
-                    >
-                      Accept & Continue
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          {/* Delete Confirmation Modal */}
-          {showDeleteConfirm && itemToDelete && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-              <Card className="max-w-md w-full">
-                <CardHeader>
-                  <div className="flex items-center">
-                    <div className="bg-red-100 p-3 rounded-full mr-4">
-                      <Trash2 className="text-red-600" size={24} />
-                    </div>
-                    <CardTitle className="text-xl">Remove Item</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-gray-600">
-                    Are you sure you want to remove{" "}
-                    <span className="font-semibold text-gray-900">"{itemToDelete.name}"</span> from your cart?
-                  </p>
-                  <div className="flex justify-end space-x-4">
-                    <Button
-                      onClick={() => {
-                        setShowDeleteConfirm(false)
-                        setItemToDelete(null)
-                      }}
-                      variant="outline"
-                    >
-                      Cancel
-                    </Button>
-                    <Button onClick={confirmDelete} variant="destructive">
-                      Remove
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-          {/* PayU Redirecting Overlay */}
-          {redirectingToPayU && (
-            <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex flex-col items-center justify-center z-50 p-6 text-center text-white">
-              <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-6"></div>
-              <h2 className="text-2xl font-bold mb-2">Connecting to PayU Secure Gateway...</h2>
-              <p className="text-gray-300 max-w-md text-sm">
-                Redirecting to complete your payment securely. Please do not refresh, close, or navigate away from this page.
-              </p>
-            </div>
-          )}
+          </aside>
         </div>
       </div>
+
+      {/* sticky pay bar on phones */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+        {blocked && <p className="mb-2 text-center text-xs text-red-600">{blockedMsg}</p>}
+        <button onClick={() => (blocked ? toast.error(blockedMsg) : setSheet(true))} disabled={!bill || items.length === 0}
+          className="flex w-full items-center justify-between rounded-2xl bg-purple-600 px-5 py-3.5 text-white shadow-lg active:bg-purple-700 disabled:opacity-50">
+          <span className="text-left"><span className="block text-lg font-bold leading-tight">₹{toPay.toFixed(2)}</span><span className="block text-[11px] text-purple-100">{saved > 0 ? `Saved ₹${saved.toFixed(0)}` : "TOTAL"}</span></span>
+          <span className="font-semibold">Proceed to pay →</span>
+        </button>
+      </div>
+
+      {/* payment sheet */}
+      {sheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => !paying && setSheet(false)}>
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300 sm:hidden" />
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-gray-900">Pay ₹{toPay.toFixed(2)}</h2>
+              <button onClick={() => !paying && setSheet(false)} aria-label="Close" className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100"><X size={18} /></button>
+            </div>
+            <p className="text-sm text-gray-500">{shopName}{saved > 0 ? ` · you save ₹${saved.toFixed(2)}` : ""}</p>
+
+            <div className="mt-4 space-y-3">
+              <button onClick={() => placeOrder("balance")} disabled={!!paying || balance < toPay}
+                className="flex w-full items-center gap-3 rounded-2xl border-2 border-purple-200 p-4 text-left hover:border-purple-500 hover:bg-purple-50 disabled:cursor-not-allowed disabled:opacity-60">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-600 text-white"><Wallet size={20} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-gray-900">REC Wallet</span>
+                  <span className={`block text-xs ${balance < toPay ? "text-red-600" : "text-gray-500"}`}>
+                    Balance ₹{Number(balance || 0).toFixed(2)}{balance < toPay ? ` · need ₹${(toPay - balance).toFixed(2)} more` : " · instant, no extra step"}
+                  </span>
+                </span>
+                {paying === "balance" ? <Loader2 className="animate-spin text-purple-600" size={20} /> : null}
+              </button>
+              <button onClick={() => placeOrder("payu")} disabled={!!paying}
+                className="flex w-full items-center gap-3 rounded-2xl border-2 border-gray-200 p-4 text-left hover:border-purple-500 hover:bg-purple-50 disabled:opacity-60">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white"><CreditCard size={20} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-gray-900">UPI, cards & net banking</span>
+                  <span className="block text-xs text-gray-500">Secure payment by PayU</span>
+                </span>
+                {paying === "payu" ? <Loader2 className="animate-spin text-emerald-600" size={20} /> : null}
+              </button>
+            </div>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-gray-600">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-purple-600" />
+              <span>I'll collect my order before it expires. If I don't, the amount is refunded to my REC wallet; collected orders can't be refunded.</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {paying === "payu" && (
+        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white/95 text-center">
+          <Loader2 size={44} className="animate-spin text-purple-600" />
+          <p className="mt-4 text-lg font-semibold text-gray-900">Opening secure payment…</p>
+          <p className="text-sm text-gray-500">Please don't close this page</p>
+        </div>
+      )}
     </div>
   )
 }
 
-export default CartPage
+export default CartPage

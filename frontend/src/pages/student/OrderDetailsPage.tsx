@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import Navbar from '../../components/Navbar';
 import OrderProgress from '../../components/OrderProgress';
+import OrderSuccess from '../../components/OrderSuccess';
 import type { OrderStage } from '../../lib/orderStages';
 import { useEventStream } from '../../context/EventStreamContext';
 import { useEventStreamSubscription } from '../../hooks/useEventStreamSubscription';
@@ -61,6 +62,9 @@ const OrderDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const paymentQuery = searchParams.get('payment');
+  // Coming back from PayU with a successful payment: celebrate once (per order, per device)
+  const [celebrate, setCelebrate] = useState(false);
+  const celebratedKey = `rf-celebrated-${id}`;
   const navigate = useNavigate();
   const { balance, refreshBalance } = useWallet();
   const [order, setOrder] = useState<Order | null>(null);
@@ -189,6 +193,13 @@ const OrderDetailsPage: React.FC = () => {
   }, [order, paymentQuery, handleReconcile]);
 
   useEffect(() => {
+    if (order?.is_paid && paymentQuery === 'success' && !sessionStorage.getItem(celebratedKey)) {
+      sessionStorage.setItem(celebratedKey, '1');
+      setCelebrate(true);
+    }
+  }, [order?.is_paid, paymentQuery, celebratedKey]);
+
+  useEffect(() => {
     // QR removed: no expiry tracking
     // setIsQRExpired(false);
   }, [order]);
@@ -291,6 +302,7 @@ const OrderDetailsPage: React.FC = () => {
   // COMPLETELY NEW RETURN JSX
   return (
     <div className="min-h-screen bg-gray-50">
+      <OrderSuccess open={celebrate} title="Payment successful!" subtitle={order?.shop?.name ? `${order.shop.name} has your order` : 'Your order is confirmed'} saved={Number((order as any)?.discount_amount || 0)} onDone={() => setCelebrate(false)} />
       <Navbar />
 
       <div className="pt-20 md:pt-24">

@@ -1,3 +1,4 @@
+import OffersPage from './pages/shared/OffersPage';
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -146,6 +147,7 @@ function App() {
             <Route path="shops/create" element={<AdminCreateShopPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
+            <Route path="offers" element={<OffersPage />} />
             {/* Removed admin Verify Orders route; verification is in shop mode */}
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="financial-reports" element={<FinancialReportsPage />} />
@@ -161,6 +163,7 @@ function App() {
             <Route path="shop-admin/products/edit/:id" element={<ShopAdminEditProductPage />} />
             <Route path="shop-admin/orders" element={<ShopAdminOrdersPage />} />
             <Route path="shop-admin/transactions" element={<ShopAdminTransactionsPage />} />
+            <Route path="shop-admin/offers" element={<OffersPage />} />
             <Route path="shop-admin/sub-admins" element={<SubShopAdminsPage />} />
             <Route path="shop-admin/order-verification" element={<OrderVerificationPage />} />
           </Route>
@@ -188,6 +191,7 @@ function App() {
             <Route path="orders" element={<ShopAdminOrdersPage />} />
             <Route path="order-verification" element={<OrderVerificationPage />} />
             <Route path="transactions" element={<ShopAdminTransactionsPage />} />
+            <Route path="offers" element={<OffersPage />} />
             <Route 
               path="sub-admins" 
               element={

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useToast } from '../components/ToastContainer';
 import { useAuth } from './AuthContext';
 
@@ -65,10 +65,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user?._id]); // Re-run when user changes
 
-  // Update localStorage when cart changes
+  // Save to localStorage only after the student changes the cart. (Saving on every render
+  // used to overwrite the saved cart with an empty list while the page was still loading,
+  // so a refresh emptied the cart.)
+  const dirty = useRef(false);
   useEffect(() => {
-    const cartKey = getCartKey();
-    localStorage.setItem(cartKey, JSON.stringify(cartItems));
+    if (!dirty.current) return;
+    dirty.current = false;
+    localStorage.setItem(getCartKey(), JSON.stringify(cartItems));
   }, [cartItems, user?._id]);
 
   // Clear cart when user changes to ensure fresh start
@@ -90,7 +94,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     if (existingItem) {
       // Update quantity if it exists
-      setCartItems(
+      dirty.current = true;
+    setCartItems(
         cartItems.map(i =>
           i.product_id === item.product_id && i.shop_id === item.shop_id
             ? { ...i, quantity: item.stock_mode === 'live_stock' ? i.quantity + item.quantity : Math.min(i.quantity + item.quantity, i.stock) }
@@ -100,18 +105,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Removed cart update popup per UX request
     } else {
       // Add new item
-      setCartItems([...cartItems, item]);
+      dirty.current = true;
+    setCartItems([...cartItems, item]);
       // Removed add-to-cart popup per UX request
     }
   };
 
   const removeFromCart = (productId: string, shop_id: string) => {
+    dirty.current = true;
     setCartItems(cartItems.filter(item => 
       !(item.product_id === productId && item.shop_id === shop_id)
     ));
   };
 
   const updateQuantity = (productId: string, shop_id: string, quantity: number) => {
+    dirty.current = true;
     setCartItems(
       cartItems.map(item =>
         item.product_id === productId && item.shop_id === shop_id
@@ -122,6 +130,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearCart = () => {
+    dirty.current = true;
     setCartItems([]);
     const cartKey = getCartKey();
     localStorage.removeItem(cartKey);

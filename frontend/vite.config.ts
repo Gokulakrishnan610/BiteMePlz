@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 export default defineConfig({
   plugins: [
@@ -10,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo.png'],
       manifest: {
-        name: 'REC Kiosk',
-        short_name: 'Kiosk',
-        description: 'REC Kiosk Webapp - Campus Food Ordering',
+        name: 'REC Food',
+        short_name: 'REC Food',
+        description: 'REC Food — order from Rajalakshmi Engineering College canteens and campus shops, pay by wallet or UPI, and pick up without the queue.',
         theme_color: '#6a1b9a',
         background_color: '#ffffff',
         display: 'standalone',
@@ -78,14 +77,14 @@ export default defineConfig({
             sizes: '1280x720',
             type: 'image/png',
             form_factor: 'wide',
-            label: 'REC Kiosk Desktop View',
+            label: 'REC Food on desktop',
           },
           {
             src: '/images/logo.png',
             sizes: '750x1334',
             type: 'image/png',
             form_factor: 'narrow',
-            label: 'REC Kiosk Mobile View',
+            label: 'REC Food on mobile',
           },
         ],
       },
@@ -112,15 +111,6 @@ export default defineConfig({
         enabled: true,
         type: 'module',
       },
-    }),
-    // 🔑 ensures _redirects is copied into dist/
-    viteStaticCopy({
-      targets: [
-        {
-          src: 'public/_redirects',
-          dest: '.',
-        },
-      ],
     }),
   ],
   optimizeDeps: {

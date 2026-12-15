@@ -17,12 +17,14 @@ from .views import (
     test_websocket, test_wallet_update, IsPlatformAdmin
 )
 from .sse_views import EventStreamView
+from .offer_views import OfferViewSet
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet)
 router.register(r'shops', ShopViewSet)
 router.register(r'products', ProductViewSet)
 router.register(r'orders', OrderViewSet)
+router.register(r'offers', OfferViewSet, basename='offers')
 router.register(r'transactions', TransactionViewSet)
 router.register(r'shop-logs', ShopLogViewSet)
 router.register(r'student-analytics', StudentAnalyticsViewSet)

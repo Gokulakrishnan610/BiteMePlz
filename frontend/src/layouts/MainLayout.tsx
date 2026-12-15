@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 // Footer ("Made with ❤ by GK") is hidden for now. To bring it back, uncomment this import
 // and the <Footer /> block below. components/Footer.tsx is unchanged.
 // import Footer from '../components/Footer';
-import { CartProvider } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
 const MainLayout: React.FC = () => {
@@ -14,7 +13,7 @@ const MainLayout: React.FC = () => {
   // Note: Header visibility handled within individual pages/components if needed
 
   return (
-    <CartProvider>
+    <>
       <div className="flex flex-col min-h-screen">
         <main className="flex-grow">
           <Outlet />
@@ -25,7 +24,7 @@ const MainLayout: React.FC = () => {
         </div>
         */}
       </div>
-    </CartProvider>
+    </>
   );
 };
 

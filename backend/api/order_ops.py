@@ -30,6 +30,8 @@ def refund_to_wallet(order, *, reason: str, description: str, tx_type: str = 'cr
         return None
     method = _payment_method(order) or 'balance'
     new_balance = credit_wallet(order.user_id, order.total_price)
+    from .offers import release
+    release(order)  # the coupon use comes back with the refund
     Transaction.objects.create(
         user_id=order.user_id, shop_id=order.shop_id, order=order, amount=order.total_price,
         type=tx_type, status='success',
@@ -90,6 +92,8 @@ def expire_unpaid_order(order_pk, *, reason: str = 'payment_not_completed') -> b
             return False
         changed = release_order_stock(order)
         broadcast_stock(changed, order.shop_id)
+        from .offers import release
+        release(order)
         pr = order.payment_result if isinstance(order.payment_result, dict) else {}
         pr = {**pr, 'status': 'expired', 'expired_reason': reason}
         order.payment_result = pr

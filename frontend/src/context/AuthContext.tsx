@@ -60,11 +60,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           
           // Set token in api defaults for backward compatibility
           api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-          
-          // Clear cart on initialization to ensure fresh state for current user
-          if (cartResetCallback) {
-            cartResetCallback();
-          }
+          // (The cart is kept: it is stored per user, so a page refresh must not empty it.)
         }
       } catch (error) {
         // Clear corrupted data
@@ -82,12 +78,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initializeAuth();
   }, [cartResetCallback]);
 
-  // Clear cart whenever user changes
-  useEffect(() => {
-    if (cartResetCallback && user) {
-      cartResetCallback();
-    }
-  }, [user?._id, cartResetCallback]);
+  // Note: the cart is NOT cleared on every app start / user load (that emptied it on each
+  // refresh). It is stored per user, and it is cleared on login and logout.
 
   const login = async (email: string, password: string) => {
     try {

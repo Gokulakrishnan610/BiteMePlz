@@ -1,5 +1,6 @@
 "use client"
 
+import ShopOffersStrip from '../components/ShopOffersStrip'
 import type React from "react"
 import { useEffect, useMemo, useState, useDeferredValue, useCallback, useRef } from "react"
 import { useParams, useNavigate } from "react-router-dom"
@@ -847,6 +848,7 @@ const ShopPage: React.FC = () => {
 
       {/* Content */}
       <div className="pt-4 md:pt-4">
+        <ShopOffersStrip shopId={id} />
                  {/* Desktop Search + Categories */}
          <div className="hidden md:block mb-6 px-6">
            <div className="flex gap-3 mb-4">
