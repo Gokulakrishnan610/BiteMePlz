@@ -117,7 +117,9 @@ server {
         alias /var/www/bitemeplz/media/;
         expires 7d;
         access_log off;
-        location ~* \.(?:html?|svg|xml|js|php|py|sh)$ { return 403; }
+        # only real image files; everything else (html, xhtml, svg, js, ...) is refused
+        location ~* ^/media/.+\.(?:jpe?g|png|gif|webp)$ { }
+        location ~ ^/media/ { return 403; }
         add_header Cache-Control "public" always;
         include /etc/nginx/snippets/bite-headers.conf;
     }

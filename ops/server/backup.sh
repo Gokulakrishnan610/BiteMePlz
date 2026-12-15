@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # BiteMePlz backup: database dump + uploaded images. Keeps 14 days.  bash ~/apps/bitemeplz/backup.sh [tag]
 set -euo pipefail
+umask 077
 B=/home/gymrec/apps/bitemeplz; OUT=/home/gymrec/backups/bitemeplz; TAG="${1:-daily}"; TS=$(date +%Y%m%d-%H%M)
 mkdir -p $OUT && chmod 700 $OUT
 PGPASSWORD="$(cat $B/secrets/pg_superuser)" /usr/lib/postgresql/18/bin/pg_dump -h 127.0.0.1 -p 5433 -U bite_admin -Fc -f $OUT/bitemeplz.$TAG.$TS.dump bitemeplz

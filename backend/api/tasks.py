@@ -130,7 +130,9 @@ def cleanup_and_reconcile_pending_orders():
             if res.ok and res.payu_status == 'success':
                 confirm_payu_order(order, txnid, mihpayid=res.mihpayid, raw_payload=res.raw)
                 logger.info('[RECONCILE] Recovered paid PayU order %s (txnid=%s)', order.order_id, txnid)
-            elif order.created_at < cutoff_stale and res.payu_status in ('failure', 'pending', 'not_found', None, ''):
+            elif order.created_at < cutoff_stale and res.payu_status != 'success':
+                # failure / pending / not found / unknown: free the stock (a late success is still
+                # matched on later runs and confirmed or refunded to the wallet)
                 if order.status == 'pending':
                     expire_unpaid_order(order.pk, reason='payu_not_paid')
                 elif order.created_at < now - timedelta(hours=2):

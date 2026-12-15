@@ -63,6 +63,10 @@ class RegisterView(APIView):
             # Check if user already exists
             email = request.data.get('email', '').strip().lower()
             role = request.data.get('role', 'student')
+            # Self sign-up is only for students and staff. Admin and shop admin accounts
+            # are created by an admin (Create Shop / sub-admins), never by registration.
+            if role not in ('student', 'staff'):
+                return Response({'message': 'Invalid role'}, status=status.HTTP_400_BAD_REQUEST)
             
             if User.objects.filter(email=email).exists():
                 return Response({'message': 'User with this email already exists'}, status=status.HTTP_400_BAD_REQUEST)
@@ -616,9 +620,6 @@ urlpatterns = [
     path('users/verify-reset-otp', VerifyResetOTPView.as_view(), name='verify-reset-otp'),
     path('users/reset-password', ResetPasswordView.as_view(), name='reset-password'),
     path('users/resend-reset-otp', ResendResetOTPView.as_view(), name='resend-reset-otp'),
-    path('token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('orders/<uuid:pk>/pay/', OrderViewSet.as_view({'put': 'pay'}), name='order-pay'),
     path('orders/<uuid:pk>/verify/', OrderViewSet.as_view({'put': 'verify', 'post': 'verify'}), name='order-verify'),
     path('orders/search/', OrderViewSet.as_view({'get': 'search'}), name='order-search'),
     path('orders/<uuid:pk>/reject/', OrderViewSet.as_view({'post': 'reject'}), name='order-reject'),

@@ -66,49 +66,24 @@ from django.conf import settings
 import os
 
 def serve_media_file(request, path):
-    """Redirect to Azure Blob Storage if configured, otherwise serve locally."""
+    """Serve an uploaded image (normally nginx does this directly). Only real files
+    inside MEDIA_ROOT, only image types, never folder listings."""
     if settings.AZURE_STORAGE_CONNECTION_STRING:
         from django.http import HttpResponseRedirect
-        blob_url = f"{settings.MEDIA_URL}{path}"
-        return HttpResponseRedirect(blob_url)
-
-    file_path = os.path.join(settings.MEDIA_ROOT, path)
-
-    if os.path.exists(file_path) and os.path.isdir(file_path):
-        try:
-            files = []
-            for item in os.listdir(file_path):
-                item_path = os.path.join(file_path, item)
-                if os.path.isfile(item_path):
-                    clean_path = path.rstrip('/') if path else ''
-                    files.append({
-                        'name': item,
-                        'size': os.path.getsize(item_path),
-                        'url': f'/media/{clean_path}/{item}' if clean_path else f'/media/{item}'
-                    })
-            return JsonResponse({'type': 'directory', 'path': path, 'files': files})
-        except Exception as e:
-            raise Http404(f"Error reading directory: {e}")
-
-    elif os.path.exists(file_path) and os.path.isfile(file_path):
-        ext = os.path.splitext(file_path)[1].lower()
-        content_types = {
-            '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-            '.gif': 'image/gif', '.webp': 'image/webp',
-            '.pdf': 'application/pdf', '.txt': 'text/plain',
-        }
-        content_type = content_types.get(ext, 'application/octet-stream')
-        try:
-            file_handle = open(file_path, 'rb')
-            response = FileResponse(file_handle, content_type=content_type)
-            response['Cache-Control'] = 'public, max-age=31536000'
-            return response
-        except Exception as e:
-            if 'file_handle' in locals():
-                file_handle.close()
-            raise Http404(f"Error reading file: {e}")
-    else:
-        raise Http404("File or directory not found")
+        return HttpResponseRedirect(f"{settings.MEDIA_URL}{path}")
+    root = os.path.realpath(settings.MEDIA_ROOT)
+    file_path = os.path.realpath(os.path.join(root, path))
+    if not file_path.startswith(root + os.sep) or not os.path.isfile(file_path):
+        raise Http404('Not found')
+    content_types = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+                     '.gif': 'image/gif', '.webp': 'image/webp'}
+    content_type = content_types.get(os.path.splitext(file_path)[1].lower())
+    if not content_type:
+        raise Http404('Not found')
+    response = FileResponse(open(file_path, 'rb'), content_type=content_type)
+    response['Cache-Control'] = 'public, max-age=31536000'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 class UUIDEncoder(DjangoJSONEncoder):
@@ -119,45 +94,37 @@ class UUIDEncoder(DjangoJSONEncoder):
 
 
 class FileUploadViewSet(viewsets.ViewSet):
-    permission_classes = [permissions.IsAuthenticated]
+    # Only shop staff and admins upload (shop and product photos)
+    permission_classes = [permissions.IsAuthenticated, IsShopStaff]
 
     @action(detail=False, methods=['post'])
     def single(self, request):
-        if 'image' not in request.FILES:
+        """Upload a photo. The file is opened as an image (the browser's claimed type and
+        file name are not trusted) and saved under a random name with the real extension."""
+        from PIL import Image
+        from django.core.files.base import ContentFile
+        file = request.FILES.get('image')
+        if not file:
             return Response({'error': 'No image file provided'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        file = request.FILES['image']
-        
-        # Validate file type
-        allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
-        if file.content_type not in allowed_types:
-            return Response({'error': 'Invalid file type. Only JPEG, PNG, and GIF are allowed'}, 
-                          status=status.HTTP_400_BAD_REQUEST)
-        
-        # Validate file size (10MB limit)
-        if file.size > 10 * 1024 * 1024:
-            return Response({'error': 'File size too large. Maximum size is 10MB'}, 
-                          status=status.HTTP_400_BAD_REQUEST)
-        
+        if file.size > 5 * 1024 * 1024:
+            return Response({'error': 'File size too large. Maximum size is 5MB'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            # Generate unique filename
-            filename = f"{uuid.uuid4().hex}_{file.name}"
-
-            # Save file via default_storage (local or Azure Blob)
-            file_path = default_storage.save(f'uploads/{filename}', file)
-
-            # Build the public URL
-            if hasattr(default_storage, 'url'):
-                file_url = default_storage.url(file_path)
-            else:
-                file_url = f'/media/{file_path}'
-
-            return Response({
-                'filePath': file_url,
-                'filename': filename
-            }, status=status.HTTP_201_CREATED)
-        except Exception as e:
-            return Response({'error': f'Upload failed: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            img = Image.open(file)
+            img.verify()  # raises if this is not a valid image
+            fmt = (img.format or '').upper()
+        except Exception:
+            return Response({'error': 'This file is not a valid image'}, status=status.HTTP_400_BAD_REQUEST)
+        ext = {'JPEG': 'jpg', 'PNG': 'png', 'GIF': 'gif', 'WEBP': 'webp'}.get(fmt)
+        if not ext:
+            return Response({'error': 'Only JPEG, PNG, GIF and WebP images are allowed'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            file.seek(0)
+            file_path = default_storage.save(f'uploads/{uuid.uuid4().hex}.{ext}', ContentFile(file.read()))
+            file_url = default_storage.url(file_path) if hasattr(default_storage, 'url') else f'/media/{file_path}'
+            return Response({'filePath': file_url, 'filename': os.path.basename(file_path)}, status=status.HTTP_201_CREATED)
+        except Exception as exc:
+            logger.error('Upload failed: %s', exc)
+            return Response({'error': 'Upload failed'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -673,7 +640,7 @@ class ShopViewSet(PublicListCacheMixin, viewsets.ModelViewSet):
             return [permissions.AllowAny()]
         if self.action in ['create', 'destroy']:
             return [permissions.IsAuthenticated(), IsPlatformAdmin()]
-        if self.action in ['update', 'partial_update', 'toggle', 'analytics']:
+        if self.action in ['update', 'partial_update', 'toggle', 'analytics', 'transaction_stats']:
             return [permissions.IsAuthenticated(), IsShopStaff()]
         return [permissions.IsAuthenticated()]
 
@@ -1041,7 +1008,7 @@ class ProductViewSet(PublicListCacheMixin, viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'categories']:
             return [permissions.AllowAny()]
-        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+        if self.action in ['create', 'update', 'partial_update', 'destroy', 'bulk_update']:
             return [permissions.IsAuthenticated(), IsShopStaff()]
         return [permissions.IsAuthenticated()]
 
@@ -1524,8 +1491,12 @@ class OrderViewSet(viewsets.ModelViewSet):
         return super().get_authenticators()
 
     def get_queryset(self):
-        if getattr(self.request.user, 'role', None) in ['admin', 'shopAdmin'] and getattr(self.request.user, 'is_authenticated', False):
+        role = getattr(self.request.user, 'role', None)
+        if role == 'admin' and getattr(self.request.user, 'is_authenticated', False):
             return Order.objects.all()
+        if role == 'shopAdmin' and getattr(self.request.user, 'is_authenticated', False):
+            # Shop staff only ever see their own shop's orders
+            return Order.objects.filter(shop_id=getattr(self.request.user, 'shop_id', None))
         if getattr(self.request.user, 'is_authenticated', False):
             return Order.objects.filter(user=self.request.user)
         # For parent session, no listing here (use myorders which returns [])
@@ -1556,7 +1527,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             if getattr(request.user, 'role', None) not in ['admin', 'shopAdmin']:
                 return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
 
-            qs = Order.objects.all().order_by('-created_at')
+            qs = self.get_queryset().order_by('-created_at')
             q = request.query_params.get('q')
             date = request.query_params.get('date')
             shop_id = request.query_params.get('shop_id')
@@ -1599,7 +1570,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 order = self.get_object()
             except Exception:
                 try:
-                    order = Order.objects.get(order_id=pk)
+                    order = self.get_queryset().get(order_id=pk)
                 except Order.DoesNotExist:
                     return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
             
@@ -1703,7 +1674,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             try:
                 order = self.get_object()
             except Exception:
-                order = Order.objects.get(order_id=pk)
+                order = self.get_queryset().get(order_id=pk)
 
             items_html = ''.join([
                 f"<tr><td style='padding:6px 8px;border:1px solid #e5e7eb'>{i.get('name')}</td>"
@@ -2361,7 +2332,7 @@ class OrderViewSet(viewsets.ModelViewSet):
 
             # Lookup by order_id or UUID
             try:
-                order = Order.objects.get(order_id=order_id)
+                order = self.get_queryset().get(order_id=order_id)
             except Order.DoesNotExist:
                 # Try UUID lookup via primary key
                 try:
@@ -2391,7 +2362,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             except:
                 # If that fails, try to get by order_id
                 try:
-                    order = Order.objects.get(order_id=pk)
+                    order = self.get_queryset().get(order_id=pk)
                 except Order.DoesNotExist:
                     return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
             
@@ -2435,7 +2406,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             except:
                 # If that fails, try to get by order_id
                 try:
-                    order = Order.objects.get(order_id=pk)
+                    order = self.get_queryset().get(order_id=pk)
                 except Order.DoesNotExist:
                     return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
             
@@ -2465,7 +2436,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             try:
                 order = self.get_object()
             except Exception:
-                order = Order.objects.get(order_id=pk)
+                order = self.get_queryset().get(order_id=pk)
 
             # Parse QR payload
             try:
@@ -2499,7 +2470,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 if not oid:
                     continue
                 try:
-                    o = Order.objects.get(order_id=oid)
+                    o = self.get_queryset().get(order_id=oid)
                 except Order.DoesNotExist:
                     # Skip missing orders
                     continue
@@ -2533,7 +2504,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         except:
             # If that fails, try to get by order_id
             try:
-                order = Order.objects.get(order_id=pk)
+                order = self.get_queryset().get(order_id=pk)
             except Order.DoesNotExist:
                 return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -2589,7 +2560,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                     if not oid:
                         continue
                     try:
-                        o = Order.objects.get(order_id=oid)
+                        o = self.get_queryset().get(order_id=oid)
                         sibling_orders.append(o)
                     except Order.DoesNotExist:
                         continue
@@ -2848,15 +2819,11 @@ class OrderViewSet(viewsets.ModelViewSet):
         if not razorpay_order_id:
             return Response({'error': 'Razorpay order ID required'}, status=status.HTTP_400_BAD_REQUEST)
         
-        # Find and delete pending order
-        try:
-            pending_order = Order.objects.get(
-                payment_result__razorpay_order_id=razorpay_order_id,
-                is_paid=False
-            )
-            pending_order.delete()
-        except Order.DoesNotExist:
-            pass  # Already deleted or doesn't exist
+        # Only the student's own unpaid order; stock goes back (row kept for late payments)
+        from .order_ops import expire_unpaid_order
+        for pk in self.get_queryset().filter(payment_result__razorpay_order_id=razorpay_order_id,
+                                             is_paid=False).values_list('pk', flat=True):
+            expire_unpaid_order(pk, reason='cancelled_by_student')
         
         return Response({'message': 'Order cancelled successfully'}, status=status.HTTP_200_OK)
 
@@ -2968,7 +2935,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             order = self.get_object()
         except Exception:
             try:
-                order = Order.objects.get(order_id=pk)
+                order = self.get_queryset().get(order_id=pk)
             except Order.DoesNotExist:
                 return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -3117,7 +3084,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 order = self.get_object()
             except Exception:
                 try:
-                    order = Order.objects.get(order_id=pk)
+                    order = self.get_queryset().get(order_id=pk)
                 except Order.DoesNotExist:
                     return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -3176,10 +3143,14 @@ class TransactionViewSet(viewsets.ModelViewSet):
     queryset = Transaction.objects.all()
     serializer_class = TransactionSerializer
     permission_classes = [permissions.IsAuthenticated]
+    # Payment records are written only by the server (orders, refunds, top-ups); nobody edits them.
+    http_method_names = ['get', 'head', 'options']
 
     def get_queryset(self):
-        if self.request.user.role in ['admin', 'shopAdmin']:
+        if self.request.user.role == 'admin':
             return Transaction.objects.all()
+        if self.request.user.role == 'shopAdmin':
+            return Transaction.objects.filter(shop_id=self.request.user.shop_id)
         return Transaction.objects.filter(user=self.request.user)
 
     @action(detail=False, methods=['get'])
@@ -3190,6 +3161,9 @@ class TransactionViewSet(viewsets.ModelViewSet):
             if not shop_id:
                 return Response({'error': 'shop_id parameter is required'}, status=400)
 
+            role = getattr(request.user, 'role', None)
+            if role not in ('admin', 'shopAdmin') or (role == 'shopAdmin' and str(request.user.shop_id) != str(shop_id)):
+                return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
             # Get shop transactions
             transactions = Transaction.objects.filter(shop_id=shop_id).order_by('-created_at')
 
@@ -3260,7 +3234,7 @@ class ShopLogViewSet(viewsets.ModelViewSet):
             return ShopLog.objects.all().order_by('-created_at')
         elif getattr(user, 'role', None) == 'shopAdmin':
             logger.debug(f"[DEBUG] Shop admin user - filtering by shop")
-            return ShopLog.objects.filter(shop__shop_admin=user).order_by('-created_at')
+            return ShopLog.objects.filter(shop_id=getattr(user, 'shop_id', None)).order_by('-created_at')
         else:
             logger.debug(f"[DEBUG] Regular user - no logs")
             return ShopLog.objects.none()
