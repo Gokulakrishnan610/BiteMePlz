@@ -106,6 +106,8 @@ export default function Navbar({ className }: NavbarProps) {
             {/* Mobile Menu Button */}
             <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isMobileMenuOpen}
                 className="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200"
             >
                 {isMobileMenuOpen ? (

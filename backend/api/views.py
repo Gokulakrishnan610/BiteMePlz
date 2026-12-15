@@ -1709,6 +1709,13 @@ class OrderViewSet(viewsets.ModelViewSet):
 
             display_dt_str = local_dt.strftime('%Y-%m-%d %I:%M %p %Z')
 
+            discount_rows = ''
+            if order.discount_amount and order.discount_amount > 0:
+                offer_name = order.offer_code or order.offer_title or 'Offer'
+                cell = "style='text-align:right;padding:8px;border:1px solid #e5e7eb'"
+                discount_rows = (f"<tr><td colspan='3' {cell}>Item total</td><td {cell}>₹{order.subtotal}</td></tr>"
+                                 f"<tr><td colspan='3' style='text-align:right;padding:8px;border:1px solid #e5e7eb;color:#047857'>Offer discount ({offer_name})</td>"
+                                 f"<td style='text-align:right;padding:8px;border:1px solid #e5e7eb;color:#047857'>− ₹{order.discount_amount}</td></tr>")
             html = f"""
 <!doctype html>
 <html><head><meta charset='utf-8'><title>REC Food bill {order.order_id}</title></head>
@@ -1735,8 +1742,9 @@ class OrderViewSet(viewsets.ModelViewSet):
         {items_html}
       </tbody>
       <tfoot>
+        {discount_rows}
         <tr>
-          <td colspan='3' style='text-align:right;padding:8px;border:1px solid #e5e7eb'><strong>Grand Total</strong></td>
+          <td colspan='3' style='text-align:right;padding:8px;border:1px solid #e5e7eb'><strong>{'Amount paid' if order.is_paid else 'Grand Total'}</strong></td>
           <td style='text-align:right;padding:8px;border:1px solid #e5e7eb'><strong>₹{order.total_price}</strong></td>
         </tr>
       </tfoot>
