@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/button';
 import Navbar from '../../components/Navbar';
 import OrderProgress from '../../components/OrderProgress';
 import OrderSuccess from '../../components/OrderSuccess';
+import PaperBillCard from '../../components/PaperBillCard';
 import type { OrderStage } from '../../lib/orderStages';
 import { useEventStream } from '../../context/EventStreamContext';
 import { useEventStreamSubscription } from '../../hooks/useEventStreamSubscription';
@@ -52,6 +53,8 @@ interface Order {
   };
   expires_at?: string;
   shop?: { name?: string };
+  bill_printed_at?: string | null;
+  bill_station_name?: string;
 }
 
 // All requests should go through the shared axios client `api` which is preconfigured
@@ -413,7 +416,7 @@ const OrderDetailsPage: React.FC = () => {
                             order.is_verified ? "bg-green-600 hover:bg-green-700" : "bg-yellow-500 hover:bg-yellow-600"
                           }
                         >
-                          {order.is_verified ? 'Verified' : 'Not Verified'}
+                          {order.bill_printed_at ? 'Paper bill printed' : order.is_verified ? 'Verified' : 'Not Verified'}
                         </Badge>
                         <Badge
                           variant={
@@ -458,6 +461,15 @@ const OrderDetailsPage: React.FC = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              <PaperBillCard
+                orderId={String(order.id || order._id)}
+                orderNumber={order.order_id}
+                canPrint={order.is_paid && order.status === 'pending' && !order.is_verified}
+                printedAt={order.bill_printed_at}
+                printedAtStation={order.bill_station_name}
+                onPrinted={fetchOrder}
+              />
 
               {/* Pending Order Warning */}
               {isPending && (

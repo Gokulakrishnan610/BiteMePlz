@@ -17,6 +17,8 @@ import Loader from "../../components/Loader"
 interface Order {
   _id: string
   order_id: string
+  bill_printed_at?: string | null
+  bill_station_name?: string
   user: {
     name: string
     email: string
@@ -82,6 +84,8 @@ const OrdersPage: React.FC = () => {
         is_rejected: !!order.is_rejected,
         flow_stages: Array.isArray(order.flow_stages) ? order.flow_stages : [],
         flow_stage: order.flow_stage || '',
+        bill_printed_at: order.bill_printed_at || null,
+        bill_station_name: order.bill_station_name || '',
       }))
       setOrders(transformedOrders)
       setLoading(false)
@@ -338,7 +342,7 @@ const OrdersPage: React.FC = () => {
                             order.status === "verified" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
                           }`}
                         >
-                          {order.status === "verified" ? "Verified" : "Not Verified"}
+                          {order.bill_printed_at ? "Paper bill" : order.status === "verified" ? "Verified" : "Not Verified"}
                         </span>
                       )}
                       {/* Accept/Reject buttons removed */}
@@ -441,7 +445,7 @@ const OrdersPage: React.FC = () => {
                         order.status === "verified" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
                       }`}
                     >
-                      {order.status === "verified" ? "Verified" : "Not Verified"}
+                      {order.bill_printed_at ? "Paper bill" : order.status === "verified" ? "Verified" : "Not Verified"}
                     </span>
                   )}
                   {/* Accept/Reject buttons removed */}

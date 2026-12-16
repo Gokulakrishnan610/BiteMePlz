@@ -236,6 +236,9 @@ class Order(models.Model):
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     offer_title = models.CharField(max_length=80, blank=True, default='')
     offer_code = models.CharField(max_length=20, blank=True, default='')
+    # One-time paper bill: once printed, the paper is the proof (no QR/number check, no expiry refund)
+    bill_printed_at = models.DateTimeField(null=True, blank=True)
+    bill_station = models.ForeignKey('PrintStation', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -471,3 +474,61 @@ class Banner(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PrintStation(models.Model):
+    """A place where students can print a one-time paper bill.
+
+    network: a LAN thermal printer the server reaches directly (raw ESC/POS on port 9100).
+    kiosk:   a kiosk/tablet running the /print-station page, which prints to its USB printer.
+    """
+    KIND_CHOICES = [('network', 'Network printer'), ('kiosk', 'Kiosk')]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=60, unique=True)
+    location = models.CharField(max_length=120, blank=True, default='')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='kiosk')
+    host = models.CharField(max_length=100, blank=True, default='')
+    port = models.PositiveIntegerField(default=9100)
+    paper_width = models.PositiveSmallIntegerField(default=58)  # 58 or 80 mm
+    is_active = models.BooleanField(default=True)
+    sort_order = models.IntegerField(default=0)
+    # kiosk pairing: admin makes a short code, the kiosk trades it for a long secret token
+    pairing_code = models.CharField(max_length=12, blank=True, default='')
+    pairing_expires_at = models.DateTimeField(null=True, blank=True)
+    token_hash = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    paired_at = models.DateTimeField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'print_stations'
+        ordering = ['sort_order', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class PrintJob(models.Model):
+    STATUS_CHOICES = [('queued', 'Queued'), ('sending', 'Sending'), ('done', 'Printed'), ('failed', 'Failed')]
+    KIND_CHOICES = [('bill', 'Bill'), ('reprint', 'Reprint'), ('test', 'Test')]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    station = models.ForeignKey(PrintStation, on_delete=models.CASCADE, related_name='jobs')
+    order = models.ForeignKey('Order', on_delete=models.CASCADE, null=True, blank=True, related_name='print_jobs')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='bill')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='queued')
+    payload = models.TextField()  # base64 ESC/POS bytes
+    error = models.CharField(max_length=200, blank=True, default='')
+    requested_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='print_jobs')
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'print_jobs'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['station', 'status', 'created_at'], name='print_jobs_queue_idx'),
+                   models.Index(fields=['order', 'status'], name='print_jobs_order_idx')]

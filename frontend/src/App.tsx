@@ -1,4 +1,6 @@
 import BannersPage from './pages/admin/BannersPage';
+import PrintersPage from './pages/admin/PrintersPage';
+import PrintStationPage from './pages/PrintStationPage';
 import OffersPage from './pages/shared/OffersPage';
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
@@ -150,6 +152,7 @@ function App() {
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="offers" element={<OffersPage />} />
             <Route path="banners" element={<BannersPage />} />
+            <Route path="printers" element={<PrintersPage />} />
             {/* Removed admin Verify Orders route; verification is in shop mode */}
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="financial-reports" element={<FinancialReportsPage />} />
@@ -204,6 +207,9 @@ function App() {
             />
           </Route>
           
+          {/* Kiosk print station: no login, paired with a code from the back office */}
+          <Route path="/print-station" element={<PrintStationPage />} />
+
           {/* 404 Page - Must be last */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

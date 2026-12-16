@@ -200,3 +200,24 @@ def queue_order_email(kind: str, order_id, reason: str = ''):
         except Exception as exc:
             logger.warning('could not queue %s email for %s: %s', kind, order_id, exc)
     _tx.on_commit(_go)
+
+
+@shared_task(name='api.tasks.deliver_network_print', soft_time_limit=30)
+def deliver_network_print(job_id):
+    """Send one queued print job to a LAN thermal printer and record the result."""
+    import base64
+    from django.utils import timezone as _tz
+    from .models import PrintJob
+    from .printing import PrintError, finish_job, send_to_network_printer
+    updated = PrintJob.objects.filter(pk=job_id, status='queued').update(status='sending', sent_at=_tz.now())
+    if not updated:
+        return 'skipped'
+    job = PrintJob.objects.select_related('station').get(pk=job_id)
+    try:
+        send_to_network_printer(job.station, base64.b64decode(job.payload))
+    except PrintError as exc:
+        return finish_job(job_id, False, str(exc))
+    except OSError as exc:
+        logger.warning('print to %s failed: %s', job.station.name, exc)
+        return finish_job(job_id, False, 'Could not reach the printer.')
+    return finish_job(job_id, True)

@@ -19,6 +19,8 @@ from .views import (
 from .sse_views import EventStreamView
 from .offer_views import OfferViewSet
 from .banner_views import BannerViewSet
+from .print_views import (PrintStationViewSet, AvailableStationsView, PrintBillView, PrintJobStatusView,
+                          AgentPairView, AgentNextView, AgentResultView)
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet)
@@ -27,6 +29,7 @@ router.register(r'products', ProductViewSet)
 router.register(r'orders', OrderViewSet)
 router.register(r'offers', OfferViewSet, basename='offers')
 router.register(r'banners', BannerViewSet, basename='banners')
+router.register(r'print-stations', PrintStationViewSet, basename='print-stations')
 router.register(r'transactions', TransactionViewSet)
 router.register(r'shop-logs', ShopLogViewSet)
 router.register(r'student-analytics', StudentAnalyticsViewSet)
@@ -652,6 +655,12 @@ urlpatterns = [
 ]
 
 urlpatterns += [
+    path('print/available/', AvailableStationsView.as_view(), name='print-available'),
+    path('print/bill/', PrintBillView.as_view(), name='print-bill'),
+    path('print/jobs/<uuid:job_id>/', PrintJobStatusView.as_view(), name='print-job'),
+    path('print-agent/pair/', AgentPairView.as_view(), name='print-agent-pair'),
+    path('print-agent/next/', AgentNextView.as_view(), name='print-agent-next'),
+    path('print-agent/jobs/<uuid:job_id>/result/', AgentResultView.as_view(), name='print-agent-result'),
     path('', include(router.urls)),
 ]
 

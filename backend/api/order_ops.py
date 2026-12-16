@@ -67,6 +67,10 @@ def expire_paid_order(order_pk) -> bool:
         if (not order or order.status != 'pending' or not order.is_paid or order.is_verified
                 or not order.expires_at or order.expires_at >= now):
             return False
+        # A paper bill may be printing right now: wait for that result instead of refunding.
+        from .printing import has_active_job
+        if order.bill_printed_at or has_active_job(order):
+            return False
         order.status = 'expired'
         order.save(update_fields=['status', 'updated_at'])
         changed = release_order_stock(order)

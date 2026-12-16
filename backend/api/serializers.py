@@ -195,6 +195,10 @@ class OrderSerializer(serializers.ModelSerializer):
     user_id = serializers.UUIDField(write_only=True, required=False)
     shop_id = serializers.UUIDField(write_only=True, required=False)
     order_items = serializers.SerializerMethodField()
+    bill_station_name = serializers.SerializerMethodField()
+
+    def get_bill_station_name(self, obj):
+        return obj.bill_station.name if obj.bill_printed_at and obj.bill_station_id else ''
 
     def get_order_items(self, obj):
         # Ensure that 'is_bought' is included when serializing order_items
@@ -209,8 +213,8 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'order_id', 'user', 'user_id', 'shop', 'shop_id', 'order_items', 
                  'total_price', 'payment_result', 'is_paid', 'paid_at', 'qr_code', 'qr_valid_until',
                  'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at',
-                 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code']
+                 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code', 'bill_printed_at', 'bill_station_name', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'order_id', 'created_at', 'updated_at', 'bill_printed_at', 'qr_code', 'qr_valid_until', 'balance_amount', 'held_amount', 'final_validity', 'is_verified', 'verified_at', 'status', 'expires_at', 'flow_stages', 'flow_stage', 'flow_history', 'subtotal', 'discount_amount', 'offer_title', 'offer_code']
 
     def create(self, validated_data):
         # Handle order_items from request data
