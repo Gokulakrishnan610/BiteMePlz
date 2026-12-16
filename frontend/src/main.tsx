@@ -9,12 +9,16 @@ import { SiteConfigProvider } from './context/SiteConfigContext';
 import { ToastProvider } from './components/ToastContainer';
 import { Toaster } from './components/Toaster';
 import { installImageFallback } from './lib/imageFallback';
+import { installAppUpdates } from './lib/appUpdates';
+import AppErrorBoundary from './components/AppErrorBoundary';
 
 installImageFallback();
+installAppUpdates();
 
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <AppErrorBoundary>
     <BrowserRouter>
       <ToastProvider>
         <SiteConfigProvider>
@@ -27,5 +31,6 @@ createRoot(document.getElementById('root')!).render(
         </SiteConfigProvider>
       </ToastProvider>
     </BrowserRouter>
+    </AppErrorBoundary>
   </StrictMode>
 );
