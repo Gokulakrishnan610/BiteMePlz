@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button';
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import { Activity, Download, Eye, RefreshCw, Search, User, X } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { toast } from "sonner"
@@ -103,7 +103,7 @@ const StudentLogsPage: React.FC = () => {
 
       setLoading(false)
     } catch (error) {
-      toast.error("Failed to fetch student logs")
+      toast.error(apiErrorMessage(error, "Couldn't load student logs."))
       setLoading(false)
     }
   }

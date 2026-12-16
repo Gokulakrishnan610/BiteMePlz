@@ -19,6 +19,7 @@ from .views import (
 from .sse_views import EventStreamView
 from .offer_views import OfferViewSet
 from .banner_views import BannerViewSet
+from .analytics_views import StudentAnalyticsOverviewView
 from .print_views import (PrintStationViewSet, AvailableStationsView, PrintBillView, PrintJobStatusView,
                           AgentPairView, AgentNextView, AgentResultView)
 
@@ -661,6 +662,7 @@ urlpatterns += [
     path('print-agent/pair/', AgentPairView.as_view(), name='print-agent-pair'),
     path('print-agent/next/', AgentNextView.as_view(), name='print-agent-next'),
     path('print-agent/jobs/<uuid:job_id>/result/', AgentResultView.as_view(), name='print-agent-result'),
+    path('student-analytics/overview/', StudentAnalyticsOverviewView.as_view(), name='student-analytics-overview'),
     path('', include(router.urls)),
 ]
 

@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import React, { useCallback, useEffect, useState } from "react";
-import api from "../../api";
+import api, { apiErrorMessage } from '../../api';
 import { useAuth } from "../../context/AuthContext";
 import { useAdminShop } from "../../context/AdminShopContext";
 import { toast } from "sonner";
@@ -66,7 +66,7 @@ const OrderVerificationPage: React.FC = () => {
       setAllOrders(transformedOrders);
       setLoading(false);
     } catch (err) {
-      toast.error("Failed to fetch orders");
+      toast.error(apiErrorMessage(err, "Couldn't load orders."));
       setLoading(false);
     }
   }, [effectiveShopId]);

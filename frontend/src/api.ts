@@ -99,3 +99,35 @@ api.interceptors.response.use(
 );
 
 export default api; 
+/**
+ * A clear message for a failed request, so users can tell the cases apart:
+ * no internet, no access, nothing there, their own input, or a real server problem.
+ * `fallback` is shown only when the server gave no message of its own.
+ */
+export function apiErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  const err = error as { response?: { status?: number; data?: any }; code?: string; message?: string };
+  if (!err || !err.response) {
+    if (err?.code === 'ECONNABORTED') return 'The server took too long to answer. Please try again.';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. Check your internet connection.';
+    return "Couldn't reach the server. Check your internet connection and try again.";
+  }
+  const { status = 0, data } = err.response;
+  const serverText = typeof data === 'string' ? '' :
+    (data?.error || data?.message || data?.detail || (Array.isArray(data?.non_field_errors) ? data.non_field_errors[0] : ''));
+  if (status >= 500) return 'Server problem on our side. Please try again in a minute.';
+  if (status === 401) return 'Your session has ended. Please log in again.';
+  if (status === 403) return serverText && serverText !== 'You do not have permission to perform this action.'
+    ? serverText : "You don't have access to this.";
+  if (status === 404) return serverText && serverText !== 'Not found.' ? serverText : 'This item was not found. It may have been removed.';
+  if (status === 429) return 'Too many tries. Please wait a moment and try again.';
+  if (serverText && typeof serverText === 'string') return serverText;
+  if (data && typeof data === 'object') {
+    const first = Object.entries(data).find(([, v]) => typeof v === 'string' || (Array.isArray(v) && typeof v[0] === 'string'));
+    if (first) {
+      const [field, v] = first;
+      const text = Array.isArray(v) ? v[0] : v;
+      return field === 'detail' ? String(text) : `${field.replace(/_/g, ' ')}: ${text}`;
+    }
+  }
+  return fallback;
+}

@@ -1,772 +1,358 @@
-import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Button } from '../../components/ui/button';
-import React, { useEffect, useState } from 'react';
-import api from '../../api';
-import { 
-  Users, 
-  TrendingUp, 
-  ShoppingCart, 
-  Eye, 
-  Filter,
-  Download,
-  RefreshCw,
-  BarChart3,
-  PieChart,
-  Activity,
-  Target,
-  Clock,
-  Search,
-  Calendar,
-  User,
-  Package
-} from 'lucide-react';
-import { Line, Bar, Doughnut, Pie } from 'react-chartjs-2';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Download, Eye, IndianRupee, RefreshCw, Search, ShoppingBag, Users, WifiOff } from 'lucide-react';
+import { Bar, Line } from 'react-chartjs-2';
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend
+  Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler,
 } from 'chart.js';
 import { toast } from 'sonner';
+import api, { apiErrorMessage } from '../../api';
+import { Card } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend
-);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler);
 
-interface shop {
-  _id: string;
-  name: string;
+interface Analytics {
+  range: { start: string; end: string };
+  shop: { id: string; name: string } | null;
+  has_data: boolean;
+  summary: {
+    active_students: number; activities: number; product_views: number; cart_adds: number;
+    paid_orders: number; buyers: number; revenue: number; avg_order_value: number;
+  };
+  funnel: { step: string; label: string; students: number }[];
+  activity_types: { action: string; label: string; count: number }[];
+  hourly: { hour: number; activities: number; orders: number }[];
+  daily: { date: string; activities: number; orders: number; revenue: number }[];
+  top_products: { id: string; name: string; shop: string; views: number; cart_adds: number; ordered_qty: number }[];
+  top_students: { id: string; name: string; roll_no: string; activities: number; orders: number; spent: number }[];
+  segments: { segment: string; rule: string; students: number; avg_spent: number; avg_orders: number }[];
 }
 
-interface StudentBehaviorData {
-  userJourneys: Array<{
-    _id: string;
-    user: string;
-    shop: string;
-    activities: Array<{
-      activity: string;
-      timestamp: string;
-      metadata: any;
-    }>;
-    startTime: string;
-    endTime: string;
-    totalActivities: number;
-    sessionDuration: number;
-  }>;
-  conversionFunnel: Array<{
-    _id: string;
-    count: number;
-    uniqueUserCount: number;
-  }>;
-  popularProducts: Array<{
-    _id: string;
-    views: number;
-    addToCarts: number;
-    uniqueUserCount: number;
-    conversionRate: number;
-  }>;
-  activityPatterns: Array<{
-    _id: {
-      hour: number;
-      activity: string;
-    };
-    count: number;
-  }>;
-  engagementMetrics: Array<{
-    _id: string;
-    totalActivities: number;
-    sessionCount: number;
-    shopCount: number;
-    avgActivitiesPerSession: number;
-  }>;
-}
+const ACTIVITY_OPTIONS = [
+  ['', 'All activities'], ['login', 'Login'], ['view_shops', 'Browsed shops'], ['view_products', 'Viewed products'],
+  ['add_to_cart', 'Added to cart'], ['remove_from_cart', 'Removed from cart'], ['view_profile', 'Viewed profile'],
+];
 
-interface AdvancedInsights {
-  customerSegmentation: Array<{
-    _id: string;
-    count: number;
-    avgSpent: number;
-    avgOrders: number;
-  }>;
-  abandonmentAnalysis: Array<{
-    _id: null;
-    totalSessions: number;
-    cartAddSessions: number;
-    checkoutStartSessions: number;
-    paymentAttemptSessions: number;
-    orderPlacedSessions: number;
-  }>;
-}
+const istToday = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => new Date(Date.now() + 330 * 60000 - n * 86400000).toISOString().slice(0, 10);
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? ' AM' : ' PM'}`;
+
+type LoadState = { kind: 'loading' } | { kind: 'ready'; data: Analytics } | { kind: 'error'; message: string; offline: boolean };
 
 const StudentAnalyticsPage: React.FC = () => {
-  const [shops, setshops] = useState<shop[]>([]);
-  const [behaviorData, setBehaviorData] = useState<StudentBehaviorData | null>(null);
-  const [advancedInsights, setAdvancedInsights] = useState<AdvancedInsights | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedshop, setSelectedshop] = useState<string>('');
-  const [dateRange, setDateRange] = useState({
-    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0]
-  });
-  const [filters, setFilters] = useState({
-    activity: '',
-    userId: ''
-  });
-  const [activeTab, setActiveTab] = useState<'behavior' | 'insights' | 'patterns' | 'engagement'>('behavior');
+  const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
+  const [shop, setShop] = useState('');
+  const [startDate, setStartDate] = useState(daysAgo(29));
+  const [endDate, setEndDate] = useState(istToday());
+  const [activity, setActivity] = useState('');
+  const [studentInput, setStudentInput] = useState('');
+  const [student, setStudent] = useState('');
+  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [tab, setTab] = useState<'overview' | 'products' | 'students'>('overview');
 
   useEffect(() => {
-    fetchshops();
+    api.get('/api/shops/?page_size=200')
+      .then(({ data }) => setShops((Array.isArray(data) ? data : data.results || []).map((s: any) => ({ id: s.id, name: s.name }))))
+      .catch(() => { /* shop filter is optional; the page still works for all shops */ });
   }, []);
 
+  // Wait a moment after typing before searching.
   useEffect(() => {
-    if (shops.length > 0) {
-      fetchStudentAnalytics();
-    }
-  }, [shops, selectedshop, dateRange, filters]);
+    const t = setTimeout(() => setStudent(studentInput.trim()), 400);
+    return () => clearTimeout(t);
+  }, [studentInput]);
 
-  const fetchshops = async () => {
+  const dateError = startDate && endDate && startDate > endDate ? 'Start date must be on or before the end date.' : '';
+
+  const load = useCallback(async (silent = false) => {
+    if (dateError) return;
+    if (!silent) setState({ kind: 'loading' });
+    const params = new URLSearchParams({ startDate, endDate });
+    if (shop) params.set('shop', shop);
+    if (activity) params.set('action', activity);
+    if (student) params.set('student', student);
     try {
-      const { data } = await api.get('/api/shops');
-      // Handle paginated response
-      const shopsData = data.results || data;
-      setshops(shopsData);
-    } catch (error) {
-      toast.error('Failed to fetch shops');
+      const { data } = await api.get(`/api/student-analytics/overview/?${params}`);
+      setState({ kind: 'ready', data });
+      if (silent) toast.success('Analytics refreshed');
+    } catch (error: any) {
+      setState({ kind: 'error', message: apiErrorMessage(error, "Couldn't load student analytics."), offline: !error?.response });
     }
+  }, [startDate, endDate, shop, activity, student, dateError]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const exportCsv = () => {
+    if (state.kind !== 'ready') return;
+    const d = state.data;
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows: unknown[][] = [
+      ['REC Food - Student analytics'], ['Period', `${d.range.start} to ${d.range.end}`], ['Shop', d.shop?.name || 'All shops'], [],
+      ['Summary'], ['Active students', d.summary.active_students], ['Activities', d.summary.activities],
+      ['Paid orders', d.summary.paid_orders], ['Revenue', d.summary.revenue], ['Average order', d.summary.avg_order_value.toFixed(2)], [],
+      ['Funnel', 'Students'], ...d.funnel.map((f) => [f.label, f.students]), [],
+      ['Product', 'Shop', 'Views', 'Added to cart', 'Quantity ordered'],
+      ...d.top_products.map((p) => [p.name, p.shop, p.views, p.cart_adds, p.ordered_qty]), [],
+      ['Student', 'Roll no', 'Activities', 'Orders', 'Spent'],
+      ...d.top_students.map((s) => [s.name, s.roll_no, s.activities, s.orders, s.spent]),
+    ];
+    const blob = new Blob([rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `student-analytics-${d.range.start}-to-${d.range.end}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const fetchStudentAnalytics = async () => {
-    try {
-      setLoading(true);
-      
-      const params = new URLSearchParams();
-      if (selectedshop) params.append('shop_id', selectedshop);
-      if (dateRange.startDate) params.append('startDate', dateRange.startDate);
-      if (dateRange.endDate) params.append('endDate', dateRange.endDate);
-      if (filters.activity) params.append('activity', filters.activity);
-      if (filters.userId) params.append('userId', filters.userId);
+  const data = state.kind === 'ready' ? state.data : null;
 
-      const endpoint = selectedshop 
-        ? `/api/student-analytics/shop/${selectedshop}?${params}`
-        : `/api/student-analytics/overview?${params}`;
-
-      const { data } = await api.get(endpoint);
-      setBehaviorData(data);
-
-      // Fetch advanced insights
-      if (selectedshop) {
-        const insightsRes = await api.get(`/student-analytics/shop/${selectedshop}/insights`);
-        setAdvancedInsights(insightsRes.data);
-      }
-
-      setLoading(false);
-    } catch (error) {
-      toast.error('Failed to fetch student analytics');
-      setLoading(false);
-    }
-  };
-
-  const exportAnalytics = async () => {
-    try {
-      const csvData = [];
-      
-      // Header
-      csvData.push(['STUDENT BEHAVIOR ANALYTICS REPORT']);
-      csvData.push(['Generated On', new Date().toLocaleString()]);
-      csvData.push(['shop', selectedshop ? shops.find(s => s._id === selectedshop)?.name || 'Unknown' : 'All shops']);
-      csvData.push(['Date Range', `${dateRange.startDate} to ${dateRange.endDate}`]);
-      csvData.push(['']);
-
-      // User Journeys Summary
-      if (behaviorData?.userJourneys) {
-        csvData.push(['USER JOURNEY SUMMARY']);
-        csvData.push(['Session ID', 'User', 'Total Activities', 'Session Duration (min)', 'Start Time', 'End Time']);
-        behaviorData.userJourneys.slice(0, 50).forEach(journey => {
-          csvData.push([
-            journey._id,
-            journey.user,
-            journey.totalActivities,
-            journey.sessionDuration.toFixed(2),
-            new Date(journey.startTime).toLocaleString(),
-            new Date(journey.endTime).toLocaleString()
-          ]);
-        });
-        csvData.push(['']);
-      }
-
-      // Conversion Funnel
-      if (behaviorData?.conversionFunnel) {
-        csvData.push(['CONVERSION FUNNEL']);
-        csvData.push(['Activity', 'Total Count', 'Unique Users']);
-        behaviorData.conversionFunnel.forEach(funnel => {
-          csvData.push([funnel._id, funnel.count, funnel.uniqueUserCount]);
-        });
-        csvData.push(['']);
-      }
-
-      // Popular Products
-      if (behaviorData?.popularProducts) {
-        csvData.push(['POPULAR PRODUCTS']);
-        csvData.push(['Product ID', 'Views', 'Add to Carts', 'Unique Users', 'Conversion Rate %']);
-        behaviorData.popularProducts.forEach(product => {
-          csvData.push([
-            product._id,
-            product.views,
-            product.addToCarts,
-            product.uniqueUserCount,
-            product.conversionRate.toFixed(2)
-          ]);
-        });
-        csvData.push(['']);
-      }
-
-      // Engagement Metrics
-      if (behaviorData?.engagementMetrics) {
-        csvData.push(['ENGAGEMENT METRICS']);
-        csvData.push(['User ID', 'Total Activities', 'Sessions', 'shops Visited', 'Avg Activities/Session']);
-        behaviorData.engagementMetrics.slice(0, 50).forEach(metric => {
-          csvData.push([
-            metric._id,
-            metric.totalActivities,
-            metric.sessionCount,
-            metric.shopCount,
-            metric.avgActivitiesPerSession.toFixed(2)
-          ]);
-        });
-      }
-
-      const csvContent = csvData.map(row => row.join(',')).join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `student-analytics-${selectedshop ? 'shop-' + selectedshop : 'all-shops'}-${new Date().toISOString().split('T')[0]}.csv`;
-      a.click();
-      window.URL.revokeObjectURL(url);
-      toast.success('Student analytics exported successfully');
-    } catch (error) {
-      toast.error('Failed to export analytics');
-    }
-  };
-
-  const handleRefresh = () => {
-    fetchStudentAnalytics();
-    toast.success('Analytics data refreshed');
-  };
-
-  // Chart configurations
-  const activityPatternsData = {
-    labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
+  const dailyChart = useMemo(() => data && ({
+    labels: data.daily.map((d) => new Date(d.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })),
     datasets: [
-      {
-        label: 'shop Visits',
-        data: Array.from({ length: 24 }, (_, hour) => {
-          const hourData = behaviorData?.activityPatterns.filter(
-            p => p._id.hour === hour && p._id.activity === 'shop_visit'
-          );
-          return hourData?.reduce((sum, d) => sum + d.count, 0) || 0;
-        }),
-        backgroundColor: 'rgba(59, 130, 246, 0.8)',
-        borderColor: '#3B82F6',
-        borderWidth: 1
-      },
-      {
-        label: 'Product Views',
-        data: Array.from({ length: 24 }, (_, hour) => {
-          const hourData = behaviorData?.activityPatterns.filter(
-            p => p._id.hour === hour && p._id.activity === 'product_view'
-          );
-          return hourData?.reduce((sum, d) => sum + d.count, 0) || 0;
-        }),
-        backgroundColor: 'rgba(16, 185, 129, 0.8)',
-        borderColor: '#10B981',
-        borderWidth: 1
-      }
-    ]
-  };
+      { label: 'Activities', data: data.daily.map((d) => d.activities), borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.08)', fill: true, tension: 0.3, yAxisID: 'y' },
+      { label: 'Paid orders', data: data.daily.map((d) => d.orders), borderColor: '#059669', backgroundColor: 'transparent', tension: 0.3, yAxisID: 'y' },
+    ],
+  }), [data]);
 
-  const conversionFunnelData = {
-    labels: behaviorData?.conversionFunnel.map(f => f._id.replace('_', ' ').toUpperCase()) || [],
+  const hourlyChart = useMemo(() => data && ({
+    labels: data.hourly.map((h) => hourLabel(h.hour)),
     datasets: [
-      {
-        label: 'Users',
-        data: behaviorData?.conversionFunnel.map(f => f.uniqueUserCount) || [],
-        backgroundColor: [
-          '#3B82F6',
-          '#10B981', 
-          '#F59E0B',
-          '#EF4444',
-          '#8B5CF6'
-        ],
-        borderWidth: 1
-      }
-    ]
-  };
+      { label: 'Activities', data: data.hourly.map((h) => h.activities), backgroundColor: 'rgba(124,58,237,0.75)', borderRadius: 4 },
+      { label: 'Paid orders', data: data.hourly.map((h) => h.orders), backgroundColor: 'rgba(5,150,105,0.75)', borderRadius: 4 },
+    ],
+  }), [data]);
 
-  const customerSegmentationData = {
-    labels: advancedInsights?.customerSegmentation.map(c => c._id) || [],
-    datasets: [
-      {
-        data: advancedInsights?.customerSegmentation.map(c => c.count) || [],
-        backgroundColor: ['#8B5CF6', '#06B6D4', '#F59E0B', '#EF4444'],
-        borderWidth: 2,
-        borderColor: '#fff'
-      }
-    ]
-  };
+  const chartOptions = { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' as const } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } };
+  const funnelTop = data ? Math.max(1, ...data.funnel.map((f) => f.students)) : 1;
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Student Behavior Analytics</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl leading-tight tracking-tight font-semibold">Student analytics</h1>
+          <p className="text-sm text-muted-foreground">How students browse, add to cart and order. Times are in IST.</p>
+        </div>
         <div className="flex gap-2">
-          <Button variant="ghost"
-            onClick={handleRefresh}
-            className="btn-secondary flex items-center"
-          >
-            <RefreshCw size={20} className="mr-2" />
-            Refresh
+          <Button variant="outline" onClick={() => load(true)} disabled={state.kind === 'loading' || !!dateError} className="gap-2">
+            <RefreshCw size={16} className={state.kind === 'loading' ? 'animate-spin' : ''} /> Refresh
           </Button>
-          <Button variant="default"
-            onClick={exportAnalytics}
-            className="btn-primary flex items-center"
-          >
-            <Download size={20} className="mr-2" />
-            Export CSV
+          <Button onClick={exportCsv} disabled={!data?.has_data} className="gap-2">
+            <Download size={16} /> Export CSV
           </Button>
         </div>
       </div>
 
-      {/* Filters */}
       <Card className="min-w-0 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
-              shop
-            </label>
-            <select
-              value={selectedshop}
-              onChange={(e) => setSelectedshop(e.target.value)}
-              className="input"
-            >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <Field label="Shop">
+            <select value={shop} onChange={(e) => setShop(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
               <option value="">All shops</option>
-              {shops.map((shop) => (
-                <option key={shop._id} value={shop._id}>
-                  {shop.name}
-                </option>
-              ))}
+              {shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
-              Activity Type
-            </label>
-            <select
-              value={filters.activity}
-              onChange={(e) => setFilters({ ...filters, activity: e.target.value })}
-              className="input"
-            >
-              <option value="">All Activities</option>
-              <option value="shop_visit">shop Visit</option>
-              <option value="product_view">Product View</option>
-              <option value="cart_add">Add to Cart</option>
-              <option value="checkout_start">Checkout Start</option>
-              <option value="payment_attempt">Payment Attempt</option>
-              <option value="order_placed">Order Placed</option>
+          </Field>
+          <Field label="Activity">
+            <select value={activity} onChange={(e) => setActivity(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+              {ACTIVITY_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
-              Start Date
-            </label>
-            <Input
-              type="date"
-              value={dateRange.startDate}
-              onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
-              className="input"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
-              End Date
-            </label>
-            <Input
-              type="date"
-              value={dateRange.endDate}
-              onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
-              className="input"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[var(--secondary-text)] mb-1">
-              User ID
-            </label>
-            <Input
-              type="text"
-              value={filters.userId}
-              onChange={(e) => setFilters({ ...filters, userId: e.target.value })}
-              placeholder="Search by user ID..."
-              className="input"
-            />
-          </div>
+          </Field>
+          <Field label="From">
+            <Input type="date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} />
+          </Field>
+          <Field label="To">
+            <Input type="date" value={endDate} min={startDate || undefined} max={istToday()} onChange={(e) => setEndDate(e.target.value)} />
+          </Field>
+          <Field label="Student">
+            <div className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input value={studentInput} onChange={(e) => setStudentInput(e.target.value)} placeholder="Name, roll no or email" className="pl-9" maxLength={80} />
+            </div>
+          </Field>
         </div>
+        {dateError && <p className="mt-3 text-sm text-red-600">{dateError}</p>}
       </Card>
 
-      {/* Tab Navigation */}
-      <div className="border-b border-[var(--border-color)]">
-        <nav className="flex space-x-8">
-          {[
-            { id: 'behavior', label: 'User Behavior', icon: Users },
-            { id: 'insights', label: 'Customer Insights', icon: Target },
-            { id: 'patterns', label: 'Activity Patterns', icon: BarChart3 },
-            { id: 'engagement', label: 'Engagement', icon: Activity }
-          ].map(({ id, label, icon: Icon }) => (
-            <Button variant="ghost"
-              key={id}
-              onClick={() => setActiveTab(id as any)}
-              className={`flex items-center py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === id
-                  ? 'border-[var(--accent-purple)] text-[var(--accent-purple)]'
-                  : 'border-transparent text-[var(--secondary-text)] hover:text-[var(--accent-purple)]'
-              }`}
-            >
-              <Icon size={20} className="mr-2" />
-              {label}
-            </Button>
-          ))}
-        </nav>
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--accent-purple)]"></div>
+      {state.kind === 'loading' && (
+        <div className="flex h-64 items-center justify-center">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" aria-label="Loading" />
         </div>
-      ) : (
-        <>
-          {/* User Behavior Tab */}
-          {activeTab === 'behavior' && behaviorData && (
-            <div className="space-y-6">
-              {/* Summary Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-                <Card className="min-w-0 bg-card text-card-foreground">
-                  <div className="p-6 flex items-center">
-                    <Users size={20} className="mr-4" />
-                    <div>
-                      <p className="text-sm font-medium">Total Sessions</p>
-                      <p className="text-2xl font-semibold tabular-nums">{behaviorData.userJourneys?.length || 0}</p>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 bg-card text-card-foreground">
-                  <div className="p-6 flex items-center">
-                    <Eye size={20} className="mr-4" />
-                    <div>
-                      <p className="text-sm font-medium">Product Views</p>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {behaviorData.popularProducts?.reduce((sum, p) => sum + p.views, 0) || 0}
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 bg-card text-card-foreground">
-                  <div className="p-6 flex items-center">
-                    <ShoppingCart size={20} className="mr-4" />
-                    <div>
-                      <p className="text-sm font-medium">Cart Additions</p>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {behaviorData.popularProducts?.reduce((sum, p) => sum + p.addToCarts, 0) || 0}
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 bg-card text-card-foreground">
-                  <div className="p-6 flex items-center">
-                    <TrendingUp size={20} className="mr-4" />
-                    <div>
-                      <p className="text-sm font-medium">Avg Conversion</p>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {behaviorData.popularProducts?.length > 0 
-                          ? (behaviorData.popularProducts.reduce((sum, p) => sum + p.conversionRate, 0) / behaviorData.popularProducts.length).toFixed(1)
-                          : 0}%
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-
-              {/* Charts */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Conversion Funnel</h3>
-                  <div className="h-[300px]">
-                    <Bar data={conversionFunnelData} options={{ maintainAspectRatio: false }} />
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Activity Patterns by Hour</h3>
-                  <div className="h-[300px]">
-                    <Bar data={activityPatternsData} options={{ maintainAspectRatio: false }} />
-                  </div>
-                </Card>
-              </div>
-
-              {/* User Journeys Table */}
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Recent User Journeys</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr>
-                        <th>Session ID</th>
-                        <th>User</th>
-                        <th>Activities</th>
-                        <th>Duration (min)</th>
-                        <th>Start Time</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {behaviorData.userJourneys?.slice(0, 10).map((journey, index) => (
-                        <tr key={index}>
-                          <td className="font-mono text-sm">{journey._id.slice(-8)}</td>
-                          <td className="font-mono text-sm">{journey.user.slice(-8)}</td>
-                          <td>{journey.totalActivities}</td>
-                          <td>{journey.sessionDuration.toFixed(1)}</td>
-                          <td>{new Date(journey.startTime).toLocaleString()}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            </div>
-          )}
-
-          {/* Customer Insights Tab */}
-          {activeTab === 'insights' && advancedInsights && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Customer Segmentation</h3>
-                  <div className="h-[300px]">
-                    <Doughnut data={customerSegmentationData} options={{ maintainAspectRatio: false }} />
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-semibold mb-4">Abandonment Analysis</h3>
-                  {advancedInsights.abandonmentAnalysis?.map((analysis, index) => (
-                    <div key={index} className="space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="p-3 bg-blue-50 rounded">
-                          <p className="text-sm text-blue-600">Total Sessions</p>
-                          <p className="text-2xl font-semibold tabular-nums text-blue-800">{analysis.totalSessions}</p>
-                        </div>
-                        <div className="p-3 bg-green-50 rounded">
-                          <p className="text-sm text-green-600">Cart Additions</p>
-                          <p className="text-2xl font-semibold tabular-nums text-green-800">{analysis.cartAddSessions}</p>
-                        </div>
-                        <div className="p-3 bg-yellow-50 rounded">
-                          <p className="text-sm text-yellow-600">Checkout Started</p>
-                          <p className="text-2xl font-semibold tabular-nums text-yellow-800">{analysis.checkoutStartSessions}</p>
-                        </div>
-                        <div className="p-3 bg-zinc-50 rounded">
-                          <p className="text-sm text-zinc-600">Orders Placed</p>
-                          <p className="text-2xl font-semibold tabular-nums text-zinc-800">{analysis.orderPlacedSessions}</p>
-                        </div>
-                      </div>
-                      <div className="mt-4">
-                        <p className="text-sm text-gray-600">
-                          Conversion Rate: {analysis.totalSessions > 0 
-                            ? ((analysis.orderPlacedSessions / analysis.totalSessions) * 100).toFixed(1)
-                            : 0}%
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </Card>
-              </div>
-
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Customer Segment Details</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr>
-                        <th>Segment</th>
-                        <th>Customer Count</th>
-                        <th>Avg Spent</th>
-                        <th>Avg Orders</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {advancedInsights.customerSegmentation?.map((segment, index) => (
-                        <tr key={index}>
-                          <td className="font-medium">{segment._id}</td>
-                          <td>{segment.count}</td>
-                          <td>₹{segment.avgSpent?.toFixed(2) || 0}</td>
-                          <td>{segment.avgOrders?.toFixed(1) || 0}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            </div>
-          )}
-
-          {/* Activity Patterns Tab */}
-          {activeTab === 'patterns' && behaviorData && (
-            <div className="space-y-6">
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">Hourly Activity Distribution</h3>
-                <div className="h-[400px]">
-                  <Bar data={activityPatternsData} options={{ maintainAspectRatio: false }} />
-                </div>
-              </Card>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Peak Activity Hours</h3>
-                  <div className="space-y-3">
-                    {Array.from({ length: 24 }, (_, hour) => {
-                      const hourActivity = behaviorData.activityPatterns?.filter(p => p._id.hour === hour);
-                      const totalCount = hourActivity?.reduce((sum, a) => sum + a.count, 0) || 0;
-                      return { hour, count: totalCount };
-                    })
-                      .sort((a, b) => b.count - a.count)
-                      .slice(0, 5)
-                      .map((hour, index) => (
-                        <div key={index} className="flex justify-between items-center">
-                          <span>{hour.hour}:00</span>
-                          <span className="font-medium">{hour.count} activities</span>
-                        </div>
-                      ))}
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Most Popular Products</h3>
-                  <div className="space-y-3">
-                    {behaviorData.popularProducts?.slice(0, 5).map((product, index) => (
-                      <div key={index} className="flex justify-between items-center">
-                        <span className="font-mono text-sm">{product._id.slice(-8)}</span>
-                        <span className="font-medium">{product.views} views</span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-
-                <Card className="min-w-0 p-6">
-                  <h3 className="text-sm leading-5 font-medium mb-4">Conversion Rates</h3>
-                  <div className="space-y-3">
-                    {behaviorData.popularProducts?.slice(0, 5).map((product, index) => (
-                      <div key={index} className="flex justify-between items-center">
-                        <span className="font-mono text-sm">{product._id.slice(-8)}</span>
-                        <span className="font-medium">{product.conversionRate.toFixed(1)}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* Engagement Tab */}
-          {activeTab === 'engagement' && behaviorData && (
-            <div className="space-y-6">
-              <Card className="min-w-0 p-6">
-                <h3 className="text-sm leading-5 font-semibold mb-4">User Engagement Metrics</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr>
-                        <th>User ID</th>
-                        <th>Total Activities</th>
-                        <th>Sessions</th>
-                        <th>shops Visited</th>
-                        <th>Avg Activities/Session</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {behaviorData.engagementMetrics?.slice(0, 20).map((metric, index) => (
-                        <tr key={index}>
-                          <td className="font-mono text-sm">{metric._id.slice(-8)}</td>
-                          <td>{metric.totalActivities}</td>
-                          <td>{metric.sessionCount}</td>
-                          <td>{metric.shopCount}</td>
-                          <td>{metric.avgActivitiesPerSession.toFixed(1)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-blue-600 mb-2">
-                    {behaviorData.engagementMetrics?.length || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Active Users</div>
-                </Card>
-
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-green-600 mb-2">
-                    {behaviorData.engagementMetrics?.reduce((sum, m) => sum + m.totalActivities, 0) || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Total Activities</div>
-                </Card>
-
-                <Card className="min-w-0 p-6 text-center">
-                  <div className="text-2xl font-semibold tabular-nums text-zinc-600 mb-2">
-                    {behaviorData.engagementMetrics?.length > 0 
-                      ? (behaviorData.engagementMetrics.reduce((sum, m) => sum + m.avgActivitiesPerSession, 0) / behaviorData.engagementMetrics.length).toFixed(1)
-                      : 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Avg Activities/Session</div>
-                </Card>
-              </div>
-            </div>
-          )}
-        </>
       )}
 
-      {!loading && !behaviorData && (
-        <div className="text-center py-12">
-          <Users size={48} className="text-[var(--muted-text)] mx-auto mb-4" />
-          <h2 className="text-base leading-6 font-semibold text-[var(--secondary-text)] mb-2">
-            No Analytics Data Found
-          </h2>
-          <p className="text-[var(--muted-text)]">
-            Try adjusting your filters to see student behavior analytics.
+      {state.kind === 'error' && (
+        <Card className="p-10 text-center">
+          {state.offline ? <WifiOff className="mx-auto mb-3 text-amber-500" size={40} /> : <AlertTriangle className="mx-auto mb-3 text-red-500" size={40} />}
+          <h2 className="text-base font-semibold mb-1">{state.offline ? 'No connection' : "Couldn't load analytics"}</h2>
+          <p className="text-sm text-muted-foreground mb-4">{state.message}</p>
+          <Button variant="outline" onClick={() => load()} className="gap-2"><RefreshCw size={16} /> Try again</Button>
+        </Card>
+      )}
+
+      {data && !data.has_data && (
+        <Card className="p-10 text-center">
+          <Users className="mx-auto mb-3 text-muted-foreground" size={40} />
+          <h2 className="text-base font-semibold mb-1">No student activity in this period</h2>
+          <p className="text-sm text-muted-foreground">
+            Nothing was recorded between {data.range.start} and {data.range.end}
+            {data.shop ? ` at ${data.shop.name}` : ''}{student ? ` for "${student}"` : ''}. Try a longer date range or clear the filters.
           </p>
-        </div>
+        </Card>
+      )}
+
+      {data && data.has_data && (
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <Stat icon={Users} label="Active students" value={data.summary.active_students.toLocaleString('en-IN')} />
+            <Stat icon={Eye} label="Product views" value={data.summary.product_views.toLocaleString('en-IN')} sub={`${data.summary.cart_adds} added to cart`} />
+            <Stat icon={ShoppingBag} label="Paid orders" value={data.summary.paid_orders.toLocaleString('en-IN')} sub={`${data.summary.buyers} students ordered`} />
+            <Stat icon={IndianRupee} label="Revenue" value={rupees(data.summary.revenue)} sub={`Avg order ${rupees(data.summary.avg_order_value)}`} />
+          </div>
+
+          <div className="border-b border-border flex gap-6 text-sm">
+            {([['overview', 'Overview'], ['products', 'Products'], ['students', 'Students']] as const).map(([id, label]) => (
+              <button key={id} onClick={() => setTab(id)}
+                className={`-mb-px border-b-2 pb-2 font-medium ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm font-semibold mb-4">From browsing to ordering</h3>
+                  <div className="space-y-3">
+                    {data.funnel.map((f, i) => {
+                      const prev = i > 0 ? data.funnel[i - 1].students : 0;
+                      return (
+                        <div key={f.step}>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span>{f.label}</span>
+                            <span className="tabular-nums font-medium">
+                              {f.students} students{i > 0 && prev > 0 && f.students <= prev ? <span className="text-muted-foreground font-normal"> · {Math.round((f.students / prev) * 100)}%</span> : null}
+                            </span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${(f.students / funnelTop) * 100}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-4 text-xs text-muted-foreground">Each step counts different students. The % is compared with the step above.</p>
+                </Card>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm font-semibold mb-4">Busy hours</h3>
+                  <div className="h-[260px]">{hourlyChart && <Bar data={hourlyChart} options={chartOptions} />}</div>
+                </Card>
+              </div>
+              <Card className="min-w-0 p-6">
+                <h3 className="text-sm font-semibold mb-4">Day by day</h3>
+                <div className="h-[260px]">{dailyChart && <Line data={dailyChart} options={chartOptions} />}</div>
+              </Card>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm font-semibold mb-4">What students did</h3>
+                  {data.activity_types.length === 0 ? <Empty text="No activity recorded." /> : (
+                    <ul className="divide-y divide-border text-sm">
+                      {data.activity_types.map((a) => (
+                        <li key={a.action} className="flex justify-between py-2"><span>{a.label}</span><span className="tabular-nums font-medium">{a.count}</span></li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+                <Card className="min-w-0 p-6">
+                  <h3 className="text-sm font-semibold mb-4">Customer groups</h3>
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-muted-foreground"><th className="pb-2 font-medium">Group</th><th className="pb-2 font-medium">Students</th><th className="pb-2 font-medium">Avg spent</th><th className="pb-2 font-medium">Avg orders</th></tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {data.segments.map((s) => (
+                        <tr key={s.segment}>
+                          <td className="py-2"><div className="font-medium">{s.segment}</div><div className="text-xs text-muted-foreground">{s.rule}</div></td>
+                          <td className="py-2 tabular-nums">{s.students}</td>
+                          <td className="py-2 tabular-nums">{rupees(s.avg_spent)}</td>
+                          <td className="py-2 tabular-nums">{s.avg_orders}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {tab === 'products' && (
+            <Card className="min-w-0 p-6">
+              <h3 className="text-sm font-semibold mb-4">Top products</h3>
+              {data.top_products.length === 0 ? <Empty text="No product activity in this period." /> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-muted-foreground"><th className="pb-2 font-medium">Product</th><th className="pb-2 font-medium">Shop</th><th className="pb-2 font-medium text-right">Views</th><th className="pb-2 font-medium text-right">Added to cart</th><th className="pb-2 font-medium text-right">Qty ordered</th></tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {data.top_products.map((p) => (
+                        <tr key={p.id}>
+                          <td className="py-2 font-medium">{p.name || 'Removed product'}</td>
+                          <td className="py-2 text-muted-foreground">{p.shop}</td>
+                          <td className="py-2 text-right tabular-nums">{p.views}</td>
+                          <td className="py-2 text-right tabular-nums">{p.cart_adds}</td>
+                          <td className="py-2 text-right tabular-nums">{p.ordered_qty}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          )}
+
+          {tab === 'students' && (
+            <Card className="min-w-0 p-6">
+              <h3 className="text-sm font-semibold mb-4">Most active students</h3>
+              {data.top_students.length === 0 ? <Empty text="No students in this period." /> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-muted-foreground"><th className="pb-2 font-medium">Student</th><th className="pb-2 font-medium">Roll no</th><th className="pb-2 font-medium text-right">Activities</th><th className="pb-2 font-medium text-right">Orders</th><th className="pb-2 font-medium text-right">Spent</th></tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {data.top_students.map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-2 font-medium">{s.name}</td>
+                          <td className="py-2 text-muted-foreground">{s.roll_no || '—'}</td>
+                          <td className="py-2 text-right tabular-nums">{s.activities}</td>
+                          <td className="py-2 text-right tabular-nums">{s.orders}</td>
+                          <td className="py-2 text-right tabular-nums">{rupees(s.spent)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          )}
+        </>
       )}
     </div>
   );
 };
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <label className="block">
+    <span className="block text-xs font-medium text-muted-foreground mb-1">{label}</span>
+    {children}
+  </label>
+);
+
+const Stat: React.FC<{ icon: React.ElementType; label: string; value: string; sub?: string }> = ({ icon: Icon, label, value, sub }) => (
+  <Card className="min-w-0 p-4">
+    <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium"><Icon size={15} /> {label}</div>
+    <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+    {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
+  </Card>
+);
+
+const Empty: React.FC<{ text: string }> = ({ text }) => (
+  <p className="py-6 text-center text-sm text-muted-foreground">{text}</p>
+);
 
 export default StudentAnalyticsPage;

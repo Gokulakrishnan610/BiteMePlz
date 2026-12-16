@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button';
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import { User, Trash2, Shield, Users, Crown, GraduationCap } from "lucide-react"
 import toast from "react-hot-toast"
 
@@ -36,7 +36,7 @@ const UsersPage: React.FC = () => {
       setUsers(usersData)
       setLoading(false)
     } catch (error) {
-      toast.error("Failed to fetch users")
+      toast.error(apiErrorMessage(error, "Couldn't load users."))
       setLoading(false)
     }
   }
@@ -45,11 +45,11 @@ const UsersPage: React.FC = () => {
     if (!window.confirm("Are you sure you want to delete this user?")) return
 
     try {
-      await api.delete(`/users/${id}`)
+      await api.delete(`/api/users/${id}/`)
       toast.success("User deleted successfully")
       fetchUsers()
     } catch (error) {
-      toast.error("Failed to delete user")
+      toast.error(apiErrorMessage(error, "Couldn't delete this user."))
     }
   }
 

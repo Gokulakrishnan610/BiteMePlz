@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button';
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import {
   Receipt,
   Download,
@@ -196,7 +196,7 @@ const TransactionsPage: React.FC = () => {
 
       setLoading(false)
     } catch (error) {
-      toast.error("Failed to fetch transactions")
+      toast.error(apiErrorMessage(error, "Couldn't load transactions."))
       setLoading(false)
     }
   }

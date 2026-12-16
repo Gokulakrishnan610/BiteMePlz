@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { 
   TrendingUp, 
   DollarSign, 
@@ -169,7 +169,7 @@ const AnalyticsPage: React.FC = () => {
       }
       setshops(all);
     } catch (error) {
-      toast.error('Failed to fetch shops');
+      toast.error(apiErrorMessage(error, "Couldn't load shops."));
     }
   };
 
@@ -197,7 +197,7 @@ const AnalyticsPage: React.FC = () => {
         toast.success('Analytics data refreshed');
       }
     } catch (error) {
-      toast.error('Failed to fetch analytics');
+      toast.error(apiErrorMessage(error, "Couldn't load analytics."));
       setLoading(false);
       setRefreshing(false);
     }

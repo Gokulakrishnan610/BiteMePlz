@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { 
   Activity, 
   Filter, 
@@ -184,7 +184,7 @@ const ShopLogsPage: React.FC = () => {
       }
       setshops(all);
     } catch (error) {
-      toast.error('Failed to fetch shops');
+      toast.error(apiErrorMessage(error, "Couldn't load shops."));
     }
   };
 
@@ -207,7 +207,7 @@ const ShopLogsPage: React.FC = () => {
       
       setLoading(false);
     } catch (error) {
-      toast.error('Failed to fetch shop logs');
+      toast.error(apiErrorMessage(error, "Couldn't load shop logs."));
       setLoading(false);
     }
   };

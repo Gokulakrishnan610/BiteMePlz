@@ -304,6 +304,60 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def destroy(self, request, *args, **kwargs):
+        """Delete an account only when nothing depends on it.
+
+        Orders, payments and shops are tied to the user with CASCADE, so deleting an
+        account with history would silently wipe money records. Refuse with a clear reason.
+        """
+        target = self.get_object()
+        if target.pk == request.user.pk:
+            return Response({'error': 'You cannot delete your own account.'}, status=status.HTTP_400_BAD_REQUEST)
+        reasons = []
+        if target.orders.exists():
+            reasons.append('orders')
+        if target.transactions.exists():
+            reasons.append('payments')
+        if target.balance and target.balance != 0:
+            reasons.append(f'a wallet balance of ₹{target.balance}')
+        if target.administered_shops.exists():
+            reasons.append('a shop it manages')
+        if reasons:
+            return Response({'error': f"{target.name} can't be deleted because the account has "
+                                      f"{', '.join(reasons)}. These records must be kept."},
+                            status=status.HTTP_409_CONFLICT)
+        target.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['delete'], url_path='remove-sub-admin')
+    def remove_sub_admin(self, request, pk=None):
+        """Remove a shop sub-admin: the login is turned off and unlinked from the shop.
+        The account is kept (not deleted) so the shop's activity history stays intact.
+        - admin: any shop's sub-admin
+        - main shop admin: only sub-admins of their own shop
+        """
+        role = getattr(request.user, 'role', None)
+        if role == 'shopAdmin' and getattr(request.user, 'is_sub_admin', False):
+            return Response({'error': 'Only the main shop admin can remove sub-admins.'},
+                            status=status.HTTP_403_FORBIDDEN)
+        if role not in ('admin', 'shopAdmin'):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        target = User.objects.filter(pk=pk, is_sub_admin=True).first()
+        if target is None or (role == 'shopAdmin' and target.shop_id != request.user.shop_id):
+            return Response({'error': 'This sub-admin was not found. It may already be removed.'},
+                            status=status.HTTP_404_NOT_FOUND)
+        shop = target.shop
+        target.is_active = False
+        target.shop = None
+        target.save(update_fields=['is_active', 'shop'])
+        if shop is not None:
+            try:
+                ShopLog.objects.create(shop=shop, action='sub_admin_removed', performed_by=request.user,
+                                       details={'email': target.email, 'name': target.name})
+            except Exception:
+                pass
+        return Response({'message': f'{target.name} was removed.'})
+
     @action(detail=False, methods=['get'])
     def sub_shop_admins(self, request):
         """Get sub-shop admins for a shop.

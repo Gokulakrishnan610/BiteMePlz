@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import OrderStageEditor from '../../components/OrderStageEditor';
 import type { OrderStage } from '../../lib/orderStages';
 import { useNavigate, useParams } from 'react-router-dom';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { Store, Clock, ArrowLeft, Key } from 'lucide-react';
 import { toast } from 'sonner';
 import ImageUpload from '../../components/ImageUpload';
@@ -81,7 +81,7 @@ const EditShopPage: React.FC = () => {
         setOrderFlowStages(Array.isArray(data.order_flow_stages) ? data.order_flow_stages : []);
         setLoading(false);
       } catch (error) {
-        toast.error('Failed to load shop details');
+        toast.error(apiErrorMessage(error, "Couldn't load shop details."));
         navigate('/backoffice/shops');
       }
     };

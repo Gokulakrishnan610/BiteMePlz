@@ -7,7 +7,7 @@ import type React from "react"
 import { useCallback, useEffect, useState } from "react"
 import OrderStageControl from "../../components/OrderStageControl"
 import type { OrderStage } from "../../lib/orderStages"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import { ShoppingBag, AlertCircle, Calendar, X, ArrowUpDown } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { useAdminShop } from "../../context/AdminShopContext"
@@ -91,7 +91,7 @@ const OrdersPage: React.FC = () => {
       setLoading(false)
     } catch (err) {
       console.error("Error fetching orders:", err)
-      toast.error("Failed to fetch orders")
+      toast.error(apiErrorMessage(err, "Couldn't load orders."))
       setLoading(false)
     }
   }, [effectiveShopId])

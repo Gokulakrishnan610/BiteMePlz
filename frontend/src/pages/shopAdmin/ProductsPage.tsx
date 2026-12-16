@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button';
 import type React from "react"
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import { ChefHat, Package, Plus, Edit, Trash2 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { useAdminShop } from "../../context/AdminShopContext"
@@ -68,7 +68,7 @@ const ProductsPage: React.FC = () => {
         )
         setLoading(false)
       } catch (error: any) {
-        toast.error("Failed to fetch products")
+        toast.error(apiErrorMessage(error, "Couldn't load products."))
         setLoading(false)
       }
     }

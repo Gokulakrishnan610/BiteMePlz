@@ -1,7 +1,7 @@
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { Users, Store, RefreshCw, DollarSign, ShoppingBag, ArrowLeft, TrendingUp, Activity } from 'lucide-react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import {
@@ -212,7 +212,7 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setMaintenanceMode }) => 
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
-      toast.error('Failed to load dashboard data');
+      toast.error(apiErrorMessage(error, "Couldn't load dashboard data."));
     } finally {
       setLoading(false);
       setRefreshing(false);

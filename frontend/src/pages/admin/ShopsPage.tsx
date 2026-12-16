@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { Store, Plus, Edit, Trash2, Eye, Clock, MapPin, Key } from 'lucide-react';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -63,7 +63,7 @@ const ShopsPage: React.FC = () => {
       setshops(all);
       setLoading(false);
     } catch (error) {
-      toast.error('Failed to fetch shops');
+      toast.error(apiErrorMessage(error, "Couldn't load shops."));
       setLoading(false);
     }
   };

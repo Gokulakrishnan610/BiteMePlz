@@ -2,7 +2,7 @@ import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useAdminShop } from '../../context/AdminShopContext';
 import {
@@ -143,11 +143,11 @@ const SubShopAdminsPage: React.FC = () => {
 
     try {
       setDeleting(adminId);
-      await api.delete(`/users/sub-shop-admin/${adminId}`);
+      await api.delete(`/api/users/${adminId}/remove-sub-admin/`);
       toast.success(`${adminName} has been removed successfully`);
       fetchSubAdmins();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to delete sub-shop admin');
+      toast.error(apiErrorMessage(error, "Couldn't remove this sub-admin."));
     } finally {
       setDeleting(null);
     }

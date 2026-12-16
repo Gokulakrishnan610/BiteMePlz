@@ -3,7 +3,7 @@ import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import api from '../../api';
+import api, { apiErrorMessage } from '../../api';
 import { 
   ArrowLeft, 
   Store, 
@@ -215,7 +215,7 @@ const ShopDetailsPage: React.FC = () => {
       const list = data.results || data.transactions || [];
       setTransactions(list);
     } catch (err) {
-      toast.error('Failed to load transactions');
+      toast.error(apiErrorMessage(err, "Couldn't load transactions."));
     }
   };
 
@@ -224,7 +224,7 @@ const ShopDetailsPage: React.FC = () => {
       const { data } = await api.get(`/api/transactions/${transactionId}/`);
       setSelectedTransaction(data);
     } catch (err) {
-      toast.error('Failed to load transaction details');
+      toast.error(apiErrorMessage(err, "Couldn't load transaction details."));
     }
   };
 

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button';
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import api from "../../api"
+import api, { apiErrorMessage } from '../../api';
 import { DollarSign, Download, Calendar, TrendingUp, TrendingDown, RefreshCw, FileText } from "lucide-react"
 import { toast } from "sonner"
 
@@ -85,7 +85,7 @@ const FinancialReportsPage: React.FC = () => {
       }
       setshops(all)
     } catch (error) {
-      toast.error("Failed to fetch shops")
+      toast.error(apiErrorMessage(error, "Couldn't load shops."))
     }
   }
 
@@ -148,7 +148,7 @@ const FinancialReportsPage: React.FC = () => {
       })
       setLoading(false)
     } catch (error) {
-      toast.error("Failed to fetch financial data")
+      toast.error(apiErrorMessage(error, "Couldn't load financial data."))
       setLoading(false)
     }
   }

@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { UserPlus, Eye, EyeOff, Zap, Mail, Lock, User, CreditCard, AlertCircle, GraduationCap, Briefcase } from 'lucide-react';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import SearchableSelect from '../components/SearchableSelect';
-import api from '../api';
+import api, { apiErrorMessage } from '../api';
 import { toast } from 'sonner';
 
 interface AcademicYear {
@@ -64,7 +64,7 @@ const RegisterPage: React.FC = () => {
         setDepartments(deptsResponse.data);
       } catch (error) {
         console.error('Failed to fetch years/departments:', error);
-        toast.error('Failed to load registration options');
+        toast.error(apiErrorMessage(error, "Couldn't load registration options."));
       } finally {
         setDataLoading(false);
       }
